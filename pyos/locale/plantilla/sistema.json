@@ -1,0 +1,2019 @@
+{
+ "\n%d directorios, %d ficheros": [
+  "packages/extras/bin/tree.py:23"
+ ],
+ "\u001b[1;1H\u001b[7m PyOS Monitor   q sale · flechas eligen · k mata \u001b[K\u001b[0m": [
+  "userland/bin/monitor.py:30"
+ ],
+ "         si no arranca bien, el sistema vuelve solo a la versión anterior.": [
+  "userland/sbin/uc-lite.py:135"
+ ],
+ "      %-10s %-9s cambio %-4s %d bytes": [
+  "userland/sbin/uc-lite.py:33"
+ ],
+ "      (prueba también: python)": [
+  "userland/bin/sh.py:125"
+ ],
+ "      Arrancando PyOS Term. Instálalo con: pkg install look": [
+  "userland/sbin/init.py:164"
+ ],
+ "      RX %d tramas (%d bytes)   TX %d tramas (%d bytes)   descartadas %d": [
+  "userland/bin/ifconfig.py:29"
+ ],
+ "      ether %s   enlace %s": [
+  "userland/bin/ifconfig.py:22"
+ ],
+ "      inet %s  máscara %s   (%s)": [
+  "userland/bin/ifconfig.py:24"
+ ],
+ "      puerta %s   dns %s": [
+  "userland/bin/ifconfig.py:25"
+ ],
+ "      sin dirección (DHCP: %s)": [
+  "userland/bin/ifconfig.py:27"
+ ],
+ "     (repositorio local en %s; PyOS no tiene red)": [
+  "userland/sbin/pkg.py:428"
+ ],
+ "     instalar | auto": [
+  "userland/sbin/uc-lite.py:140"
+ ],
+ "     verificar <paquete|-> <key_id>=<pubkey hex>[:canales]": [
+  "userland/bin/uc.py:141"
+ ],
+ "     volver | info <paquete|-> |": [
+  "userland/bin/uc.py:140"
+ ],
+ "    (sin red: descarga el paquete .ucb de la Release e impórtalo con 'uc importar')": [
+  "userland/sbin/uc-lite.py:64"
+ ],
+ "    si no arranca bien, el sistema vuelve solo a la versión anterior.": [
+  "userland/sbin/uc-lite.py:98"
+ ],
+ "    | ... (%d líneas más)": [
+  "userland/sbin/uc-lite.py:41"
+ ],
+ "   Alt+N nueva · Alt+1..9 cambia · Alt+X cierra · Alt+Q sale": [
+  "userland/bin/term.py:255"
+ ],
+ "  (activo)": [
+  "userland/lib/uclib.py:300"
+ ],
+ "  (turbo no toca nada del sistema. Pero oye, ¿quién lo va a notar?)": [
+  "userland/bin/turbo.py:25"
+ ],
+ "  [ESCAPE] %-28s -> %r": [
+  "userland/bin/sandbox.py:5"
+ ],
+ "  [bloqueado] %-25s %s": [
+  "userland/bin/sandbox.py:8"
+ ],
+ "  conjunto %s:    %-8s %-10s%s%s": [
+  "userland/lib/uclib.py:298"
+ ],
+ "  firma      %s  %s": [
+  "userland/bin/uc.py:105"
+ ],
+ "  hijo: me llegó SIGTERM, salgo limpiamente": [
+  "userland/bin/sigtest.py:24"
+ ],
+ "  manejador: recibida señal %d": [
+  "userland/bin/sigtest.py:7"
+ ],
+ "  quedan %d intentos": [
+  "userland/lib/uclib.py:301"
+ ],
+ "  registro de claves: %s (sin aplicar)": [
+  "userland/bin/uc.py:98"
+ ],
+ "  ¡TE HAN DADO!  ": [
+  "packages/arcade/bin/invaders.py:144"
+ ],
+ " %5d pts ": [
+  "packages/arcade/bin/snake.py:84"
+ ],
+ " (%d líneas perdidas)": [
+  "userland/bin/diag.py:115"
+ ],
+ " (en prueba: %s, %d intentos)": [
+  "userland/lib/uclib.py:308"
+ ],
+ " (reintento en %d s)": [
+  "userland/bin/sh.py:521"
+ ],
+ " Minas %d ": [
+  "packages/arcade/bin/minas.py:103"
+ ],
+ " Oleada %d ": [
+  "packages/arcade/bin/invaders.py:125"
+ ],
+ " Puntos %d ": [
+  "packages/arcade/bin/breakout.py:80",
+  "packages/arcade/bin/invaders.py:124"
+ ],
+ " Vidas %d ": [
+  "packages/arcade/bin/invaders.py:126"
+ ],
+ " Vidas %s ": [
+  "packages/arcade/bin/breakout.py:81"
+ ],
+ " iteraciones": [
+  "userland/bin/spin.py:11"
+ ],
+ " kB (aún sin tocar)": [
+  "userland/bin/memtest.py:12"
+ ],
+ " solo lectura": [
+  "userland/lib/sysmon.py:93"
+ ],
+ " y descargada: instálala con 'uc instalar'": [
+  "userland/sbin/eventd.py:67"
+ ],
+ " — ARRANQUE DE PRUEBA sin confirmar": [
+  "userland/lib/uclib.py:296"
+ ],
+ "%-10s %-10s reinicios %d": [
+  "userland/bin/diag.py:99"
+ ],
+ "%d ESCAPES": [
+  "userland/bin/sandbox.py:29"
+ ],
+ "%d avisos, %d errores%s": [
+  "userland/bin/diag.py:114"
+ ],
+ "%d bytes": [
+  "userland/lib/ucb.py:147"
+ ],
+ "%d comprobaciones fallidas": [
+  "userland/bin/uc.py:107"
+ ],
+ "%d enviados, %d recibidos, %d%% perdidos": [
+  "userland/bin/ping.py:41"
+ ],
+ "%d errores (%s)": [
+  "userland/bin/diag.py:76"
+ ],
+ "%d errores en el log del kernel": [
+  "userland/bin/diag.py:117"
+ ],
+ "%s %s — %s, máquina %s": [
+  "userland/sbin/pyos.py:8"
+ ],
+ "%s demasiado grande": [
+  "userland/lib/ucnet.py:133"
+ ],
+ "%s no coincide con el manifiesto tras repetir la descarga": [
+  "userland/lib/ucnet.py:263"
+ ],
+ "%s no coincide con su hash firmado": [
+  "userland/sbin/pkg.py:82"
+ ],
+ "%s no está descargada": [
+  "userland/lib/ucnet.py:274"
+ ],
+ "%s no verifica": [
+  "userland/lib/uclib.py:217"
+ ],
+ "%s: HTTP %d": [
+  "userland/lib/ucnet.py:131"
+ ],
+ "%s: cabecera o final no válidos": [
+  "userland/lib/uctime.py:92"
+ ],
+ "%s: carácter no permitido": [
+  "userland/lib/uctime.py:86"
+ ],
+ "%s: debe terminar en 'end'": [
+  "userland/lib/uctime.py:89"
+ ],
+ "%s: más datos de los que dice el manifiesto": [
+  "userland/lib/ucb.py:138"
+ ],
+ "%s: tamaño no válido": [
+  "userland/lib/uctime.py:83"
+ ],
+ "'&' solo al final": [
+  "userland/bin/sh.py:71"
+ ],
+ "'help' para ver órdenes": [
+  "userland/sbin/init.py:125"
+ ],
+ "(definición inválida)": [
+  "userland/sbin/svc.py:115",
+  "userland/sbin/svcd.py:296"
+ ],
+ "(ningún paquete instalado)": [
+  "userland/sbin/pkg.py:437"
+ ],
+ "(sin actualizaciones todavía)": [
+  "userland/bin/uc.py:121"
+ ],
+ "(sin avisos)": [
+  "userland/bin/notify.py:25"
+ ],
+ "(sin información de arranque)": [
+  "userland/bin/diag.py:35"
+ ],
+ "(sin supervisor svcd)": [
+  "userland/bin/diag.py:104"
+ ],
+ "(sin volumen de sistema verificado)": [
+  "userland/bin/diag.py:16"
+ ],
+ "(sistema sin formato de arranque v2)": [
+  "userland/bin/diag.py:38"
+ ],
+ "(ucd no está en marcha: uc importar y uc volver siguen funcionando con uc-lite)": [
+  "userland/bin/uc.py:58"
+ ],
+ "* De una vez a otra el arranque varía cientos de ms: ese milisegundo no se puede medir, así que no se puede demostrar ni desmentir.": [
+  "userland/bin/turbo.py:23"
+ ],
+ "** %s: no encontrado": [
+  "userland/bin/nslookup.py:15"
+ ],
+ ", ARRANQUE DE PRUEBA": [
+  "userland/bin/diag.py:42"
+ ],
+ ", RSS: ": [
+  "userland/bin/memtest.py:12"
+ ],
+ ", en prueba %s": [
+  "userland/bin/diag.py:48"
+ ],
+ ", reanudando": [
+  "userland/lib/ucnet.py:252"
+ ],
+ "1. Para instalarla escribe:   uc instalar": [
+  "userland/bin/sh.py:556"
+ ],
+ "2 0 4 8      Puntos: %d": [
+  "packages/arcade/bin/2048.py:116"
+ ],
+ "2. Después reinicia con:      reboot": [
+  "userland/bin/sh.py:557"
+ ],
+ "64 bytes de %s: seq=%d tiempo=%.1f ms": [
+  "userland/bin/ping.py:37"
+ ],
+ ": es una versión mayor, instálala con 'uc instalar'": [
+  "userland/sbin/eventd.py:68"
+ ],
+ ": ningún proceso": [
+  "userland/bin/kill.py:25"
+ ],
+ ": orden no encontrada": [
+  "userland/bin/sh.py:176"
+ ],
+ ": ya instalado": [
+  "userland/lib/uclib.py:206"
+ ],
+ "<h1>404</h1><p>no existe: %s</p>": [
+  "userland/sbin/httpd.py:54"
+ ],
+ "<html><head><title>PyOS</title></head><body style='font-family:monospace'><h1>%s %s</h1><p>Encendido: %d s</p><pre>%s</pre><h2>Procesos</h2><table border=1>%s</table></body></html>": [
+  "userland/sbin/httpd.py:17"
+ ],
+ "ARRANQUE": [
+  "userland/sbin/svc.py:109",
+  "userland/sbin/svc.py:163"
+ ],
+ "Alineando los bits": [
+  "userland/bin/turbo.py:12"
+ ],
+ "Baja 1ms": [
+  "userland/bin/sh.py:127"
+ ],
+ "Breakout": [
+  "packages/arcade/bin/arcade.py:6"
+ ],
+ "CAÍDO": [
+  "userland/bin/ifconfig.py:22"
+ ],
+ "Calentando el intérprete": [
+  "userland/bin/turbo.py:12"
+ ],
+ "Certificate repetido": [
+  "userland/lib/tls.py:272"
+ ],
+ "CertificateVerify fuera de orden": [
+  "userland/lib/tls.py:277"
+ ],
+ "CertificateVerify no válido (algoritmo 0x%04x)": [
+  "userland/lib/tls.py:342"
+ ],
+ "Ctrl+Alt+Supr reinicia": [
+  "userland/sbin/init.py:126"
+ ],
+ "DER fuera de su contenedor": [
+  "userland/lib/x509.py:56"
+ ],
+ "DER truncado": [
+  "userland/lib/x509.py:36",
+  "userland/lib/x509.py:47"
+ ],
+ "DESCRIPCIÓN": [
+  "userland/sbin/svc.py:109",
+  "userland/sbin/svc.py:164"
+ ],
+ "Dirección: %s": [
+  "userland/bin/nslookup.py:19"
+ ],
+ "ESTADO": [
+  "userland/bin/top.py:10",
+  "userland/sbin/svc.py:109",
+  "userland/sbin/svc.py:163"
+ ],
+ "Empate.": [
+  "packages/juegos/bin/tresenraya.py:54"
+ ],
+ "EncryptedExtensions repetido": [
+  "userland/lib/tls.py:267"
+ ],
+ "Escribe código Python. Bloques: termina con una línea vacía. Salir: exit() o Ctrl-D.": [
+  "userland/bin/python.py:24"
+ ],
+ "Esp caer": [
+  "packages/arcade/bin/tetris.py:148"
+ ],
+ "Este comando ha tardado %d ms en ahorrarte 1 ms.": [
+  "userland/bin/turbo.py:22"
+ ],
+ "FALLO": [
+  "userland/bin/memtest.py:17"
+ ],
+ "Ficha máxima: %d": [
+  "packages/arcade/bin/2048.py:69"
+ ],
+ "Filesystem   1K-blocks     Used    Avail  Inodes(free)  Mounted on": [
+  "userland/bin/df.py:6"
+ ],
+ "Finished del servidor incorrecto": [
+  "userland/lib/tls.py:286"
+ ],
+ "Finished sin autenticar al servidor": [
+  "userland/lib/tls.py:283"
+ ],
+ "Flechas mover · Espacio destapar · F bandera · Q salir": [
+  "packages/arcade/bin/minas.py:123"
+ ],
+ "Flechas/WASD mover · P pausa · Q salir": [
+  "packages/arcade/bin/snake.py:90"
+ ],
+ "Flechas/WASD · U deshacer · Q salir": [
+  "packages/arcade/bin/2048.py:136"
+ ],
+ "Gana el ordenador.": [
+  "packages/juegos/bin/tresenraya.py:54"
+ ],
+ "Gana la máquina": [
+  "packages/arcade/bin/pong.py:17"
+ ],
+ "GitHub limita las consultas (%d s)": [
+  "userland/lib/ucnet.py:383"
+ ],
+ "GitHub respondió %d": [
+  "userland/lib/ucnet.py:89",
+  "userland/lib/ucnet.py:309"
+ ],
+ "HEAP kB": [
+  "userland/lib/sysmon.py:98"
+ ],
+ "HTTP %d — %d bytes en %.1f s (%.1f KiB/s) -> %s": [
+  "userland/bin/wget.py:28"
+ ],
+ "Hay una versión nueva de PyOS: %s": [
+  "userland/bin/sh.py:549"
+ ],
+ "He pensado un número del 1 al 100.": [
+  "packages/juegos/bin/adivina.py:7"
+ ],
+ "INSTRUCC.": [
+  "userland/bin/top.py:10"
+ ],
+ "Idioma: %s (%s)": [
+  "userland/bin/idioma.py:17",
+  "userland/bin/idioma.py:39"
+ ],
+ "Intentos de escape de la CPU virtual:": [
+  "userland/bin/sandbox.py:17"
+ ],
+ "Intro: otra   Q: salir": [
+  "packages/arcade/lib/tui.py:224"
+ ],
+ "Invaders": [
+  "packages/arcade/bin/arcade.py:7"
+ ],
+ "Is a directory (usa -r)": [
+  "userland/bin/rm.py:6"
+ ],
+ "JSON con UTF-8 no válido": [
+  "userland/lib/json.py:193"
+ ],
+ "JSON demasiado grande": [
+  "userland/lib/json.py:195",
+  "userland/lib/json.py:189"
+ ],
+ "JSON: %s en la posición %d": [
+  "userland/lib/json.py:20"
+ ],
+ "LOOK no contestó": [
+  "userland/lib/look2.py:35"
+ ],
+ "LOOK no está en marcha (canal desktop): %s": [
+  "userland/lib/look2.py:28"
+ ],
+ "Listo.": [
+  "userland/bin/turbo.py:18"
+ ],
+ "Los programas que abras a partir de ahora ya usan este idioma. Reinicia para cambiarlo en todo el sistema.": [
+  "userland/bin/idioma.py:40"
+ ],
+ "Líneas  %d": [
+  "packages/arcade/bin/tetris.py:142"
+ ],
+ "Líneas: %d": [
+  "packages/arcade/bin/tetris.py:41"
+ ],
+ "MAJ,MIN NOMBRE   DESCRIPCIÓN": [
+  "userland/sbin/dev.py:8"
+ ],
+ "MAL": [
+  "userland/bin/uc.py:101",
+  "userland/bin/uc.py:105"
+ ],
+ "MODO TURBO ACTIVADO: PyOS ahora arranca 1 ms más rápido.*": [
+  "userland/bin/turbo.py:20"
+ ],
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": [
+  "userland/lib/sysmon.py:88"
+ ],
+ "Minas": [
+  "packages/arcade/bin/arcade.py:9"
+ ],
+ "Necesita un adaptador VBE (QEMU std-VGA, VirtualBox VBoxSVGA/VBoxVGA) y ratón PS/2.": [
+  "userland/sbin/pyos.py:38"
+ ],
+ "Nivel   %d": [
+  "packages/arcade/bin/tetris.py:143"
+ ],
+ "Nivel %d — Espacio para sacar": [
+  "packages/arcade/bin/breakout.py:88"
+ ],
+ "Nivel alcanzado: %d": [
+  "packages/arcade/bin/breakout.py:16"
+ ],
+ "Nombre: %s": [
+  "userland/bin/nslookup.py:17"
+ ],
+ "OID vacío": [
+  "userland/lib/x509.py:66"
+ ],
+ "Oleada: %d": [
+  "packages/arcade/bin/invaders.py:16"
+ ],
+ "P   pausa": [
+  "packages/arcade/bin/tetris.py:148"
+ ],
+ "PAUSA (P)": [
+  "packages/arcade/bin/snake.py:68"
+ ],
+ "PING %s (%s): 56 bytes de datos": [
+  "userland/bin/ping.py:22"
+ ],
+ "PROBLEMAS: %s": [
+  "userland/bin/diag.py:119"
+ ],
+ "PVM íntegra": [
+  "userland/bin/sandbox.py:29"
+ ],
+ "Para cambiarlo: idioma <código>. Lista: idioma lista": [
+  "userland/bin/idioma.py:18"
+ ],
+ "Pong": [
+  "packages/arcade/bin/arcade.py:5"
+ ],
+ "Puliendo el milisegundo quitado": [
+  "userland/bin/turbo.py:13"
+ ],
+ "Puntos  %d": [
+  "packages/arcade/bin/tetris.py:141"
+ ],
+ "Puntos: %d": [
+  "packages/arcade/lib/tui.py:218"
+ ],
+ "PyOS %s (%s, tipo %s) · canal %s · desde %s · clave %s": [
+  "userland/bin/uc.py:95"
+ ],
+ "PyOS %s confirmada por el sello del %s": [
+  "userland/lib/uctime.py:180"
+ ],
+ "PyOS %s disponible%s": [
+  "userland/sbin/eventd.py:66"
+ ],
+ "PyOS %s preparado: reinicia para usarlo": [
+  "userland/sbin/eventd.py:64"
+ ],
+ "PyOS %s · ABI %d · %d syscalls · %s": [
+  "userland/bin/diag.py:68"
+ ],
+ "PyOS LOOK instalado: ejecuta 'look' o elige 'PyOS LOOK' en el selector de arranque.": [
+  "userland/sbin/pyos.py:37"
+ ],
+ "PyOS LOOK no está instalado: pkg install look": [
+  "userland/sbin/pyos.py:40"
+ ],
+ "PyOS LOOK, entorno gráfico: escritorio, ventanas, terminal, archivos, navegador, Paint, visor de imágenes, calculadora": [
+  "packages/look/PKGINFO"
+ ],
+ "PyOS Term — 'help' lista las órdenes, 'pyos' la administración del sistema.": [
+  "userland/sbin/init.py:165"
+ ],
+ "PyOS gfxtest  %dx%d": [
+  "userland/bin/gfxtest.py:17"
+ ],
+ "PyOS instalado:  %s (%s), conjunto %s%s": [
+  "userland/lib/uclib.py:294"
+ ],
+ "PyOS — kernel 100% Python": [
+  "userland/sbin/init.py:123"
+ ],
+ "Python 3 (PyOS PVM 2.0)": [
+  "userland/bin/python.py:3"
+ ],
+ "Q   salir": [
+  "packages/arcade/bin/tetris.py:148"
+ ],
+ "Quitando un milisegundo": [
+  "userland/bin/turbo.py:13"
+ ],
+ "REINICIOS": [
+  "userland/sbin/svc.py:163"
+ ],
+ "RSS inicial: ": [
+  "userland/bin/memtest.py:10"
+ ],
+ "RSS kB": [
+  "userland/lib/sysmon.py:98"
+ ],
+ "Récord: %d": [
+  "packages/arcade/lib/tui.py:220"
+ ],
+ "SERVICIO": [
+  "userland/sbin/svc.py:109",
+  "userland/sbin/svc.py:163"
+ ],
+ "SHA-256 %s": [
+  "userland/lib/ucb.py:156"
+ ],
+ "SHA-256 distinto": [
+  "userland/lib/ucb.py:145"
+ ],
+ "SIGINT ignorada; recibidas=%r": [
+  "userland/bin/sigtest.py:18"
+ ],
+ "SIGTERM enviado a %d": [
+  "userland/bin/monitor.py:54"
+ ],
+ "SIN PROBLEMAS": [
+  "userland/bin/diag.py:119"
+ ],
+ "Se acabaron los intentos: era %d": [
+  "packages/juegos/bin/adivina.py:21"
+ ],
+ "Servicios: ": [
+  "userland/lib/sysmon.py:95"
+ ],
+ "Servidor: %s": [
+  "userland/bin/nslookup.py:8"
+ ],
+ "Si la nueva no arranca bien, PyOS vuelve sola a la de ahora.": [
+  "userland/bin/sh.py:558"
+ ],
+ "Siguiente:": [
+  "packages/arcade/bin/tetris.py:144"
+ ],
+ "Sin movimientos": [
+  "packages/arcade/bin/2048.py:105"
+ ],
+ "Snake": [
+  "packages/arcade/bin/arcade.py:3"
+ ],
+ "Tetris": [
+  "packages/arcade/bin/arcade.py:4"
+ ],
+ "Tiempo: %d s": [
+  "packages/arcade/bin/minas.py:16"
+ ],
+ "Trae arreglos de fallos.": [
+  "userland/bin/sh.py:551"
+ ],
+ "Trae arreglos de seguridad: conviene instalarla pronto.": [
+  "userland/bin/sh.py:550"
+ ],
+ "Trae funciones nuevas o cambios en cómo funciona.": [
+  "userland/bin/sh.py:552"
+ ],
+ "Tú eres X. Elige casilla 1-9.": [
+  "packages/juegos/bin/tresenraya.py:40"
+ ],
+ "UCSIG 1: formato no válido": [
+  "userland/lib/uctime.py:118"
+ ],
+ "UCSIG 1: key_id o firma no válidos": [
+  "userland/lib/uctime.py:121"
+ ],
+ "UCTIME 1: canal o versión no válidos": [
+  "userland/lib/uctime.py:107"
+ ],
+ "UCTIME 1: fechas no válidas": [
+  "userland/lib/uctime.py:111"
+ ],
+ "UCTIME 1: manifest o key_id no válidos": [
+  "userland/lib/uctime.py:109"
+ ],
+ "UCTIME 1: número de campos no válido": [
+  "userland/lib/uctime.py:99"
+ ],
+ "UCTIME 1: se esperaba '%s: valor'": [
+  "userland/lib/uctime.py:104"
+ ],
+ "UCTSKEYS 1: canal no válido": [
+  "userland/lib/uctime.py:139"
+ ],
+ "UCTSKEYS 1: línea no válida": [
+  "userland/lib/uctime.py:135"
+ ],
+ "URL no válida": [
+  "userland/lib/https.py:44",
+  "userland/lib/https.py:34",
+  "userland/lib/https.py:41"
+ ],
+ "Update Center (canal \"uc\"): estado, historial y vuelta atrás": [
+  "userland/etc/svc/ucd.svc"
+ ],
+ "Volumen %-6s %-4s %d/%d bloques usados (%d libres)%s": [
+  "userland/lib/sysmon.py:92"
+ ],
+ "[UC] PyOS %s preparado: reinicia para probarlo (reboot)": [
+  "userland/bin/sh.py:577"
+ ],
+ "[UC] PyOS %s preparado: reinicia para usarlo (reboot)": [
+  "userland/bin/sh.py:527"
+ ],
+ "[UC] actualización rechazada: %s": [
+  "userland/bin/sh.py:529"
+ ],
+ "[UC] arranque de PRUEBA de PyOS %s: se confirmará solo si los servicios esenciales siguen sanos": [
+  "userland/bin/sh.py:572"
+ ],
+ "[UC] la última actualización no se confirmó y se volvió a la versión anterior": [
+  "userland/bin/sh.py:531"
+ ],
+ "[UC] la última actualización no se confirmó: se volvió a la versión anterior (uc historial)": [
+  "userland/bin/sh.py:583"
+ ],
+ "[aviso] %s: %s": [
+  "userland/bin/sh.py:535"
+ ],
+ "[aviso] el servicio %s %s": [
+  "userland/bin/sh.py:523"
+ ],
+ "[aviso] el servicio %s ha fallado (estado %s)%s": [
+  "userland/bin/sh.py:525"
+ ],
+ "[error: %s]": [
+  "packages/extras/bin/tree.py:6"
+ ],
+ "[hijo  pid=%d] datos=%r siguiente del generador=%d": [
+  "userland/bin/forktest.py:16"
+ ],
+ "[logd] %d líneas del kernel se perdieron antes de copiarse\n": [
+  "userland/sbin/logd.py:31"
+ ],
+ "[padre pid=%d] hijo=%d datos=%r siguiente del generador=%d": [
+  "userland/bin/forktest.py:19"
+ ],
+ "[padre] el hijo %d terminó con estado %d": [
+  "userland/bin/forktest.py:21"
+ ],
+ "] terminado (": [
+  "userland/bin/sh.py:164"
+ ],
+ "a la Release %s le falta el asset %s": [
+  "userland/lib/ucnet.py:128",
+  "userland/lib/ucnet.py:243"
+ ],
+ "activo": [
+  "userland/bin/ifconfig.py:22",
+  "userland/sbin/svc.py:20"
+ ],
+ "activo:%d": [
+  "userland/sbin/svc.py:113"
+ ],
+ "actualización rechazada: %s": [
+  "userland/sbin/eventd.py:70"
+ ],
+ "administración:": [
+  "userland/bin/sh.py:128"
+ ],
+ "al día según el sello del %s": [
+  "userland/lib/uctime.py:174"
+ ],
+ "algoritmo de firma no admitido: ": [
+  "userland/lib/x509.py:167"
+ ],
+ "almacén de claves: ": [
+  "userland/bin/diag.py:54",
+  "userland/bin/diag.py:55"
+ ],
+ "anti-retroceso:  %s": [
+  "userland/lib/uclib.py:302"
+ ],
+ "argumento inválido": [
+  "userland/bin/edit.py:82"
+ ],
+ "arrancado: conjunto %s, PyOS %s (%s)%s": [
+  "userland/bin/diag.py:40"
+ ],
+ "arrancar o parar servicios necesita la capacidad svc.admin": [
+  "userland/sbin/svcd.py:338"
+ ],
+ "arranque y claves": [
+  "userland/bin/diag.py:81"
+ ],
+ "automáticas:     %s (tipos %s)": [
+  "userland/bin/uc.py:47"
+ ],
+ "bloques alterados: %s%s": [
+  "userland/bin/diag.py:25"
+ ],
+ "bloques libres %d/%d · inodos libres %d/%d": [
+  "userland/bin/diag.py:73"
+ ],
+ "bootloader:      copia %s%s": [
+  "userland/lib/uclib.py:308"
+ ],
+ "bootloader: copia %s%s": [
+  "userland/bin/diag.py:48"
+ ],
+ "buena": [
+  "userland/lib/uclib.py:289"
+ ],
+ "bus de eventos (canal \"events\")": [
+  "userland/etc/svc/eventd.svc"
+ ],
+ "buscaminas clásico": [
+  "packages/arcade/bin/arcade.py:9"
+ ],
+ "cabecera PYOSPKG 1 o 2 no encontrada": [
+  "userland/sbin/pkg.py:91"
+ ],
+ "cabecera con UTF-8 no válido": [
+  "userland/sbin/pkg.py:106"
+ ],
+ "cabecera de registro demasiado larga": [
+  "userland/lib/ucb.py:45"
+ ],
+ "cabecera de registro no válida: ": [
+  "userland/lib/ucb.py:63"
+ ],
+ "cabeceras HTTP incompletas": [
+  "userland/lib/https.py:64"
+ ],
+ "cadena de certificados vacía o demasiado larga": [
+  "userland/lib/x509.py:223"
+ ],
+ "cadena rota en el certificado %d": [
+  "userland/lib/x509.py:245"
+ ],
+ "cadena sin cerrar": [
+  "userland/lib/json.py:102"
+ ],
+ "canal cerrado": [
+  "userland/lib/chan.py:40"
+ ],
+ "canales": [
+  "userland/bin/diag.py:105"
+ ],
+ "carácter de control en una cadena": [
+  "userland/lib/json.py:110"
+ ],
+ "casilla no válida": [
+  "packages/juegos/bin/tresenraya.py:47"
+ ],
+ "certificado demasiado grande": [
+  "userland/lib/x509.py:90"
+ ],
+ "certificado fuera de su validez (%s .. %s)": [
+  "userland/lib/x509.py:233"
+ ],
+ "certificado mal formado": [
+  "userland/lib/x509.py:96"
+ ],
+ "certificado rechazado: %s": [
+  "userland/lib/tls.py:322"
+ ],
+ "clave compartida nula": [
+  "userland/lib/tls.py:250"
+ ],
+ "clave de sello de tiempo desconocida: %s": [
+  "userland/lib/uctime.py:152"
+ ],
+ "clave no válida": [
+  "userland/sbin/confd.py:41"
+ ],
+ "clave o valor no válidos": [
+  "userland/lib/conf.py:105"
+ ],
+ "clave: <key_id>=<64 hex>[:canal,canal]": [
+  "userland/bin/uc.py:66"
+ ],
+ "claves de sello de tiempo dañadas: %s": [
+  "userland/lib/ucnet.py:322"
+ ],
+ "claves:          raíz %s, %d de firma (%s)": [
+  "userland/lib/uclib.py:304"
+ ],
+ "claves: raíz %s, %d de firma, %d revocadas (registro %d)": [
+  "userland/bin/diag.py:51"
+ ],
+ "come y crece sin morderte": [
+  "packages/arcade/bin/arcade.py:3"
+ ],
+ "comillas sin cerrar": [
+  "userland/bin/sh.py:51"
+ ],
+ "conf: %s": [
+  "userland/bin/conf.py:17"
+ ],
+ "conf: %s no está definida": [
+  "userland/bin/conf.py:9"
+ ],
+ "configuración del sistema (canal \"config\")": [
+  "userland/etc/svc/confd.svc"
+ ],
+ "confirmada": [
+  "userland/bin/uc.py:53"
+ ],
+ "conjunto %s: %s %s%s": [
+  "userland/bin/diag.py:44"
+ ],
+ "construir puerta syscall": [
+  "userland/bin/sandbox.py:26"
+ ],
+ "contra la máquina, a 7": [
+  "packages/arcade/bin/arcade.py:5"
+ ],
+ "copia: %s": [
+  "userland/bin/gfxtest.py:19"
+ ],
+ "cpu:     %s (consumidos %d s)": [
+  "userland/bin/sh.py:148"
+ ],
+ "cuerpo chunked no válido": [
+  "userland/lib/https.py:90",
+  "userland/lib/https.py:100",
+  "userland/lib/https.py:84"
+ ],
+ "cuerpo chunked truncado": [
+  "userland/lib/https.py:86",
+  "userland/lib/https.py:98"
+ ],
+ "cuerpo demasiado grande": [
+  "userland/lib/https.py:107",
+  "userland/lib/https.py:119",
+  "userland/lib/https.py:95"
+ ],
+ "cuerpo truncado (faltan %d bytes)": [
+  "userland/lib/https.py:111"
+ ],
+ "curva no admitida": [
+  "userland/lib/x509.py:119"
+ ],
+ "demasiada profundidad": [
+  "userland/lib/json.py:33"
+ ],
+ "demasiadas redirecciones": [
+  "userland/lib/http.py:57",
+  "userland/lib/https.py:149"
+ ],
+ "demasiados certificados": [
+  "userland/lib/tls.py:317"
+ ],
+ "demasiados elementos DER": [
+  "userland/lib/x509.py:60"
+ ],
+ "demasiados registros de claves": [
+  "userland/lib/ucb.py:103",
+  "userland/lib/uclib.py:253"
+ ],
+ "demasiados valores": [
+  "userland/lib/json.py:31"
+ ],
+ "depende de:": [
+  "userland/sbin/pkg.py:457"
+ ],
+ "dependencia de ": [
+  "userland/sbin/svcd.py:152"
+ ],
+ "dependencia no válida: ": [
+  "userland/sbin/pkg.py:138"
+ ],
+ "descarga incompleta de %s (HTTP %d, %d de %d bytes)": [
+  "userland/lib/ucnet.py:256"
+ ],
+ "descripción:": [
+  "userland/sbin/pkg.py:457"
+ ],
+ "dev: %s": [
+  "userland/sbin/dev.py:35"
+ ],
+ "dev: no hay teclado PS/2 que configurar (consola serie o máquina emulada)": [
+  "userland/sbin/dev.py:33"
+ ],
+ "diag: informe en ": [
+  "userland/bin/diag.py:123"
+ ],
+ "disco: %d/%d bloques libres": [
+  "userland/sbin/pyos.py:14"
+ ],
+ "edit: %s (%d líneas). 'h' para ayuda.": [
+  "userland/bin/edit.py:36"
+ ],
+ "el certificado no es de %s": [
+  "userland/lib/x509.py:228"
+ ],
+ "el certificado no sirve para servidores TLS": [
+  "userland/lib/x509.py:230"
+ ],
+ "el changelog no coincide con el manifiesto": [
+  "userland/lib/ucnet.py:174"
+ ],
+ "el changelog no coincide con su SHA-256 (UC-30)": [
+  "userland/lib/uclib.py:220"
+ ],
+ "el manifiesto dice %s y la Release es %s": [
+  "userland/lib/ucnet.py:168"
+ ],
+ "el mensaje debe ser un dict": [
+  "userland/sbin/eventd.py:110"
+ ],
+ "el registro %s no lleva su firma": [
+  "userland/lib/uclib.py:257"
+ ],
+ "el sello caducó el %s": [
+  "userland/lib/uctime.py:169"
+ ],
+ "el sello es del canal %s y este sistema es %s": [
+  "userland/lib/uctime.py:155"
+ ],
+ "el sello es del futuro (%s): ¿reloj atrasado?": [
+  "userland/lib/uctime.py:171"
+ ],
+ "el sello es más antiguo (%s) que uno ya visto (%s)": [
+  "userland/lib/uctime.py:166"
+ ],
+ "el sello firmado anuncia PyOS %s y el servidor no la ofrece": [
+  "userland/lib/uctime.py:176"
+ ],
+ "el sello lo firma %s y dice ser de %s": [
+  "userland/lib/uctime.py:150"
+ ],
+ "el servicio %s %s": [
+  "userland/sbin/eventd.py:74"
+ ],
+ "el servidor cerró la conexión durante el handshake": [
+  "userland/lib/tls.py:199"
+ ],
+ "el servidor devolvió otro trozo (%s)": [
+  "userland/lib/https.py:179"
+ ],
+ "el servidor eligió otro cifrado": [
+  "userland/lib/tls.py:233"
+ ],
+ "el servidor envió la alerta %d": [
+  "userland/lib/tls.py:203"
+ ],
+ "el servidor no negoció TLS 1.3 con X25519": [
+  "userland/lib/tls.py:247"
+ ],
+ "el servidor ofrece PyOS %s con un manifiesto distinto del sellado": [
+  "userland/lib/uctime.py:179"
+ ],
+ "el servidor pide certificado de cliente": [
+  "userland/lib/tls.py:290"
+ ],
+ "el servidor pide otro grupo de claves (solo se ofrece X25519)": [
+  "userland/lib/tls.py:228"
+ ],
+ "en línea:        última consulta %s, disponible %s": [
+  "userland/bin/uc.py:50"
+ ],
+ "encaja piezas, haz líneas": [
+  "packages/arcade/bin/arcade.py:4"
+ ],
+ "entrada de fichero inválida: ": [
+  "userland/sbin/pkg.py:113"
+ ],
+ "escape \\u no válido": [
+  "userland/lib/json.py:116"
+ ],
+ "escape no válido": [
+  "userland/lib/json.py:131"
+ ],
+ "eso no es un número": [
+  "packages/juegos/bin/adivina.py:15"
+ ],
+ "este sistema no trae claves de sello de tiempo": [
+  "userland/lib/ucnet.py:324"
+ ],
+ "eventd no responde": [
+  "userland/lib/events.py:41"
+ ],
+ "eventd: escuchando en el canal 'events' (pid %d)": [
+  "userland/sbin/eventd.py:162"
+ ],
+ "expulsada para hacer sitio": [
+  "userland/sbin/httpd.py:133"
+ ],
+ "extensión crítica no admitida: ": [
+  "userland/lib/x509.py:139"
+ ],
+ "fallido": [
+  "userland/sbin/svc.py:21"
+ ],
+ "falta el campo ": [
+  "userland/sbin/pkg.py:133"
+ ],
+ "falta el changelog": [
+  "userland/lib/ucb.py:150",
+  "userland/lib/uclib.py:277"
+ ],
+ "falta el nombre del servicio": [
+  "userland/sbin/svcd.py:336"
+ ],
+ "falta fichero tras ": [
+  "userland/bin/sh.py:75"
+ ],
+ "falta manifest.sig": [
+  "userland/lib/ucb.py:111",
+  "userland/lib/uclib.py:265"
+ ],
+ "fecha no válida": [
+  "userland/lib/x509.py:80"
+ ],
+ "fin inesperado": [
+  "userland/lib/json.py:36"
+ ],
+ "firma del certificado mal formada": [
+  "userland/lib/x509.py:102"
+ ],
+ "firma del sello de tiempo no válida": [
+  "userland/lib/uctime.py:157"
+ ],
+ "firma no válida en el certificado %d": [
+  "userland/lib/x509.py:249"
+ ],
+ "firma verificada: ": [
+  "userland/sbin/pkg.py:269"
+ ],
+ "firma:": [
+  "userland/sbin/pkg.py:463"
+ ],
+ "fsck: %s": [
+  "userland/bin/diag.py:76"
+ ],
+ "funcion.code (interno)": [
+  "userland/bin/sandbox.py:21"
+ ],
+ "funcion.globals (interno)": [
+  "userland/bin/sandbox.py:22"
+ ],
+ "gfxtest: %s": [
+  "userland/bin/gfxtest.py:7"
+ ],
+ "gfxtest: %s %dx%d, carta dibujada en %d ms, %d eventos de ratón": [
+  "userland/bin/gfxtest.py:34"
+ ],
+ "guardado: %d líneas": [
+  "userland/bin/edit.py:68"
+ ],
+ "ha fallado": [
+  "userland/sbin/eventd.py:74"
+ ],
+ "hace %d h": [
+  "userland/bin/uc.py:21"
+ ],
+ "hace %d min": [
+  "userland/bin/uc.py:21"
+ ],
+ "handshake mal formado: %s": [
+  "userland/lib/tls.py:405"
+ ],
+ "hay cambios sin guardar (usa w, o q! para salir igualmente)": [
+  "userland/bin/edit.py:74"
+ ],
+ "hay datos después de 'end'": [
+  "userland/lib/ucb.py:90"
+ ],
+ "heap liberado, RSS: ": [
+  "userland/bin/memtest.py:24"
+ ],
+ "heap reservado 1 MiB en ": [
+  "userland/bin/memtest.py:12"
+ ],
+ "hijo %d terminó con %d": [
+  "userland/bin/sigtest.py:29"
+ ],
+ "httpd: %s %s %d": [
+  "userland/sbin/httpd.py:107"
+ ],
+ "httpd: %s %s, cerrada": [
+  "userland/sbin/httpd.py:84"
+ ],
+ "httpd: escuchando en el puerto %d": [
+  "userland/sbin/httpd.py:176"
+ ],
+ "idioma: no conozco '%s'. Estos son los disponibles:": [
+  "userland/bin/idioma.py:30"
+ ],
+ "idioma: no se pudo guardar: %s": [
+  "userland/bin/idioma.py:36"
+ ],
+ "ifconfig: %s": [
+  "userland/bin/ifconfig.py:8"
+ ],
+ "ifconfig: pidiendo dirección por DHCP...": [
+  "userland/bin/ifconfig.py:11"
+ ],
+ "init: PyOS LOOK no está instalado en este sistema.": [
+  "userland/sbin/init.py:163"
+ ],
+ "init: PyOS LOOK no pudo arrancar (estado %s); arrancando PyOS Term.": [
+  "userland/sbin/init.py:161"
+ ],
+ "init: actualización confirmada: PyOS %s es ahora la versión buena": [
+  "userland/sbin/init.py:81"
+ ],
+ "init: arranque de PRUEBA de PyOS %s: se confirmará cuando los servicios esenciales lleven %d s en marcha": [
+  "userland/sbin/init.py:45"
+ ],
+ "init: has salido de PyOS LOOK; arrancando PyOS Term.": [
+  "userland/sbin/init.py:159"
+ ],
+ "init: la actualización a %s no llegó a confirmarse: se volvió a %s y se restauró /etc": [
+  "userland/sbin/init.py:57"
+ ],
+ "init: la interfaz terminó, apagando el sistema": [
+  "userland/sbin/init.py:168"
+ ],
+ "init: no se pudo confirmar el arranque: %s": [
+  "userland/sbin/init.py:74"
+ ],
+ "init: no se pudo lanzar %s: %s": [
+  "userland/sbin/init.py:113"
+ ],
+ "instalado": [
+  "userland/sbin/pyos.py:17"
+ ],
+ "instalado:": [
+  "userland/sbin/pkg.py:459"
+ ],
+ "intento %d/7> ": [
+  "packages/juegos/bin/adivina.py:9"
+ ],
+ "juegos 2D a pantalla completa: snake tetris pong breakout invaders 2048 minas": [
+  "packages/arcade/PKGINFO"
+ ],
+ "juegos de terminal: adivina, tresenraya": [
+  "packages/juegos/PKGINFO"
+ ],
+ "kill %d: %s": [
+  "userland/bin/monitor.py:56"
+ ],
+ "la Release %s trae demasiados registros de claves": [
+  "userland/lib/ucnet.py:158"
+ ],
+ "la Release es del canal %s y este sistema es %s (UC-6)": [
+  "userland/lib/ucnet.py:170"
+ ],
+ "la actualización no se confirmó y se volvió a la versión anterior": [
+  "userland/sbin/eventd.py:72"
+ ],
+ "la conexión se cerró a mitad de un registro": [
+  "userland/lib/tls.py:151"
+ ],
+ "la fuente no publica sello de tiempo": [
+  "userland/lib/ucnet.py:328"
+ ],
+ "libre %d kB de %d kB": [
+  "userland/bin/diag.py:91"
+ ],
+ "lo:   inet 127.0.0.1  (bucle local)": [
+  "userland/bin/ifconfig.py:17"
+ ],
+ "log del kernel: avisos y errores": [
+  "userland/bin/diag.py:108"
+ ],
+ "logs: %d líneas perdidas": [
+  "userland/bin/logs.py:39"
+ ],
+ "longitud DER no válida": [
+  "userland/lib/x509.py:43"
+ ],
+ "los ficheros no son los del manifiesto firmado": [
+  "userland/sbin/pkg.py:79"
+ ],
+ "lx: falta la orden": [
+  "userland/bin/lx.py:59"
+ ],
+ "lx: subsistema Linux no disponible.": [
+  "userland/bin/lx.py:41"
+ ],
+ "línea inesperada: ": [
+  "userland/sbin/pkg.py:130"
+ ],
+ "mala": [
+  "userland/lib/uclib.py:290"
+ ],
+ "manifiesto de %s rechazado: %s": [
+  "userland/lib/ucnet.py:166"
+ ],
+ "manifiesto no válido: ": [
+  "userland/lib/ucb.py:115"
+ ],
+ "memoria": [
+  "userland/bin/diag.py:83"
+ ],
+ "memoria: %d MB (en uso %d KB)": [
+  "userland/bin/sh.py:147"
+ ],
+ "menos del 10 %% de memoria libre": [
+  "userland/bin/diag.py:93"
+ ],
+ "mensaje de handshake demasiado grande": [
+  "userland/lib/tls.py:372",
+  "userland/lib/tls.py:191"
+ ],
+ "mensaje de handshake inesperado (%d)": [
+  "userland/lib/tls.py:292"
+ ],
+ "mmap en ": [
+  "userland/bin/memtest.py:20"
+ ],
+ "modificado por el hijo": [
+  "userland/bin/forktest.py:15"
+ ],
+ "mprotect(PROT_READ) aplicado": [
+  "userland/bin/memtest.py:22"
+ ],
+ "más alto": [
+  "packages/juegos/bin/adivina.py:20"
+ ],
+ "más bajo": [
+  "packages/juegos/bin/adivina.py:20"
+ ],
+ "nc: conexión de %s:%d": [
+  "userland/bin/nc.py:15"
+ ],
+ "nc: esperando en el puerto %s...": [
+  "userland/bin/nc.py:12"
+ ],
+ "net0: %s": [
+  "userland/bin/ifconfig.py:21"
+ ],
+ "net0: no hay red: %s": [
+  "userland/bin/ifconfig.py:19"
+ ],
+ "nice: %s": [
+  "userland/bin/nice.py:20"
+ ],
+ "nice: %s: %s": [
+  "userland/bin/nice.py:31"
+ ],
+ "ninguna clave de firma en el almacén: no se pueden instalar actualizaciones": [
+  "userland/bin/diag.py:57"
+ ],
+ "ninguna raíz de confianza firma la cadena": [
+  "userland/lib/x509.py:250"
+ ],
+ "no": [
+  "userland/sbin/dev.py:26",
+  "userland/sbin/dev.py:26",
+  "userland/sbin/pkg.py:459",
+  "userland/sbin/svc.py:114",
+  "userland/sbin/svc.py:166"
+ ],
+ "no debería llegar aquí": [
+  "userland/bin/segv.py:12"
+ ],
+ "no disponible": [
+  "userland/sbin/pyos.py:16"
+ ],
+ "no es un certificado": [
+  "userland/lib/x509.py:93"
+ ],
+ "no es un paquete PYOSUCB 1": [
+  "userland/lib/ucb.py:54"
+ ],
+ "no está listo": [
+  "userland/sbin/svcd.py:194"
+ ],
+ "no hay espacio en la caché: faltan %d bytes y quedan %d": [
+  "userland/lib/ucnet.py:233"
+ ],
+ "no instalado": [
+  "userland/sbin/pyos.py:17"
+ ],
+ "no lee la respuesta": [
+  "userland/sbin/httpd.py:140"
+ ],
+ "nombre de asset no válido": [
+  "userland/lib/ucnet.py:241"
+ ],
+ "nombre de paquete no válido: ": [
+  "userland/sbin/pkg.py:135"
+ ],
+ "nombre:": [
+  "userland/sbin/pkg.py:456"
+ ],
+ "notify: %s": [
+  "userland/bin/notify.py:31"
+ ],
+ "notify: eventd no está en marcha": [
+  "userland/bin/notify.py:15"
+ ],
+ "nslookup: %s": [
+  "userland/bin/nslookup.py:12"
+ ],
+ "número demasiado largo": [
+  "userland/lib/json.py:146"
+ ],
+ "número no válido": [
+  "userland/lib/json.py:151"
+ ],
+ "oleadas de alienígenas": [
+  "packages/arcade/bin/arcade.py:7"
+ ],
+ "operación desconocida": [
+  "userland/sbin/confd.py:53",
+  "userland/sbin/eventd.py:141"
+ ],
+ "orden desconocida: ": [
+  "userland/sbin/svcd.py:351"
+ ],
+ "orden desconocida: %s": [
+  "userland/sbin/ucd.py:34"
+ ],
+ "orden desconocida; 'h' para ayuda": [
+  "userland/bin/edit.py:80"
+ ],
+ "origen:": [
+  "userland/sbin/pkg.py:461"
+ ],
+ "pantalla demasiado pequeña: %dx%d (hace falta %dx%d)": [
+  "packages/arcade/lib/tui.py:24"
+ ],
+ "paquete correcto": [
+  "userland/bin/uc.py:107"
+ ],
+ "paquete truncado": [
+  "userland/lib/ucb.py:33",
+  "userland/lib/ucb.py:48",
+  "userland/lib/ucb.py:82",
+  "userland/sbin/pkg.py:69",
+  "userland/sbin/pkg.py:102"
+ ],
+ "parado": [
+  "userland/sbin/svc.py:113",
+  "userland/sbin/svc.py:20"
+ ],
+ "parando": [
+  "userland/sbin/svc.py:21"
+ ],
+ "pathLenConstraint superado": [
+  "userland/lib/x509.py:247"
+ ],
+ "petición no válida": [
+  "userland/sbin/confd.py:28",
+  "userland/sbin/svcd.py:324",
+  "userland/sbin/ucd.py:21"
+ ],
+ "ping: %s": [
+  "userland/bin/ping.py:30"
+ ],
+ "ping: %s: %s": [
+  "userland/bin/ping.py:15"
+ ],
+ "ping: %s: nombre desconocido": [
+  "userland/bin/ping.py:18"
+ ],
+ "pkg: %s %s ya está instalado": [
+  "userland/sbin/pkg.py:231"
+ ],
+ "pkg: %s dañado en el repositorio: %s": [
+  "userland/sbin/pkg.py:159"
+ ],
+ "pkg: %s es parte del sistema y no se puede quitar": [
+  "userland/sbin/pkg.py:389"
+ ],
+ "pkg: %s es parte del sistema; para volver atrás: uc volver": [
+  "userland/sbin/pkg.py:360"
+ ],
+ "pkg: %s es parte del sistema; se actualiza con UC (uc estado)": [
+  "userland/sbin/pkg.py:223"
+ ],
+ "pkg: %s lo necesita %s; desinstala ese primero": [
+  "userland/sbin/pkg.py:394"
+ ],
+ "pkg: %s no está instalado": [
+  "userland/sbin/pkg.py:386",
+  "userland/sbin/pkg.py:405",
+  "userland/sbin/pkg.py:468"
+ ],
+ "pkg: %s vuelve a la versión %s": [
+  "userland/sbin/pkg.py:380"
+ ],
+ "pkg: %s: %d ficheros, %d con diferencias": [
+  "userland/sbin/pkg.py:421"
+ ],
+ "pkg: '%s' no está en el repositorio (pkg avail)": [
+  "userland/sbin/pkg.py:218"
+ ],
+ "pkg: completando una operación que quedó a medias": [
+  "userland/sbin/pkg.py:333"
+ ],
+ "pkg: conflicto: %s pertenece a %s": [
+  "userland/sbin/pkg.py:244"
+ ],
+ "pkg: conflicto: %s ya existe y no pertenece a ningún paquete": [
+  "userland/sbin/pkg.py:248"
+ ],
+ "pkg: conflicto: %s ya existe y no pertenece a ningún paquete (es del sistema)": [
+  "userland/sbin/pkg.py:227"
+ ],
+ "pkg: dependencia circular: %s": [
+  "userland/sbin/pkg.py:235"
+ ],
+ "pkg: desinstalado %s (pkg rollback %s lo reinstala)": [
+  "userland/sbin/pkg.py:399"
+ ],
+ "pkg: falta el paquete": [
+  "userland/sbin/pkg.py:449"
+ ],
+ "pkg: instalado %s %s (%d ficheros, %s)": [
+  "userland/sbin/pkg.py:267"
+ ],
+ "pkg: instalando dependencia %s": [
+  "userland/sbin/pkg.py:238"
+ ],
+ "pkg: no hay copia de %s %s en el repositorio para comparar": [
+  "userland/sbin/pkg.py:409"
+ ],
+ "pkg: no hay una versión anterior de %s": [
+  "userland/sbin/pkg.py:364"
+ ],
+ "pkg: orden desconocida: ": [
+  "userland/sbin/pkg.py:484"
+ ],
+ "pkg: paquete desconocido: ": [
+  "userland/sbin/pkg.py:454"
+ ],
+ "pkg: paquete inválido: %s": [
+  "userland/sbin/pkg.py:482"
+ ],
+ "posible ataque de congelación: %s": [
+  "userland/lib/ucnet.py:386"
+ ],
+ "prefijo no válido": [
+  "userland/sbin/confd.py:36",
+  "userland/sbin/eventd.py:138"
+ ],
+ "probando": [
+  "userland/lib/uclib.py:289"
+ ],
+ "procesos sobre la CPU virtual PVM": [
+  "userland/sbin/init.py:124"
+ ],
+ "programas:": [
+  "userland/bin/sh.py:126"
+ ],
+ "pyfs        {:>10} {:>8} {:>8}  {:>5}({:>5})  /": [
+  "userland/bin/df.py:7"
+ ],
+ "pyos: orden desconocida: ": [
+  "userland/sbin/pyos.py:42"
+ ],
+ "python: no se puede abrir '%s': %s": [
+  "userland/bin/python.py:73"
+ ],
+ "ratón: %s  — mueve el ratón, una tecla sale": [
+  "userland/bin/gfxtest.py:20"
+ ],
+ "redirección no válida": [
+  "userland/lib/https.py:142"
+ ],
+ "registro con MAC incorrecto": [
+  "userland/lib/tls.py:168"
+ ],
+ "registro de claves %s rechazado: %s": [
+  "userland/lib/uclib.py:159"
+ ],
+ "registro de metadatos demasiado grande": [
+  "userland/lib/ucb.py:69"
+ ],
+ "registro de más antes de 'end'": [
+  "userland/lib/ucb.py:158",
+  "userland/lib/uclib.py:280"
+ ],
+ "registro demasiado grande": [
+  "userland/lib/tls.py:158"
+ ],
+ "registro inesperado (tipo %d)": [
+  "userland/lib/tls.py:177"
+ ],
+ "registro sin tipo": [
+  "userland/lib/tls.py:173"
+ ],
+ "reinicio": [
+  "userland/sbin/svc.py:20"
+ ],
+ "respuesta HTTP inválida": [
+  "userland/lib/http.py:44"
+ ],
+ "respuesta HTTP no válida": [
+  "userland/lib/https.py:70"
+ ],
+ "respuesta de GitHub inesperada": [
+  "userland/lib/ucnet.py:92"
+ ],
+ "resultado": [
+  "userland/bin/diag.py:118"
+ ],
+ "resultado: %s": [
+  "userland/bin/sandbox.py:29"
+ ],
+ "rompe el muro de ladrillos": [
+  "packages/arcade/bin/arcade.py:6"
+ ],
+ "rtt mín/media/máx = %.1f/%.1f/%.1f ms": [
+  "userland/bin/ping.py:43"
+ ],
+ "ruta no permitida: ": [
+  "userland/sbin/pkg.py:120"
+ ],
+ "récord": [
+  "packages/arcade/bin/arcade.py:34"
+ ],
+ "se esperaba '%s <tamaño>'": [
+  "userland/sbin/pkg.py:65"
+ ],
+ "se esperaba '%s' y llegó '%s'": [
+  "userland/lib/ucb.py:135",
+  "userland/lib/uclib.py:271"
+ ],
+ "se esperaba ',' o ']'": [
+  "userland/lib/json.py:90"
+ ],
+ "se esperaba ',' o '}'": [
+  "userland/lib/json.py:73"
+ ],
+ "se esperaba ':'": [
+  "userland/lib/json.py:64"
+ ],
+ "se esperaba EncryptedExtensions": [
+  "userland/lib/tls.py:264"
+ ],
+ "se esperaba ServerHello": [
+  "userland/lib/tls.py:226"
+ ],
+ "se esperaba el manifiesto y llegó '%s'": [
+  "userland/lib/ucb.py:107",
+  "userland/lib/uclib.py:261"
+ ],
+ "se esperaba handshake": [
+  "userland/lib/tls.py:205"
+ ],
+ "se esperaba una clave": [
+  "userland/lib/json.py:60"
+ ],
+ "sello de tiempo no válido o inalcanzable: %s": [
+  "userland/lib/ucnet.py:333"
+ ],
+ "servicio %s fallido": [
+  "userland/bin/diag.py:101"
+ ],
+ "servicios": [
+  "userland/bin/diag.py:94"
+ ],
+ "servidor web (sirve /var/www; /estado)": [
+  "userland/etc/svc/httpd.svc"
+ ],
+ "sh: %s: no está en el historial": [
+  "userland/bin/sh.py:621"
+ ],
+ "sh: error de sintaxis: ": [
+  "userland/bin/sh.py:638"
+ ],
+ "sin confirmar": [
+  "userland/bin/uc.py:54"
+ ],
+ "sin errores": [
+  "userland/bin/diag.py:76"
+ ],
+ "sin firma (PYOSPKG 1)": [
+  "userland/sbin/pkg.py:464"
+ ],
+ "sin firma: paquete local": [
+  "userland/sbin/pkg.py:269"
+ ],
+ "sin límite": [
+  "userland/bin/sh.py:148"
+ ],
+ "sin permiso para publicar en %s": [
+  "userland/sbin/eventd.py:117"
+ ],
+ "sin petición a tiempo": [
+  "userland/sbin/httpd.py:140"
+ ],
+ "sin respuesta de %s: seq=%d": [
+  "userland/bin/ping.py:33"
+ ],
+ "sintaxis: cmd args | cmd2 < in > out >> app &      Ctrl-C interrumpe, Ctrl-D sale": [
+  "userland/bin/sh.py:129"
+ ],
+ "sistema (se actualiza con UC)": [
+  "userland/sbin/pkg.py:461"
+ ],
+ "sistema de archivos": [
+  "userland/bin/diag.py:70"
+ ],
+ "sistema de archivos con %d errores": [
+  "userland/bin/diag.py:78"
+ ],
+ "solo http:// (PyOS no tiene TLS para https)": [
+  "userland/lib/http.py:10"
+ ],
+ "solo se admite https:// (%s)": [
+  "userland/lib/https.py:31"
+ ],
+ "subsistema Linux no disponible": [
+  "userland/bin/lx.py:48"
+ ],
+ "subsistema Linux: %s, kernel %s (%s)": [
+  "userland/bin/lx.py:44"
+ ],
+ "suma fichas hasta 2048": [
+  "packages/arcade/bin/arcade.py:8"
+ ],
+ "svc: %s arrancado (pid %d)": [
+  "userland/sbin/svc.py:89",
+  "userland/sbin/svcd.py:169"
+ ],
+ "svc: %s deshabilitado en el arranque": [
+  "userland/sbin/svc.py:216"
+ ],
+ "svc: %s detenido (pid %d)": [
+  "userland/sbin/svc.py:103",
+  "userland/sbin/svcd.py:224"
+ ],
+ "svc: %s habilitado en el arranque": [
+  "userland/sbin/svc.py:215"
+ ],
+ "svc: %s no arranca: falta su dependencia %s": [
+  "userland/sbin/svcd.py:155"
+ ],
+ "svc: %s no está en marcha": [
+  "userland/sbin/svc.py:96",
+  "userland/sbin/svcd.py:215"
+ ],
+ "svc: %s ya está en marcha (pid %d)": [
+  "userland/sbin/svc.py:77",
+  "userland/sbin/svcd.py:145"
+ ],
+ "svc: AVISO: %s no estuvo listo en %d ms (no registra el canal %s): no cuenta como sano": [
+  "userland/sbin/svcd.py:171"
+ ],
+ "svc: el supervisor no respondió; servicios en modo 1.x": [
+  "userland/sbin/svc.py:150"
+ ],
+ "svc: falta el nombre del servicio": [
+  "userland/sbin/svc.py:197",
+  "userland/sbin/svc.py:191"
+ ],
+ "svc: no se pudo arrancar %s: %s": [
+  "userland/sbin/svc.py:84",
+  "userland/sbin/svcd.py:161"
+ ],
+ "svc: orden desconocida: ": [
+  "userland/sbin/svc.py:218"
+ ],
+ "svc: servicio desconocido o mal definido: ": [
+  "userland/sbin/svc.py:73",
+  "userland/sbin/svcd.py:141"
+ ],
+ "svc: servicio desconocido: ": [
+  "userland/sbin/svc.py:209"
+ ],
+ "syscall.pid (puerta)": [
+  "userland/bin/sandbox.py:23"
+ ],
+ "sí": [
+  "userland/sbin/dev.py:26",
+  "userland/sbin/dev.py:26",
+  "userland/sbin/svc.py:114",
+  "userland/sbin/svc.py:166"
+ ],
+ "tamaño %d, el manifiesto dice %d": [
+  "userland/lib/ucb.py:143"
+ ],
+ "tamaño incorrecto en ": [
+  "userland/sbin/pkg.py:122"
+ ],
+ "tamaño no válido en ": [
+  "userland/sbin/pkg.py:116"
+ ],
+ "teclado: distribución '%s'": [
+  "userland/sbin/dev.py:28"
+ ],
+ "teclado: distribución actual '%s' (disponibles: %s)": [
+  "userland/sbin/dev.py:30"
+ ],
+ "teclado: teclas fijas %s, teclado lento %s": [
+  "userland/sbin/dev.py:25"
+ ],
+ "tema no válido": [
+  "userland/sbin/eventd.py:115"
+ ],
+ "texto de más tras el valor": [
+  "userland/lib/json.py:200"
+ ],
+ "tipo de clave no admitido: ": [
+  "userland/lib/x509.py:127"
+ ],
+ "topics debe ser una lista de hasta %d prefijos": [
+  "userland/sbin/eventd.py:135"
+ ],
+ "transacción:     %s %s -> %s (pid %d)": [
+  "userland/lib/uclib.py:312"
+ ],
+ "tras kill(SIGTERM) a mí mismo; recibidas=%r": [
+  "userland/bin/sigtest.py:15"
+ ],
+ "tras tocar 256 páginas, RSS: ": [
+  "userland/bin/memtest.py:15"
+ ],
+ "tubería vacía": [
+  "userland/bin/sh.py:87",
+  "userland/bin/sh.py:66"
+ ],
+ "uc-lite: %s: %s": [
+  "userland/sbin/uc-lite.py:123"
+ ],
+ "uc-lite: PyOS %s preparado en el conjunto %s. Reinicia para probarlo (reboot):": [
+  "userland/sbin/uc-lite.py:133"
+ ],
+ "uc-lite: actualización rechazada: %s": [
+  "userland/sbin/uc-lite.py:128"
+ ],
+ "uc-lite: el próximo arranque usará PyOS %s (conjunto %s). Reinicia: reboot": [
+  "userland/sbin/uc-lite.py:116"
+ ],
+ "uc-lite: error: %s": [
+  "userland/sbin/uc-lite.py:131"
+ ],
+ "uc-lite: no se puede volver: %s": [
+  "userland/sbin/uc-lite.py:111"
+ ],
+ "uc.repo no válido: %s": [
+  "userland/lib/ucnet.py:83"
+ ],
+ "uc: %s %s (%d bytes)%s": [
+  "userland/lib/uclib.py:205"
+ ],
+ "uc: %s no coincide con el manifiesto: se descarga otra vez": [
+  "userland/lib/ucnet.py:264"
+ ],
+ "uc: GitHub limita las consultas; se podrá volver a consultar en %d s": [
+  "userland/sbin/uc-lite.py:60"
+ ],
+ "uc: PyOS %s descargada; instálala con: uc instalar": [
+  "userland/sbin/uc-lite.py:85"
+ ],
+ "uc: PyOS %s está al día": [
+  "userland/sbin/uc-lite.py:73"
+ ],
+ "uc: PyOS %s preparado en el conjunto %s. Reinicia para probarlo (reboot):": [
+  "userland/sbin/uc-lite.py:96"
+ ],
+ "uc: actualización rechazada: %s": [
+  "userland/sbin/uc-lite.py:94"
+ ],
+ "uc: almacén de claves: %s %s": [
+  "userland/lib/uclib.py:157"
+ ],
+ "uc: aviso no publicado: %s": [
+  "userland/sbin/uc-lite.py:22"
+ ],
+ "uc: aviso: ": [
+  "userland/lib/uclib.py:186"
+ ],
+ "uc: aviso: no se puede confirmar que esta sea la última versión (%s)": [
+  "userland/lib/ucnet.py:388"
+ ],
+ "uc: descarga interrumpida: %s (se reanudará en el próximo intento)": [
+  "userland/sbin/uc-lite.py:91"
+ ],
+ "uc: descargando %s (%d de %d bytes%s)": [
+  "userland/lib/ucnet.py:251"
+ ],
+ "uc: disponible PyOS %s (canal %s, tipo %s, publicada %s); firma verificada": [
+  "userland/sbin/uc-lite.py:29"
+ ],
+ "uc: el arranque actual es de prueba y no está confirmado; se busca después": [
+  "userland/sbin/uc-lite.py:55"
+ ],
+ "uc: el próximo arranque usará PyOS %s (conjunto %s). Reinicia: reboot": [
+  "userland/bin/uc.py:134"
+ ],
+ "uc: este sistema no tiene Update Center (imagen sin zona de arranque 2.0)": [
+  "userland/sbin/uc-lite.py:52"
+ ],
+ "uc: no se pudo lanzar uc-lite: %s": [
+  "userland/bin/uc.py:74"
+ ],
+ "uc: no se puede volver: %s": [
+  "userland/bin/uc.py:132"
+ ],
+ "uc: paquete rechazado: %s": [
+  "userland/bin/uc.py:92"
+ ],
+ "uc: sin conexión con la fuente de actualizaciones: %s": [
+  "userland/sbin/uc-lite.py:63"
+ ],
+ "ulimit: %s": [
+  "userland/bin/sh.py:150"
+ ],
+ "uptime: %d s": [
+  "userland/sbin/pyos.py:9"
+ ],
+ "uso: conf get <clave> | conf set <clave> <valor> | conf list [prefijo]": [
+  "userland/bin/conf.py:28"
+ ],
+ "uso: cp ORIGEN DESTINO": [
+  "userland/bin/cp.py:4"
+ ],
+ "uso: dev [list|pci|irq|kbd [distribución | fijas si|no | lento si|no]]": [
+  "userland/sbin/dev.py:38"
+ ],
+ "uso: edit FICHERO": [
+  "userland/bin/edit.py:27"
+ ],
+ "uso: grep PATRÓN [FICHERO]": [
+  "userland/bin/grep.py:4"
+ ],
+ "uso: idioma | idioma <código> | idioma lista": [
+  "userland/bin/idioma.py:43"
+ ],
+ "uso: logs [-n N] [-l debug|info|warn|err] [-s subsistema] [-f]": [
+  "userland/bin/logs.py:32"
+ ],
+ "uso: lx [-i] orden args... | lx shell": [
+  "userland/bin/lx.py:45"
+ ],
+ "uso: monitor [--una-vez]": [
+  "userland/bin/monitor.py:67"
+ ],
+ "uso: mv ORIGEN DESTINO": [
+  "userland/bin/mv.py:4"
+ ],
+ "uso: nc host puerto | nc -l puerto": [
+  "userland/bin/nc.py:5"
+ ],
+ "uso: nice [-n 0..19] orden [args...]": [
+  "userland/bin/nice.py:10"
+ ],
+ "uso: notify \"texto\" | notify --historial": [
+  "userland/bin/notify.py:10"
+ ],
+ "uso: nslookup nombre": [
+  "userland/bin/nslookup.py:4"
+ ],
+ "uso: ping [-c N] host": [
+  "userland/bin/ping.py:9"
+ ],
+ "uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P": [
+  "userland/sbin/pkg.py:427"
+ ],
+ "uso: ps [-l]": [
+  "userland/bin/ps.py:12"
+ ],
+ "uso: pyos [status] | pkg … | svc … | dev … | linux … | look | version": [
+  "userland/sbin/pyos.py:25"
+ ],
+ "uso: svc list | status [srv] | start|stop|restart|enable|disable srv | boot": [
+  "userland/sbin/svc.py:178"
+ ],
+ "uso: term     (Alt+N nueva sesión, Alt+1..9 cambia, Alt+X cierra, Alt+Q sale)": [
+  "userland/bin/term.py:324"
+ ],
+ "uso: uc estado | buscar | descargar | instalar | importar <paquete|-> | historial |": [
+  "userland/bin/uc.py:139"
+ ],
+ "uso: uc-lite estado | importar <paquete.ucb|-> | volver | buscar [-f] | descargar |": [
+  "userland/sbin/uc-lite.py:139"
+ ],
+ "uso: ulimit [-m MB] [-t SEGUNDOS]": [
+  "userland/bin/sh.py:138"
+ ],
+ "uso: wget http://host[:puerto]/ruta [-O fichero]": [
+  "userland/bin/wget.py:11"
+ ],
+ "utilidades extra: tree sort uniq tail find": [
+  "packages/extras/PKGINFO"
+ ],
+ "vacía": [
+  "userland/lib/uclib.py:289"
+ ],
+ "valor no válido": [
+  "userland/lib/json.py:144",
+  "userland/sbin/confd.py:45"
+ ],
+ "verificación del patrón: ": [
+  "userland/bin/memtest.py:17"
+ ],
+ "verificada por el kernel": [
+  "userland/bin/uc.py:105"
+ ],
+ "verificada: %s": [
+  "userland/sbin/pkg.py:463"
+ ],
+ "verity: %d bloques comprobados, %d alterados": [
+  "userland/bin/diag.py:23"
+ ],
+ "versión:": [
+  "userland/sbin/pkg.py:456"
+ ],
+ "volumen de sistema": [
+  "userland/bin/diag.py:79"
+ ],
+ "volumen de sistema con %d bloques alterados (reinstala o vuelve a la otra versión: uc volver)": [
+  "userland/bin/diag.py:27"
+ ],
+ "vuelca el log del kernel (dmesg) a /var/log/kernel.log": [
+  "userland/etc/svc/logd.svc"
+ ],
+ "wget: %s": [
+  "userland/bin/wget.py:18"
+ ],
+ "write: %s %s": [
+  "userland/sbin/pkg.py:374",
+  "userland/sbin/pkg.py:260"
+ ],
+ "¡2048! Sigue si quieres": [
+  "packages/arcade/bin/2048.py:103"
+ ],
+ "¡Correcto en %d intentos!": [
+  "packages/juegos/bin/adivina.py:18"
+ ],
+ "¡Has ganado!": [
+  "packages/juegos/bin/tresenraya.py:54"
+ ],
+ "¡NO! el servidor esconde versiones": [
+  "userland/bin/uc.py:53"
+ ],
+ "¡NUEVO RÉCORD!": [
+  "packages/arcade/lib/tui.py:220"
+ ],
+ "órdenes internas:": [
+  "userland/bin/sh.py:125"
+ ],
+ "órdenes:\n  p            mostrar el fichero con números de línea\n  a            añadir líneas al final (termina con una línea que sea solo '.')\n  i N          insertar antes de la línea N (termina con '.')\n  d N          borrar la línea N\n  r N TEXTO    reemplazar la línea N por TEXTO\n  w            guardar        q  salir        wq  guardar y salir\n  h            esta ayuda": [
+  "userland/bin/edit.py:2"
+ ],
+ "última versión:  %s (%s)": [
+  "userland/bin/uc.py:55"
+ ],
+ "←/→ mover · Espacio disparar · Q salir": [
+  "packages/arcade/bin/invaders.py:138"
+ ],
+ "←/→ o A/D · Espacio sacar · Q salir": [
+  "packages/arcade/bin/breakout.py:89"
+ ],
+ "←→  mover": [
+  "packages/arcade/bin/tetris.py:148"
+ ],
+ "↑   girar": [
+  "packages/arcade/bin/tetris.py:148"
+ ],
+ "↑/↓ elegir · Intro jugar · número directo · Q salir": [
+  "packages/arcade/bin/arcade.py:35"
+ ],
+ "↑/↓ o W/S · primero a %d · Q salir": [
+  "packages/arcade/bin/pong.py:86"
+ ],
+ "↓   bajar": [
+  "packages/arcade/bin/tetris.py:148"
+ ]
+}

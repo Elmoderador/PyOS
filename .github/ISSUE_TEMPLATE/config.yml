@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea · Pregunta o idea
+    url: https://github.com/Elmoderador/PyOS/discussions
+    about: Ask, share experiments and propose ideas in Discussions. · Pregunta, comparte y propón en Debates.
+  - name: Security vulnerability · Vulnerabilidad
+    url: https://github.com/Elmoderador/PyOS/security/advisories/new
+    about: Report it privately, never in a public issue. · Infórmala en privado, nunca en una incidencia pública.
+  - name: Getting started · Primeros pasos
+    url: https://github.com/Elmoderador/PyOS/blob/main/docs/GETTING_STARTED.md
+    about: How to download, boot and troubleshoot PyOS. · Cómo descargar, arrancar y resolver problemas.

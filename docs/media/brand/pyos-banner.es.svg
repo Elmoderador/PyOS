@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="PyOS: Un sistema operativo escrito en Python">
+  <title>PyOS — Un sistema operativo escrito en Python</title>
+  <defs>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10203F"/>
+      <stop offset="1" stop-color="#3D6AA8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#desk)"/>
+  <rect x="58" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="69" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="80" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="91" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="223" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="234" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="245" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="300" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="311" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="322" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="333" y="86" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="97" width="11" height="11" fill="#10203F"/>
+  <rect x="102" y="97" width="11" height="11" fill="#10203F"/>
+  <rect x="212" y="97" width="11" height="11" fill="#10203F"/>
+  <rect x="256" y="97" width="11" height="11" fill="#10203F"/>
+  <rect x="289" y="97" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="102" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="124" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="168" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="212" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="256" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="289" y="108" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="69" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="80" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="91" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="124" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="168" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="212" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="256" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="300" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="311" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="322" y="119" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="124" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="168" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="212" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="256" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="333" y="130" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="135" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="146" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="157" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="168" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="212" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="256" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="333" y="141" width="11" height="11" fill="#10203F"/>
+  <rect x="58" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="168" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="223" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="234" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="245" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="289" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="300" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="311" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="322" y="152" width="11" height="11" fill="#10203F"/>
+  <rect x="135" y="163" width="11" height="11" fill="#10203F"/>
+  <rect x="146" y="163" width="11" height="11" fill="#10203F"/>
+  <rect x="157" y="163" width="11" height="11" fill="#10203F"/>
+  <rect x="56" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="67" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="78" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="89" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="221" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="232" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="243" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="298" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="309" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="320" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="331" y="84" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="95" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="100" y="95" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="210" y="95" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="254" y="95" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="287" y="95" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="100" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="122" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="166" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="210" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="254" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="287" y="106" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="67" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="78" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="89" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="122" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="166" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="210" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="254" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="298" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="309" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="320" y="117" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="122" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="166" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="210" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="254" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="331" y="128" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="133" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="144" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="155" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="166" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="210" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="254" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="331" y="139" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="56" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="166" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="221" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="232" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="243" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="287" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="298" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="309" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="320" y="150" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="133" y="161" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="144" y="161" width="11" height="11" fill="#DBEAFE"/>
+  <rect x="155" y="161" width="11" height="11" fill="#DBEAFE"/>
+  <text x="398" y="104" font-family="'DejaVu Sans Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace" font-size="35" font-weight="bold" fill="#FFFFFF">Un sistema operativo escrito en Python</text>
+  <text x="398" y="150" font-family="'DejaVu Sans Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace" font-size="25" fill="#DBEAFE">Arranca sobre el firmware UEFI. Sin Linux debajo.</text>
+  <rect x="398" y="174" width="72" height="5" fill="#10B981"/>
+  <text x="398" y="224" font-family="'DejaVu Sans Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace" font-size="24" fill="#FFFFFF">UEFI  →  Python.efi  →  kernel PyOS  →  procesos PVM</text>
+  <rect x="0" y="298" width="1280" height="22" fill="#0F172A"/>
+  <rect x="0" y="298" width="70" height="22" fill="#10B981"/>
+  <text x="12" y="314" font-family="'DejaVu Sans Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace" font-size="14" fill="#0F172A">PyOS</text>
+</svg>

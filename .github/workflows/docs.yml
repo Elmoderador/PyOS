@@ -1,0 +1,25 @@
+name: Docs links
+
+# Comprueba, sin red, que los enlaces relativos y las anclas de todos los Markdown existen.
+# Checks, offline, that relative links and anchors in every Markdown file exist.
+on:
+  push:
+    branches: ["main"]
+    paths: ["**.md", "docs/**", ".github/scripts/check_links.py", ".github/workflows/docs.yml"]
+  pull_request:
+    branches: ["main"]
+    paths: ["**.md", "docs/**", ".github/scripts/check_links.py", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Relative links and anchors
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Check links
+        run: python3 .github/scripts/check_links.py .

@@ -1,0 +1,10 @@
+# Servicios del sistema (volumen de sistema, de solo lectura y verificado).
+# <nombre> <exec> essential=yes|no caps=<cap,cap>
+# svcd solo concede estas capacidades si el .svc de /etc/svc apunta al mismo exec; a cualquier
+# otro servicio le da las de usuario. essential=yes: init no confirma un arranque de prueba de
+# una actualización hasta que estos lleven 60 s sanos (D17).
+eventd /sbin/eventd.py essential=yes caps=ipc.register:events
+confd /sbin/confd.py essential=yes caps=ipc.register:config,config
+logd /sbin/logd.py essential=no caps=
+httpd /sbin/httpd.py essential=no caps=net.admin
+ucd /sbin/ucd.py essential=yes caps=ipc.register:uc,update.stage

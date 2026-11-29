@@ -1,0 +1,14 @@
+{
+ "Ahora manda el tema de Accesibilidad (alto contraste o colores suaves); este se usará cuando lo quites.": "The Accessibility theme is in charge now (high contrast or soft colours); this one will be used when you turn it off.",
+ "Cambia el rojo y el verde por colores que se distinguen siempre.": "Changes red and green into colours that can always be told apart.",
+ "Colores": "Colours",
+ "Colores para daltonismo": "Colours for colour blindness",
+ "Colores suaves": "Soft colours",
+ "Maximizar": "Maximise",
+ "Minimizar": "Minimise",
+ "Pantalla: framebuffer real del adaptador de vídeo,": "Screen: the real framebuffer of the video adaptor,",
+ "Tonos tranquilos, sin blanco que deslumbre. Para quien se cansa con colores fuertes.": "Calm tones, without dazzling white. For people who get tired with strong colours.",
+ "al borde izq./der.: media pantalla; arriba: maximizar": "at the left/right edge: half screen; at the top: maximise",
+ "formato no reconocido (BMP, PPM o PGM)": "format not recognised (BMP, PPM or PGM)",
+ "maximiza / restaura": "maximises / restores"
+}

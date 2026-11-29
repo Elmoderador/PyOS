@@ -1,0 +1,46 @@
+name: Feature or improvement · Función o mejora
+description: Propose something new for PyOS. · Propón algo nuevo para PyOS.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Open-ended ideas fit better in [Discussions](https://github.com/Elmoderador/PyOS/discussions). PyOS's rule: everything in Python, and nothing simulated to look good.
+        Las ideas abiertas encajan mejor en [Debates](https://github.com/Elmoderador/PyOS/discussions). La regla de PyOS: todo en Python y nada simulado para aparentar.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area · Área
+      options:
+        - Kernel
+        - PVM (virtual CPU · CPU virtual)
+        - Drivers / hardware
+        - Network · Red
+        - LOOK (desktop · escritorio)
+        - PyOS Term / userland
+        - Update Center
+        - Boot · Arranque
+        - Accessibility · Accesibilidad
+        - Documentation · Documentación
+        - Other · Otro
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve? · ¿Qué problema resuelve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal · Propuesta
+      description: "How it could work, and what it would cost (compatibility, LOOK_API, syscalls). · Cómo podría funcionar y qué costaría."
+    validations:
+      required: true
+  - type: checkboxes
+    id: python
+    attributes:
+      label: Project rule · Regla del proyecto
+      options:
+        - label: "It can be done in Python, without C or assembly. · Se puede hacer en Python, sin C ni ensamblador."

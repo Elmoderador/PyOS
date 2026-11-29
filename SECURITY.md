@@ -1,56 +1,65 @@
-# Seguridad
+# Security
 
-## Versiones con soporte
+*Español: [SECURITY.es.md](SECURITY.es.md).*
 
-Solo la última versión U.P recibe arreglos de seguridad (el número S de U.P.S, ver
-[CHANGELOG.md](CHANGELOG.md)).
+## Supported versions
 
-## Informar de una vulnerabilidad
+Only the latest U.P release receives security fixes (the S number in U.P.S.; see
+[CHANGELOG.md](CHANGELOG.md)). Today that is **2.0.x**; 1.x does not receive fixes.
 
-No abras un issue público. Usa **"Report a vulnerability"** en la pestaña *Security* del
-repositorio (GitHub Private Vulnerability Reporting). Incluye:
+## Reporting a vulnerability
 
-- versión de PyOS (`pyos` en PyOS Term o la ventana *Acerca de* de LOOK),
-- qué permite hacer el fallo y cómo reproducirlo,
-- si lo has probado en QEMU, VirtualBox, VMware o en la máquina emulada de los tests.
+Do not open a public issue. Use **"Report a vulnerability"** in the repository's *Security* tab
+([direct link](https://github.com/Elmoderador/PyOS/security/advisories/new), GitHub Private
+Vulnerability Reporting). Include:
 
-## Alcance
+- the PyOS version (`pyos` in PyOS Term, or LOOK's *Acerca de* / About window),
+- what the flaw allows and how to reproduce it,
+- whether you tried it in QEMU, VirtualBox, VMware or in the test suite's emulated machine.
 
-PyOS es un proyecto experimental y educativo. Hay límites conocidos que **no** son
-vulnerabilidades nuevas porque están documentados en `docs/LIMITATIONS.md` (en el `.zip` de cada Release):
-no hay usuarios (todo se ejecuta como un único usuario, con las capacidades de usuario de la
-2.0), y TLS solo existe en el cliente de actualizaciones (`/lib/tls.py`), con los límites de
-[docs/security/v2.0.0](docs/security/v2.0.0/README.md) §6 y
+You can write in English or Spanish.
+
+## Scope
+
+PyOS is an experimental, educational project. Some limits are known and are **not** new
+vulnerabilities, because they are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md): there
+are no user accounts (everything runs as a single user, with the user capabilities of 2.0), and
+TLS only exists in the update client (`/lib/tls.py`), with the limits described in
+[docs/security/v2.0.0](docs/security/v2.0.0/README.md) §6 and
 [docs/security/v2.0.1](docs/security/v2.0.1/README.md).
 
-Tampoco lo son, de momento, estos límites conocidos:
+These known limits are not vulnerabilities either, for now:
 
-- **Las cuotas de memoria se comprueban, no se garantizan al byte.** Las reservas grandes se
-  rechazan antes de hacerse, pero lo que un proceso acumula poco a poco se mide entre rodajas:
-  puede pasarse de su cuota durante un momento (lo que cree hasta la siguiente medida) antes de
-  recibir SIGKILL. Los búferes del kernel (sockets, tuberías, pantalla) no cuentan en la cuota
-  del proceso; tienen sus propios topes.
-- **Coste por instrucción acotado, no nulo.** Ninguna instrucción de la PVM deja al planificador
-  sin control más de ~0,2 s en CPython 3.6 nativo (más en máquinas lentas o emuladas): un
-  proceso puede seguir causando pausas cortas repetidas. Sin `ulimit -t`, un proceso puede usar
-  toda su parte de CPU indefinidamente (el planificador reparte por turnos).
-- **`httpd` atiende 32 conexiones a la vez.** Con más, expulsa a la más antigua que no ha
-  terminado su petición: un atacante con muchas conexiones puede expulsar a un cliente legítimo
-  que sea lento, aunque ya no puede retrasar a los que envían su petición a tiempo.
-- **Las aplicaciones de LOOK** (`/usr/share/look/apps`) se ejecutan dentro del proceso de LOOK,
-  con sus mismos permisos: instala solo las que conozcas.
+- **Memory quotas are checked, not guaranteed to the byte.** Large allocations are refused before
+  they happen, but what a process accumulates little by little is measured between time slices:
+  it can exceed its quota briefly (by what it creates until the next measurement) before it
+  receives SIGKILL. Kernel buffers (sockets, pipes, screen) don't count towards the process's
+  quota; they have their own caps.
+- **Bounded, not zero, cost per instruction.** No PVM instruction keeps the scheduler from
+  regaining control for more than ~0.2 s on native CPython 3.6 (more on slow or emulated
+  machines): a process can still cause short, repeated pauses. Without `ulimit -t`, a process can
+  use its whole share of CPU indefinitely (the scheduler is round-robin).
+- **`httpd` serves 32 connections at once.** With more, it evicts the oldest one that hasn't
+  finished its request: an attacker with many connections can evict a slow legitimate client,
+  although it can no longer delay clients that send their request in time.
+- **LOOK apps** (`/usr/share/look/apps`) run inside the LOOK process, with its permissions:
+  install only those you know.
+- **Update Center (2.0):** what decides whether something is installed is the manifest's
+  signature. Since 2.0.1, a signed timestamp seal (TUF-style) detects a server hiding a new
+  version, if the server serves the seal. It is still a known limit that a server (or a changed
+  `uc.api`, or a root added to `/etc/pyos/roots`) can deny updates entirely, also hide the seal
+  (there is only a warning, "sin confirmar" / unconfirmed) or serve an old, unexpired seal (35
+  days at most). The cryptography is pure Python and not constant-time.
 
-- **Update Center (2.0):** lo que decide si algo se instala es la firma del manifiesto. Desde la
-  2.0.1, un sello de tiempo firmado (tipo TUF) detecta que un servidor esconda una versión nueva
-  si sirve el sello. Sigue siendo un límite conocido que un servidor (o `uc.api` cambiado, o una
-  raíz añadida en `/etc/pyos/roots`) pueda negar las actualizaciones del todo, esconder también
-  el sello (solo hay un aviso, «sin confirmar») o servir un sello viejo sin caducar (35 días como
-  mucho). La criptografía es Python puro y no es de tiempo constante.
+These **are** vulnerabilities, for example: a user program escaping the PVM sandbox and running
+host Python, reading or writing kernel memory, a malformed network packet crashing the kernel,
+a single PVM instruction leaving the scheduler without control for seconds, or a process
+exhausting the whole system's memory. In 2.0, also: installing or booting something not signed
+by a key in the key store, a program without `update.stage` being able to change the A/B slots,
+writing to the system volume, or an interrupted update leaving the machine without a bootable
+slot.
 
-Sí son vulnerabilidades, por ejemplo: que un programa de usuario escape del aislamiento de la
-PVM y ejecute Python del anfitrión, que lea o escriba memoria del kernel, que un paquete de
-red malformado haga caer el kernel, o que una sola instrucción de la PVM deje al planificador
-sin control durante segundos o que un proceso agote la memoria de todo el sistema. En la 2.0,
-además: que se instale o arranque algo no firmado por una clave del almacén, que un programa
-sin `update.stage` pueda cambiar los conjuntos A/B, que se pueda escribir en el volumen de
-sistema, o que una actualización interrumpida deje la máquina sin un conjunto arrancable.
+## Security reports
+
+Each security release ships a report with measured before-and-after results:
+[docs/security](docs/security/) (index in [docs/README.md](docs/README.md#security-reports--informes-de-seguridad)).

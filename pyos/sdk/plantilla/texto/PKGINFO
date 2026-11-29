@@ -1,0 +1,4 @@
+name: holamundo
+version: 1.0.0
+description: Programa de ejemplo del SDK de PyOS
+depends:
