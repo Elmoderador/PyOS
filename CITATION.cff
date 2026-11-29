@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use or cite PyOS, please cite it as below."
+type: software
+title: "PyOS: an operating system written in Python that boots on UEFI"
+abstract: >-
+  PyOS is an experimental, educational operating system whose kernel is written in Python.
+  It boots in a virtual machine on bare UEFI firmware, with no Linux underneath, and runs user
+  programs on its own virtual CPU (the PVM), with paging, fork/exec, a disk file system, a TCP/IP
+  stack, a graphical desktop and signed A/B updates.
+authors:
+  - alias: Elmoderador
+repository-code: "https://github.com/Elmoderador/PyOS"
+url: "https://github.com/Elmoderador/PyOS"
+license: Apache-2.0
+version: "2.0.1"
+date-released: "2026-11-24"
+keywords:
+  - operating system
+  - osdev
+  - python
+  - uefi
+  - kernel
+  - virtual machine
+  - education

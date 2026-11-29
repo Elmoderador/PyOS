@@ -1,0 +1,49 @@
+# Integración continua de PyOS — ESCRITA Y DESACTIVADA (decisión D8).
+#
+# Este fichero está fuera de .github/workflows a propósito: así GitHub no lo ejecuta aunque se
+# suba. Para activarlo, el propietario lo mueve a .github/workflows/ci.yml (requiere un push, que
+# no está autorizado en el desarrollo de la 2.0.0). Hasta entonces la verificación es local:
+# scripts/integrate.sh.
+#
+# No usa secretos ni claves: las pruebas generan claves desechables en memoria (E5).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.6", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: CPython ${{ matrix.python }}
+        if: matrix.python != '3.6'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: CPython 3.6.15 (el de edk2-libc es 3.6.8; setup-python ya no da 3.6 en 24.04)
+        if: matrix.python == '3.6'
+        run: |
+          sudo apt-get update && sudo apt-get install -y build-essential libssl-dev zlib1g-dev libffi-dev
+          curl -sSLO https://www.python.org/ftp/python/3.6.15/Python-3.6.15.tgz
+          tar xzf Python-3.6.15.tgz && cd Python-3.6.15 && ./configure --prefix=/opt/py36 >/dev/null && make -j4 >/dev/null && sudo make install >/dev/null
+          echo "/opt/py36/bin" >> "$GITHUB_PATH"
+      - name: dependencias de prueba
+        run: python${{ matrix.python == '3.6' && '3.6' || '' }} -m pip install pytest cryptography
+      - name: batería
+        run: python${{ matrix.python == '3.6' && '3.6' || '' }} -m pytest -q -p no:cacheprovider
+  sysfuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pytest cryptography && python tests/sysfuzz.py
+  # La prueba UEFI (QEMU + OVMF + compilación de edk2) tarda ~1 h sin KVM: se deja en local.

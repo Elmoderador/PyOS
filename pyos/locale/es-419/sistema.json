@@ -1,0 +1,17 @@
+{
+ "\n%d directorios, %d ficheros": "\n%d directorios, %d archivos",
+ "%d errores en el log del kernel": "%d errores en el registro del kernel",
+ "Gana el ordenador.": "Gana la computadora.",
+ "Intro: otra   Q: salir": "Enter: otra   Q: salir",
+ "Necesita un adaptador VBE (QEMU std-VGA, VirtualBox VBoxSVGA/VBoxVGA) y ratón PS/2.": "Necesita un adaptador VBE (QEMU std-VGA, VirtualBox VBoxSVGA/VBoxVGA) y un mouse PS/2.",
+ "entrada de fichero inválida: ": "entrada de archivo inválida: ",
+ "falta fichero tras ": "falta archivo tras ",
+ "los ficheros no son los del manifiesto firmado": "los archivos no son los del manifiesto firmado",
+ "pkg: %s: %d ficheros, %d con diferencias": "pkg: %s: %d archivos, %d con diferencias",
+ "pkg: instalado %s %s (%d ficheros, %s)": "pkg: instalado %s %s (%d archivos, %s)",
+ "ratón: %s  — mueve el ratón, una tecla sale": "mouse: %s  — mueve el mouse, una tecla sale",
+ "uso: edit FICHERO": "uso: edit ARCHIVO",
+ "uso: grep PATRÓN [FICHERO]": "uso: grep PATRÓN [ARCHIVO]",
+ "uso: wget http://host[:puerto]/ruta [-O fichero]": "uso: wget http://host[:puerto]/ruta [-O archivo]",
+ "↑/↓ elegir · Intro jugar · número directo · Q salir": "↑/↓ elegir · Enter jugar · número directo · Q salir"
+}

@@ -1,0 +1,4 @@
+name: holaventana
+version: 1.0.0
+description: Ventana de ejemplo del SDK de PyOS (LOOK_API 2)
+depends:

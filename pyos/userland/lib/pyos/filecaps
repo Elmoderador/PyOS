@@ -1,0 +1,4 @@
+# Capacidades de fichero (volumen de sistema). Se suman al ejecutar el programa.
+# <ruta> <cap,cap>   (update.commit no se puede conceder así)
+/sbin/uc-lite.py update.stage
+/bin/look.py ipc.register:desktop

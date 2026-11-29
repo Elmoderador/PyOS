@@ -1,0 +1,58 @@
+diff --git a/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c b/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
+index d419428..5ed5d08 100644
+--- a/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
++++ b/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
+@@ -4429,7 +4429,7 @@ static PyObject *
+ posix_writemem(PyObject *self, PyObject *args)
+ {
+   char *buf, *addr;
+-  int len;
++  Py_ssize_t len;   /* PyOS: era int; con PY_SSIZE_T_CLEAN "s#" escribe 8 bytes */
+   UINT32 addr_lo, addr_hi;
+ 
+   if (!PyArg_ParseTuple(args, "IIs#", &addr_lo, &addr_hi, &buf, &len))
+@@ -4491,7 +4491,7 @@ MiscRT_GetVariable(PyObject *self, PyObject *args)
+   PyObject     *data_out;
+   CHAR16       *VariableName;
+   EFI_GUID      VendorGuid;
+-  UINT32        GuidSize;
++  Py_ssize_t    GuidSize;                    /* PyOS: era UINT32 (u#) */
+   UINT32        Attributes;
+   UINT64        DataSize;
+   char         *Data;
+@@ -4529,7 +4529,8 @@ MiscRT_GetNextVariableName(PyObject *self, PyObject *args)
+ {
+   UINT64        NameSize;
+   CHAR16       *VariableName, *NameIn;
+-  UINT32        GuidSize, VariableNameSize, i;
++  Py_ssize_t    GuidSize, VariableNameSize;   /* PyOS: eran UINT32 (s#, y#) */
++  UINT32        i;
+   EFI_GUID      VendorGuid;
+   EFI_STATUS    Status;
+   const char   *GuidIn;
+@@ -4566,13 +4567,13 @@ PyObject *
+ MiscRT_SetVariable(PyObject *self, PyObject *args)
+ {
+   CHAR16       *VariableName;
+-  UINT64        DataSize;
++  UINT64        DataSize = 0;                /* PyOS: "I" solo escribe 4 de los 8 bytes */
+   char         *Data, *guidptr, *VendorGuidPtr;
+   char         *GuidOut[37];
+   EFI_STATUS    Status;
+   EFI_GUID      VendorGuid;
+   UINT32        Attributes;
+-  UINT32        GuidSize, strDataSize;
++  Py_ssize_t    GuidSize, strDataSize;       /* PyOS: eran UINT32 (u#, s#) */
+   const CHAR16 *GuidIn;
+ 
+   if(!PyArg_ParseTuple(args, "uu#Is#I", &VariableName, &GuidIn, &GuidSize, &Attributes, &Data, &strDataSize, &DataSize))
+@@ -4925,6 +4926,9 @@ ins(PyObject *module, char *symbol, long value)
+ static int
+ all_ins(PyObject *d)
+ {
++    /* PyOS: nivel de parches propios (1: writemem y los tamanos de s#/u#/y# corregidos).
++       La HAL de PyOS solo usa writemem para las copias rapidas si existe. */
++    if (ins(d, "PYOS_PATCH_LEVEL", 1L)) return -1;
+ #ifdef F_OK
+     if (ins(d, "F_OK", (long)F_OK)) return -1;
+ #endif

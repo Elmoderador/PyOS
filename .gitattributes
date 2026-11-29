@@ -1,0 +1,4 @@
+# Estos ficheros llevan CRLF a propósito (vienen así de edk2) y los parches deben aplicarse byte a
+# byte sobre edk2module.c: que Git no convierta sus finales de línea en ningún sistema.
+*.patch -text
+licenses/*.txt -text

@@ -8,17 +8,25 @@ Este producto incluye software desarrollado por terceros:
    Copyright (c) 2006-2008 Intel Corporation. Licencia BSD-2-Clause-Patent
    (licenses/edk2-BSD-2-Clause-Patent.txt).
 
-Las imágenes de disco que se publican como Releases (pyos-*.img, .vdi, .vhdx, .vmdk)
-contienen además, sin modificar, estos binarios compilados desde sus fuentes oficiales:
+2. Fuentes grandes de PyOS LOOK (pyos/kernel/drivers/font12x24.py y font16x32.py): versión
+   modificada (conversión de formato y selección de glifos) de Terminus Font,
+   Copyright (c) 2010-2014 Dimitar Toshkov Zhekov. Licencia SIL Open Font License 1.1
+   (licenses/Terminus-Font-OFL-1.1.txt). Por la licencia, la versión modificada no usa el
+   nombre reservado "Terminus Font".
 
-2. UEFI Shell (\EFI\BOOT\BOOTX64.EFI), de edk2 (https://github.com/tianocore/edk2),
+Las imágenes de disco que se publican como Releases (pyos-*.img, .vdi, .vhdx, .vmdk)
+contienen además estos binarios compilados desde sus fuentes oficiales:
+
+3. UEFI Shell (\EFI\BOOT\BOOTX64.EFI), de edk2 (https://github.com/tianocore/edk2),
    commit 6951dfe7d59d144a3a980bd7eda699db2d8554ac. TianoCore and contributors.
    Licencia BSD-2-Clause-Patent (licenses/edk2-BSD-2-Clause-Patent.txt).
 
-3. CPython 3.6.8 para UEFI (\EFI\Tools\Python.efi y \EFI\StdLib), de edk2-libc
+4. CPython 3.6.8 para UEFI (\EFI\Tools\Python.efi y \EFI\StdLib), de edk2-libc
    (https://github.com/tianocore/edk2-libc), commit 73056078b60c9378af08dd122a29913e25e84e1c.
    CPython: Copyright (c) 2001-2018 Python Software Foundation, licencia PSF-2.0
    (licenses/CPython-3.6.8-PSF.txt). Adaptación UEFI: TianoCore and contributors,
    licencia BSD-2-Clause-Patent (licenses/edk2-libc-BSD-2-Clause-Patent.txt).
+   PyOS aplica a edk2module.c el parche pyos/uefi/patches/0001-edk2module-tamanos-ssize.patch
+   (tamaños de los argumentos; va en el .zip de cada Release). El UEFI Shell va sin modificar.
 
 Dentro de cada imagen estas licencias están en \LICENSES.

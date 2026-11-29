@@ -10,5 +10,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
-# salidas de los tests
+# salidas de los tests y de la cobertura
 tests/out/
+.coverage

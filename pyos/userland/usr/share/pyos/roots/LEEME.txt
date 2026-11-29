@@ -1,0 +1,20 @@
+Almacén de raíces TLS de PyOS 2.0.0 (vía en línea de UC, decisión D3)
+
+Solo las raíces que necesitan api.github.com, github.com y los servidores de descarga de
+assets (objects/release-assets.githubusercontent.com), copiadas del almacén de Mozilla
+(ca-certificates) del equipo de construcción, en DER. Va en el volumen de sistema verificado
+(dm-verity), así que no se puede alterar sin romper la verificación del arranque.
+
+TLS solo protege la consulta y la descarga; lo que decide si una actualización se instala es
+la firma del manifiesto (UC-23). Un fallo de esta lista impide consultar, nunca instala nada.
+
+  archivo                        caduca       SHA-256 (DER)
+  usertrust-ecc.der              2038-01-18   4FF460D54B9C86DABFBCFC5712E0400D2BED3FBC4D4FBDAA86E06ADCD2A9AD7A
+  usertrust-rsa.der              2038-01-18   E793C9B02FD8AA13E21C31228ACCB08119643B749C898964B1746D46C3D4CBD2
+  digicert-global-root-g2.der    2038-01-15   CB3CCBB76031E5E0138F8DD39A23F9DE47FFC35E43C1144CEA27D46A5AB1CB5F
+  digicert-global-root-g3.der    2038-01-15   31AD6648F8104138C738F39EA4320133393E3A18CC02296EF97C2AC9EF6731D0
+  isrg-root-x1.der               2035-06-04   96BCEC06264976F37460779ACF28C5A7CFE8A3C0AAE11A8FFCEE05C0BDDF08C6
+  isrg-root-x2.der               2040-09-17   69729B8E15A86EFC177A57AFB7171DFC64ADD28C2FCA8CF1507E34453CCB1470
+
+El administrador puede añadir raíces propias en /etc/pyos/roots/*.der (p. ej. un proxy de la
+organización). Las nuevas versiones de PyOS actualizan esta lista.

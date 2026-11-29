@@ -1,0 +1,5 @@
+name: confd
+exec: /sbin/confd.py
+restart: on-failure
+ready: chan config
+description: configuración del sistema (canal "config")

@@ -1,0 +1,6 @@
+name: ucd
+exec: /sbin/ucd.py
+restart: on-failure
+ready: chan uc
+requires: eventd
+description: Update Center (canal "uc"): estado, historial y vuelta atrás

@@ -1,0 +1,5 @@
+name: eventd
+exec: /sbin/eventd.py
+restart: always
+ready: chan events
+description: bus de eventos (canal "events")

@@ -1,0 +1,66 @@
+name: Bug report · Informe de fallo
+description: Something in PyOS doesn't work as documented. · Algo de PyOS no funciona como dice la documentación.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! You can write in English or Spanish. **Security problems go to [private reporting](https://github.com/Elmoderador/PyOS/security/advisories/new), not here.**
+        ¡Gracias! Puedes escribir en inglés o en español. **Los problemas de seguridad van al [aviso privado](https://github.com/Elmoderador/PyOS/security/advisories/new), no aquí.**
+  - type: input
+    id: version
+    attributes:
+      label: PyOS version · Versión de PyOS
+      description: "`pyos` in PyOS Term, or LOOK's About window · `pyos` en PyOS Term o la ventana Acerca de de LOOK"
+      placeholder: "2.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen? · ¿Dónde pasa?
+      options:
+        - QEMU + OVMF
+        - VirtualBox
+        - Hyper-V
+        - VMware
+        - Emulated machine (python -m pyos run) · Máquina emulada
+        - Physical hardware · Hardware físico
+        - Other · Otro
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Boot mode · Modo de arranque
+      options:
+        - PyOS LOOK
+        - PyOS Term
+        - Before the boot selector · Antes del selector
+        - Not relevant · No aplica
+  - type: input
+    id: vm
+    attributes:
+      label: Hypervisor version and VM settings · Versión del hipervisor y ajustes de la VM
+      placeholder: "VirtualBox 7.2.4, EFI, 1 CPU, 4096 MB, VBoxSVGA, PS/2"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · ¿Qué ha pasado y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · Pasos para reproducirlo
+      placeholder: |
+        1. Boot ... · Arranca ...
+        2. Run ... · Ejecuta ...
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Serial log or screen output · Registro del puerto serie o salida de pantalla
+      description: "The COM1 serial log says where boot stops (see docs/GETTING_STARTED.md). · El registro de COM1 dice dónde se para el arranque."
+      render: text
