@@ -19,6 +19,16 @@
   <a href="README.md">English</a>
 </p>
 
+> [!NOTE]
+> **Hecho con IA, y dicho desde el principio.** La mayor parte del código y de la documentación de
+> PyOS la ha escrito Claude, el modelo de IA de Anthropic, trabajando bajo mi dirección. Yo marqué
+> los objetivos y las reglas del proyecto (todo en Python, nada simulado), tomé las decisiones de
+> diseño, de seguridad y de publicación, y decidí qué se publicaba. No presento como escrito a mano
+> el código que escribió la IA. Lo que respalda el proyecto se puede comprobar: más de 600 pruebas
+> automáticas, un informe por cada versión de seguridad y un
+> [documento con lo que no funciona](docs/LIMITATIONS.md). Las preguntas sobre cómo funciona
+> cualquier parte son bienvenidas en [Discussions](https://github.com/Elmoderador/PyOS/discussions).
+
 **PyOS** es un sistema operativo experimental con el kernel escrito en **Python**. Arranca en una
 máquina virtual **sin Linux ni ningún otro sistema operativo debajo**: solo el firmware UEFI de
 la máquina, una versión de CPython 3.6.8 para UEFI y PyOS.

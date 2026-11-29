@@ -19,6 +19,15 @@
   <a href="README.es.md">Español</a>
 </p>
 
+> [!NOTE]
+> **Built with AI, and said up front.** Most of PyOS's code and documentation was written by
+> Claude, Anthropic's AI model, working under my direction. I set the goals and the project's
+> rules (everything in Python, nothing faked), made the design, security and release decisions,
+> and decided what got published. I don't present AI-written code as hand-written. What backs the
+> project up can be checked: more than 600 automated tests, a security report for every security
+> release, and a [document listing what doesn't work](docs/LIMITATIONS.md). Questions about how
+> anything works are welcome in [Discussions](https://github.com/Elmoderador/PyOS/discussions).
+
 **PyOS** is an experimental operating system whose kernel is written in **Python**. It boots in
 a virtual machine with **no Linux or any other operating system underneath**: just the
 machine's UEFI firmware, a UEFI build of CPython 3.6.8, and PyOS.
