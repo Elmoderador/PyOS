@@ -32,6 +32,7 @@ from ..kernel.errors import EEXIST, KError
 from ..kernel.fs.buffercache import BufferCache
 from ..kernel.fs.pyfs import BLOCK, PyFS
 from ..kernel.fs.verity import build_tree
+from ..kernel.cpu import pvmcache
 from ..kernel.fs.vfs import O_CREAT, O_TRUNC, O_WRONLY, OpenFile
 from ..kernel.update import bootfmt
 from ..kernel.version import VERSION
@@ -297,15 +298,27 @@ def system_files(keys=None) -> dict:
         else None
     if tsk is not None:                     # 2.0.1: claves de sello de tiempo (SPEC_UC §5.6)
         files["/usr/share/pyos/uc-timestamp.keys"] = tsk
+    files[pvmcache.PATH] = build_pvmcode(files)     # 2.1: lo último, con todos los .py ya puestos
     return files
+
+
+def build_pvmcode(files) -> bytes:
+    """Código PVM precompilado de los .py del sistema (2.1, cpu/pvmcache): el kernel lo usa en
+    vez de compilar cuando la fuente es idéntica byte a byte."""
+    from ..kernel.cpu.compiler import compile_source
+    return pvmcache.build(dict((p, d) for p, d in files.items() if p.endswith(".py")),
+                          compile_source)
 
 
 def build_system_volume(files=None) -> bytes:
     """PyFS de solo lectura + árbol verity. Devuelve los bytes del asset `system` (UC-34)."""
     files = system_files() if files is None else files
     clock = lambda: REPRO_TIME            # noqa: E731
-    payload = sum(len(d) for d in files.values())
-    nblocks = max(256, int(payload * 1.35) // BLOCK + len(files) * 2 + 64)
+    # 3.0: tamaño ajustado. Con el margen de antes (x1,35 + 2 bloques por fichero) el volumen
+    # pasaba de 4 MiB, y un fichero de PyFS v1 no puede pasar de pyfs.MAX_FILE (~4,05 MiB): la
+    # 2.0.1 guarda el asset `system` en su caché de UC. Si no cabe, se agranda.
+    payload = sum(-(-len(d) // BLOCK) * BLOCK for d in files.values())
+    nblocks = max(256, payload // BLOCK + len(files) // 4 + 48)
     while True:
         disk = MemDisk(nblocks * (BLOCK // 512))
         cache = BufferCache(disk, 0, BLOCK, nblocks, capacity=1 << 20)
@@ -319,7 +332,7 @@ def build_system_volume(files=None) -> bytes:
             fs.unmount()
             break
         except KError:
-            nblocks = nblocks * 3 // 2
+            nblocks = nblocks * 9 // 8
     tree, root = build_tree(lambda i: disk.read(i * 8, 8), nblocks)
     return bytes(disk.buf) + tree, root
 
@@ -330,9 +343,13 @@ def make_manifest(version, channel, kernel, system, sys_root, bootloader, change
                   rollback=None, change="U", min_from=None, boot_abi=bootfmt.BOOT_ABI,
                   set_=("kernel", "system"), components=("kernel", "system", "bootloader")):
     rb = dict({"kernel": 1, "system": 1, "bootloader": 1}, **(rollback or {}))
+    from ..kernel.crypto.manifest import kinds_text, parse_kinds
     ch = change if isinstance(change, dict) else dict((c, change) for c in components)
+    for c in components:                    # p. ej. "P+S": un componente con las dos cosas
+        ch[c] = "none" if ch[c] == "none" else kinds_text(parse_kinds(ch[c]))
+    union = [k for c in components for k in (() if ch[c] == "none" else ch[c].split("+"))]
     lines = ["UCMANIFEST 1", "version: " + version, "channel: " + channel,
-             "type: " + max((ch[c] for c in components), key=lambda x: "nSPU".index(x[0])),
+             "type: " + kinds_text(union),          # 3.0: todos los tipos, no solo el mayor
              "released: " + released, "expires: " + expires,
              "min_from: " + (min_from or version), "key_id: " + key_id,
              "set: " + " ".join(set_), "boot_abi: %d" % boot_abi]
@@ -430,7 +447,31 @@ def install_set(disk, rec, i, rel):
     s.kernel_size, s.sys_lba, s.released = len(k), bootfmt.sys_lba(rec, i), rel.released
 
 
-def _format_data(disk, data_lba, data_sectors, keep=False):
+# 3.0 (D19): las imágenes nuevas arrancan sin cuentas y piden crear la de administrador. Para
+# las pruebas automáticas, TEST_ACCOUNT = (nombre, contraseña) crea esa cuenta de administrador
+# (casa /root, uid 1000) y la deja como entrada automática. Nunca en las imágenes de una versión
+# (mkuefi --release se niega).
+TEST_ACCOUNT = None
+TEST_ITERATIONS = 1000                  # el mínimo del kernel: las pruebas no esperan a PBKDF2
+
+
+def password_hash(pw, iterations=TEST_ITERATIONS, salt=None):
+    """El mismo formato que /lib/auth.py (pbkdf2-sha256$iteraciones$sal$clave)."""
+    salt = salt if salt is not None else os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, iterations)
+    return "pbkdf2-sha256$%d$%s$%s" % (iterations, salt.hex(), dk.hex())
+
+
+def _seed_account(fs, account):
+    name, pw = account
+    users = "PYOSUSERS 1\n%s:1000:admin:%s:/root\n" % (name, password_hash(pw))
+    for dest, data in (("/etc/pyos/users", users), ("/etc/pyos/autologin", name + "\n")):
+        install_file(fs, dest, data.encode("utf-8"))
+        fs.set_owner(dest.strip("/").split("/"), 0, 0o600)
+    fs.set_owner(["root"], 1000, 0o700)
+
+
+def _format_data(disk, data_lba, data_sectors, keep=False, account=None):
     nblocks = data_sectors * 512 // BLOCK
     cache = BufferCache(disk, data_lba, BLOCK, nblocks)
     if not keep:
@@ -450,6 +491,11 @@ def _format_data(disk, data_lba, data_sectors, keep=False):
             continue
         install_file(fs, dest, path.read_bytes())
         n += 1
+    if not keep:
+        fs.set_owner(["tmp"], 0, 0o1777)
+    account = TEST_ACCOUNT if account is None else account     # False: sin cuenta (primer arranque)
+    if account and not keep:
+        _seed_account(fs, account)
     fs.unmount()
     st = fs.statfs()
     return n, st
@@ -467,7 +513,7 @@ def _write_boot_area(disk, rec, keys, rel, cmdline):
 
 
 def build(image_path: str, size_mb: int = 32, cmdline: str = DEFAULT_CMDLINE, keys=None,
-          sys_slot_mb=SYS_SLOT_MB, release=None) -> dict:
+          sys_slot_mb=SYS_SLOT_MB, release=None, account=None) -> dict:
     """Crea una imagen nueva. `size_mb`: tamaño del volumen de DATOS (la imagen total suma la
     zona de arranque, 4 MiB, y dos ranuras de sistema de `sys_slot_mb`)."""
     keys = keys or BuildKeys.ephemeral()
@@ -479,7 +525,7 @@ def build(image_path: str, size_mb: int = 32, cmdline: str = DEFAULT_CMDLINE, ke
     try:
         rec = bootfmt.BootRecordV2(cmdline, sys_sectors, data_lba, data_sectors)
         _write_boot_area(disk, rec, keys, rel, cmdline)
-        nfiles, st = _format_data(disk, data_lba, data_sectors)
+        nfiles, st = _format_data(disk, data_lba, data_sectors, account=account)
     finally:
         disk.close()
     write_esp(esp_dir(image_path), rel.bootloader)
@@ -510,12 +556,42 @@ def update(image_path, cmdline=None, userland=True, keys=None):
     return {"image": image_path, "kernel_bytes": len(rel.kernel), "files": nfiles}
 
 
-def _mount(disk):
-    """Caché del volumen de DATOS de una imagen v2 (herramientas y pruebas)."""
+def _mount(disk, password=None, partial=False):
+    """Caché del volumen de DATOS de una imagen v2 (herramientas y pruebas). 3.0: si los datos
+    están cifrados, hace falta la contraseña de una cuenta (o la clave de recuperación); sin ella
+    no se toca nada (escribir en claro encima los estropearía)."""
     rec, _ = bootfmt.read_record(disk)
     if rec is None:
         raise RuntimeError("no es una imagen de PyOS 2.0")
-    return BufferCache(disk, rec.data_lba, BLOCK, rec.data_sectors * 512 // BLOCK)
+    nblocks = rec.data_sectors * 512 // BLOCK
+    path = getattr(disk, "path", None)
+    h = None
+    if path is not None and os.path.isdir(esp_dir(path)):
+        from ..kernel.crypto import volcrypt
+        from ..boot.stage1 import EspDir
+        esp = EspDir(esp_dir(path))
+        h, which = volcrypt.load_header(esp)
+    if h is None:
+        return BufferCache(disk, rec.data_lba, BLOCK, nblocks)
+    if password is None:
+        raise RuntimeError("los datos de esta imagen están cifrados: hace falta una contraseña")
+    norm = volcrypt.recovery_normalize(password)
+    for slot in h["slots"]:
+        secret = (volcrypt.recovery_secret(norm) if slot["who"] == volcrypt.RECOVERY
+                  else password.encode("utf-8"))
+        if slot["who"] == volcrypt.RECOVERY and norm is None:
+            continue
+        vk = volcrypt.unwrap(slot, secret)
+        if vk is not None:
+            if not volcrypt.mac_ok(h, volcrypt.mac_key(vk)):
+                raise RuntimeError("la cabecera de cifrado de esta imagen está alterada")
+            if h["state"] != "cifrado" and not partial:
+                raise RuntimeError("los datos se están cifrando (%d de %d bloques): arranca la "
+                                   "imagen para que termine" % (h["mark"], h["nblocks"]))
+            cd = volcrypt.CryptDisk(disk, rec.data_lba, nblocks)
+            cd.enable(vk, h["mark"])
+            return BufferCache(cd, 0, BLOCK, nblocks)
+    raise RuntimeError("esa contraseña no abre los datos de esta imagen")
 
 
 def fsck(image_path: str) -> dict:

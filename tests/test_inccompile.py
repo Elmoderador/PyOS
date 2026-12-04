@@ -10,7 +10,21 @@ import pytest
 from pyos.kernel.cpu.compiler import CompileError, compile_incremental, compile_source
 from pyos.kernel.cpu.isa import Code
 from tests.ref.compiler_ref import CompileError as RefCompileError
-from tests.ref.compiler_ref import compile_source as ref_compile
+from tests.ref import compiler_ref as _ref
+
+
+def ref_compile(src, f):
+    """El compilador de referencia sobre el árbol con la numeración de 3.6 (2.1: el compilador
+    actual renumera en 3.8+ para dar lo mismo que en UEFI; esa es la única diferencia)."""
+    import ast
+    from pyos.kernel.cpu.compiler import _NEW_AST, _lines_as_36
+    try:
+        tree = ast.parse(src, f)
+    except SyntaxError as e:
+        raise RefCompileError(f, e.lineno, "error de sintaxis: %s" % e.msg)
+    if _NEW_AST:
+        _lines_as_36(tree, src)
+    return _ref.Compiler(f).compile_module(tree, _ref.ScopeBuilder(f).build(tree))
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 

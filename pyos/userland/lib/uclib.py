@@ -9,10 +9,15 @@ include("/lib/ucb.py")
 SYS_UPDATE_INFO, SYS_UPDATE_KEYREC, SYS_UPDATE_BEGIN, SYS_UPDATE_WRITE = 101, 102, 103, 104
 SYS_UPDATE_FINISH, SYS_UPDATE_ACTIVATE, SYS_UPDATE_ABORT = 105, 106, 107
 SYS_UPDATE_COMMIT, SYS_UPDATE_ROLLBACK = 108, 109
+SYS_CHMOD, SYS_CHOWN, SYS_CHGRP = 119, 120, 123
 UC_DIR = "/var/lib/uc"
 HISTORY = UC_DIR + "/history"
 HISTORY_MAX = 32 * 1024
-SNAPSHOT = UC_DIR + "/etc-snapshot"
+# 3.0: la copia de /etc va fuera de /var/lib/uc (que es de ucd) y conserva dueño y permisos.
+# La de la 2.x (UC_DIR + "/etc-snapshot") copiaba /etc/pyos/users con 644: cualquiera leía los
+# hashes de las contraseñas mientras había una actualización sin confirmar.
+SNAPSHOT = "/var/lib/etc-snapshot"
+LEGACY_SNAPSHOT = UC_DIR + "/etc-snapshot"
 CHUNK = 64 * 1024
 
 
@@ -78,7 +83,10 @@ def _mkdirs(path):
 
 def history_add(frm, to, channel, comps, result, why=""):
     """/var/lib/uc/history: una línea por evento; se rota a partir de 32 KiB."""
-    _mkdirs(UC_DIR)
+    try:
+        _mkdirs(UC_DIR)
+    except OSError:
+        return                          # 3.0: sin permiso (uc sin elevar) no se apunta nada
     line = "%s %s -> %s %s %s %s %s\n" % (_now(), frm or "-", to or "-", channel or "-",
                                          ",".join(comps) or "-", result,
                                          why.replace("\n", " ")[:200])
@@ -87,7 +95,10 @@ def history_add(frm, to, channel, comps, result, why=""):
             rename(HISTORY, HISTORY + ".1")
     except OSError:
         pass
-    write_file(HISTORY, line, append=True)
+    try:
+        write_file(HISTORY, line, append=True)
+    except OSError:
+        pass
 
 
 def history_tail(n=20):
@@ -97,13 +108,28 @@ def history_tail(n=20):
         return []
 
 
-def _copytree(src, dst):
+def _copytree(src, dst, meta=False):
+    """Copia un árbol. meta=True (3.0): con el dueño, el grupo y los permisos de cada entrada
+    (hace falta fs.admin: lo hace init)."""
     _mkdirs(dst)
     for name, t in listdir(src):
+        s, d = src + "/" + name, dst + "/" + name
         if t == "dir":
-            _copytree(src + "/" + name, dst + "/" + name)
+            _copytree(s, d, meta)
         else:
-            write_file(dst + "/" + name, read_file(src + "/" + name))
+            write_file(d, read_file(s))
+        if meta:
+            _copy_meta(s, d)
+    if meta:
+        _copy_meta(src, dst)
+
+
+def _copy_meta(src, dst):
+    st = stat(src)
+    _check(syscall(SYS_CHOWN, dst, st.get("uid", 0)))
+    _check(syscall(SYS_CHGRP, dst, st.get("gid", st.get("uid", 0))))
+    if st.get("perm") is not None:
+        _check(syscall(SYS_CHMOD, dst, st["perm"]))
 
 
 def _rmtree(path):
@@ -120,31 +146,56 @@ def _rmtree(path):
 
 
 def snapshot_etc(frm, to, target):
-    """D16 (b): copia de /etc antes de activar. init la restaura si la versión nueva no llega
-    a confirmarse (vuelta atrás automática)."""
+    """D16 (b): copia de /etc antes de probar una versión. init la restaura si la versión nueva
+    no llega a confirmarse (vuelta atrás automática). 3.0: la hace init al empezar el arranque de
+    prueba (antes de que nada cambie /etc), en un directorio solo de root y conservando dueños y
+    permisos."""
     _rmtree(SNAPSHOT)
-    _copytree("/etc", SNAPSHOT + "/etc")
+    _rmtree(LEGACY_SNAPSHOT)
+    _mkdirs(SNAPSHOT)
+    _check(syscall(SYS_CHOWN, SNAPSHOT, 0))
+    _check(syscall(SYS_CHMOD, SNAPSHOT, 0o700))
+    _copytree("/etc", SNAPSHOT + "/etc", meta=True)
     write_file(SNAPSHOT + "/meta", "from: %s\nto: %s\ntarget: %s\n" % (frm, to, target))
     sync()
 
 
+def _snapshot_dir():
+    for d in (SNAPSHOT, LEGACY_SNAPSHOT):        # la de una 2.x que actualizó a esta versión
+        if exists(d + "/meta"):
+            return d
+    return None
+
+
 def snapshot_meta():
+    d = _snapshot_dir()
+    if d is None:
+        return None
     try:
-        return dict(l.split(": ", 1) for l in read_file(SNAPSHOT + "/meta").decode().splitlines()
+        return dict(l.split(": ", 1) for l in read_file(d + "/meta").decode().splitlines()
                     if ": " in l)
     except OSError:
         return None
 
 
 def snapshot_restore():
+    d = _snapshot_dir()
+    if d is None:
+        return
     _rmtree("/etc")
-    _copytree(SNAPSHOT + "/etc", "/etc")
-    _rmtree(SNAPSHOT)
+    _copytree(d + "/etc", "/etc", meta=d == SNAPSHOT)
+    if d == LEGACY_SNAPSHOT:                     # copia sin permisos: los de las cuentas, a 600
+        for f in ("/etc/pyos/users", "/etc/pyos/autologin", "/etc/pyos/groups"):
+            if exists(f):
+                _check(syscall(SYS_CHOWN, f, 0))
+                _check(syscall(SYS_CHMOD, f, 0o600))
+    snapshot_drop()
     sync()
 
 
 def snapshot_drop():
     _rmtree(SNAPSHOT)
+    _rmtree(LEGACY_SNAPSHOT)
 
 
 def _already_known(why):
@@ -218,8 +269,8 @@ def install_core(info, manifest, sig, feed, changelog, say, snapshot=True):
         text = changelog()
         if sha256_hex(text) != m["changelog"]["sha256"]:
             raise ValueError(tr("el changelog no coincide con su SHA-256 (UC-30)"))
-        if snapshot:
-            snapshot_etc(frm, to, res["target"])
+        # 3.0: la copia de /etc ya no se hace aquí (ucd no puede leer /etc/pyos/users, y no
+        # debe): la hace init al empezar el arranque de prueba. `snapshot` queda por compatibilidad.
         act = update_activate()
     except Exception as e:
         try:

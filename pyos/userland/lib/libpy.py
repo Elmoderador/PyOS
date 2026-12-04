@@ -533,7 +533,7 @@ I18N_LANGS = {
 I18N_ORDER = ["es-ES", "es-419", "en-US", "en-GB", "pt-PT", "pt-BR", "ca", "ca-AD",
               "ca-valencia", "eu", "gl", "de", "fr", "it"]
 I18N = {"ready": False, "lang": "es-ES", "domains": ["sistema"], "cat": {}, "easy": {},
-        "facil": False}
+        "facil": False, "ids": {}}
 
 
 def etc_conf():
@@ -561,13 +561,39 @@ def _i18n_conf():
     return (lang if lang in I18N_LANGS else "es-ES"), vals.get("acc.lectura_facil") == "si"
 
 
+def _i18n_ids(domain):
+    """(etiqueta, [msgid]) de /usr/share/locale/<dominio>.ids (formato 2), leída una vez."""
+    got = I18N["ids"].get(domain)
+    if got is None:
+        got = (None, [])
+        try:
+            lines = read_file("%s/%s.ids" % (I18N_DIR, domain)).decode("utf-8").split("\n")
+            head = lines[0].split()
+            if len(head) == 4 and head[0] == "#PYOS-IDS" and head[2] == domain:
+                got = (head[3], lines[1:])
+        except (OSError, UnicodeDecodeError):
+            pass
+        I18N["ids"][domain] = got
+    return got
+
+
 def _i18n_load(code, domain, into):
     try:
         lines = read_file("%s/%s/%s.cat" % (I18N_DIR, code, domain)).decode("utf-8").split("\n")
     except (OSError, UnicodeDecodeError):
         return
-    if lines and lines[0].startswith("#PYOS-CAT"):
-        into.update(dict(zip(lines[1::2], lines[2::2])))
+    if not lines or not lines[0].startswith("#PYOS-CAT"):
+        return
+    if lines[0].startswith("#PYOS-CAT 2"):
+        head = lines[0].split()
+        tag, ids = _i18n_ids(domain)
+        if len(head) != 5 or tag is None or head[4] != tag:
+            return                      # otra lista de textos: mejor sin traducir que mal
+        for k, v in zip(ids, lines[1:]):
+            if v:
+                into[k] = v
+        return
+    into.update(dict(zip(lines[1::2], lines[2::2])))
 
 
 def i18n_init(domains=None, lang=None, facil=None):
@@ -612,6 +638,12 @@ def tr(s):
         if v is None:
             return s
     return v.replace("\\n", "\n") if "\\n" in v else v
+
+
+def proc_state(s):
+    """Estado de un proceso (/proc/<pid>/status, en inglés como en Linux) para enseñarlo."""
+    return {"new": tr("nuevo"), "ready": tr("listo"), "running": tr("en curso"),
+            "blocked": tr("espera"), "zombie": tr("zombi")}.get(s, s)
 
 
 def trn(n, one, many):

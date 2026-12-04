@@ -1,6 +1,6 @@
 """Dispositivos de carácter simples: null, zero, random, hda (disco crudo, solo lectura)."""
 
-from ..errors import KError, EROFS
+from ..errors import KError, EACCES, EROFS
 from ..fs.vfs import FileOps
 from .devices import CharDevice
 
@@ -79,8 +79,16 @@ class _DiskOps(FileOps):
 class DiskDevice(CharDevice):
     name, major, minor, description = "hda", 3, 0, "disco ATA (acceso crudo, solo lectura)"
 
-    def __init__(self, disk):
+    def __init__(self, disk, kernel=None):
         self.disk = disk
+        self.k = kernel
 
     def open(self, flags):
+        # 3.0: leer el disco en bruto se salta los permisos de los ficheros (los hashes de
+        # /etc/pyos/users, la carpeta de otra cuenta...): hace falta disk.raw.
+        k = self.k
+        p = getattr(k, "current", None) if k is not None else None
+        if p is not None and "disk.raw" not in p.caps:
+            k.audit.record("denegado", p, "abrir /dev/hda sin la capacidad disk.raw")
+            raise KError(EACCES, "leer el disco en bruto necesita la capacidad disk.raw")
         return _DiskOps(self.disk)

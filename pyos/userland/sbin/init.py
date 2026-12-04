@@ -41,6 +41,7 @@ def uc_boot_checks(args):
         pass
     meta = snapshot_meta()
     if info.get("trial"):
+        trial_snapshot(info, meta)
         STATE["pending"] = True
         print(tr("init: arranque de PRUEBA de PyOS %s: se confirmará cuando los servicios "
               "esenciales lleven %d s en marcha") % (info.get("version"), STATE["stable_ms"] // 1000))
@@ -58,6 +59,27 @@ def uc_boot_checks(args):
               "/etc") % (meta.get("to"), meta.get("from")))
     elif info.get("booted") == meta.get("target") or tgt.get("state") != "probando":
         snapshot_drop()
+
+
+def trial_snapshot(info, meta):
+    """3.0 (D16): la copia de /etc la hace init al empezar el arranque de prueba, antes de que nada
+    la cambie; la de la 2.x la hacía uc al instalar, sin dueños ni permisos. Si ya hay una para
+    esta prueba (otro intento, o la de una 2.x que actualiza a esta versión), se queda."""
+    sets = info.get("sets") or {}
+    if meta is not None and meta.get("to") == info.get("version") \
+            and meta.get("target") == info.get("booted"):
+        if exists(LEGACY_SNAPSHOT + "/meta"):
+            try:                        # la de la 2.x: que no la lea nadie más que root
+                _check(syscall(SYS_CHOWN, LEGACY_SNAPSHOT, 0))
+                _check(syscall(SYS_CHMOD, LEGACY_SNAPSHOT, 0o700))
+            except OSError:
+                pass
+        return
+    frm = [s.get("version") for n, s in sets.items() if n != info.get("booted")]
+    try:
+        snapshot_etc(frm[0] if frm else "?", info.get("version"), info.get("booted"))
+    except OSError as e:
+        print(tr("init: no se pudo guardar la copia de /etc para la prueba: %s") % e)
 
 
 def uc_tick():
@@ -123,7 +145,7 @@ def motd():
         for phrase, local in (("PyOS — kernel 100% Python", tr("PyOS — kernel 100% Python")),
                               ("procesos sobre la CPU virtual PVM", tr("procesos sobre la CPU virtual PVM")),
                               ("'help' para ver órdenes", tr("'help' para ver órdenes")),
-                              ("Ctrl+Alt+Supr reinicia", tr("Ctrl+Alt+Supr reinicia"))):
+                              ("Ctrl+Alt+Supr: pantalla segura", tr("Ctrl+Alt+Supr: pantalla segura"))):
             text = text.replace(phrase, local)
     return text
 
@@ -139,6 +161,11 @@ def keyboard_access():
             pass                                # sin teclado PS/2 (consola serie)
 
 
+# Lo que recibe login: puede cambiar de usuario (auth), usar la pantalla antes de que haya sesión
+# (display) y dar a cada sesión las capacidades de usuario.
+LOGIN_CAPS = ["auth", "display"] + USER_CAPS
+
+
 def main(argv):
     args = cmdline_args()
     mode = args.get("mode", "term")
@@ -148,23 +175,32 @@ def main(argv):
         print(motd(), end="")
     except OSError:
         pass
+    if exists("/sbin/pkg.py") and (exists("/var/pkg/tx/journal") or exists("/var/pkg/tx/journal.tmp")):
+        run_and_wait("/sbin/pkg.py", ["pkg", "recuperar"])     # 3.0: lo cortado lo termina init
     if exists("/sbin/svc.py"):
         run_and_wait("/sbin/svc.py", ["svc", "boot"])
+    login = ["login"]
+    if mode == "recuperacion":
+        login.append("--recuperacion")
     if mode == "look":
         if exists("/bin/look.py"):
-            status = run_and_wait("/bin/look.py", ["look"], "/root", USER_CAPS)
-            while status == 5:                  # LOOK pide volver a empezar (idioma nuevo)
-                status = run_and_wait("/bin/look.py", ["look"], "/root", USER_CAPS)
-            if status == 2:
-                print(tr("init: has salido de PyOS LOOK; arrancando PyOS Term."))
-            elif status != 0:
-                print(tr("init: PyOS LOOK no pudo arrancar (estado %s); arrancando PyOS Term.") % status)
+            login.append("--look")
         else:
             print(tr("init: PyOS LOOK no está instalado en este sistema."))
             print(tr("      Arrancando PyOS Term. Instálalo con: pkg install look"))
-    print(tr("PyOS Term — 'help' lista las órdenes, 'pyos' la administración del sistema."))
-    shell = spawn_caps("/bin/sh.py", ["sh"], cwd="/root", caps=USER_CAPS)
-    wait_for(shell)
+    # 3.0 (D19/D20): toda sesión pasa por login. Si login cae, se vuelve a lanzar; nunca se abre
+    # un intérprete sin cuenta.
+    fails = 0
+    while True:
+        t0 = uptime_ms()
+        status = run_and_wait("/sbin/login.py", login, "/", LOGIN_CAPS)
+        if status == 6:
+            break
+        fails = fails + 1 if uptime_ms() - t0 < 5000 else 0
+        print(tr("init: el inicio de sesión terminó (estado %s); se vuelve a lanzar") % status)
+        if fails >= 3:
+            login = [a for a in login if a != "--look"]   # la pantalla gráfica puede ser el problema
+            sleep_ms(2000)
     print(tr("init: la interfaz terminó, apagando el sistema"))
     sync()
     reboot("poweroff")

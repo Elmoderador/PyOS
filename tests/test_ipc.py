@@ -11,6 +11,7 @@ from pyos.kernel.proc.process import Block, Process
 from tests.secbench import _image
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
+from pyos.hal.emulated import elevated  # noqa: E402
 
 
 # ---------------------------------------------------------------- copia de mensajes
@@ -264,7 +265,7 @@ def test_canales_entre_procesos_de_pyos():
     assert "hijo recibe: {'respuesta': %s}" % datos in out
     assert "no plano: 22" in out and "demasiado grande: 90" in out
     assert "EOF tras morir el hijo" in out and "libre de nuevo: True" in out
-    assert "sysinfo: %s 2 chan_send" % VERSION in out
+    assert "sysinfo: %s 3 chan_send" % VERSION in out           # 3.0: ABI 3
     after = out.split("# cat /proc/channels", 1)[1].split("#", 1)[0]
     assert "eco" not in after                 # el proceso terminó: su nombre quedó libre
     assert "Traceback" not in out
@@ -306,7 +307,7 @@ def main(argv):
 def test_eventd_publicar_suscribirse_y_no_bloquearse():
     img = _image()
     add_files(img, {"/bin/evdemo.py": EVDEMO})
-    out = boot(img, ["svc start eventd", "evdemo", "halt"], timeout=120)
+    out = boot(img, [*elevated("svc start eventd"), "evdemo", "halt"], timeout=120)
     assert "svc: eventd arrancado" in out
     assert "evento: demo.hola {'n': 1} True" in out
     assert "evento: app.update.available {'version': '2.0.1'} True" in out

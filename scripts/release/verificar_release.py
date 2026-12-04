@@ -23,6 +23,15 @@ Comprueba:
  10. (2.0.1) Las claves de sello de tiempo del volumen de sistema de la imagen, y, con --sello,
      que el sello de tiempo lo firma tu clave de sello, nombra esta versión y su manifiesto,
      y no ha caducado.
+ 11. (3.0) Con --anterior (la imagen publicada de la versión anterior): una máquina con esa
+     versión acepta esta. Mismas raíz y recuperación; los registros de claves nuevos verifican
+     sobre su almacén (los que ya tiene se saltan, como hace UC); el manifiesto verifica con el
+     anillo resultante; y es de un solo tipo (el analizador 2.x rechaza «U+P+S»).
+ 12. (3.0) Con --reproducir, ejecutado desde el código del .zip: el kernel y el bootloader se
+     vuelven a construir aquí con las claves PÚBLICAS y tienen que dar exactamente los SHA-256
+     del manifiesto firmado (lo publicado sale de este código). El volumen de sistema lleva
+     paquetes firmados con la clave de release y no se puede rehacer sin ella (Ed25519 es
+     determinista: con la clave, construir_release da los mismos bytes).
 
 Necesita Linux o WSL2 con gzip, mtools (mcopy) y qemu-utils (qemu-img). Sale con 0 si todo
 está bien y con 1 si algo falla, diciendo qué.
@@ -168,7 +177,7 @@ def comprobar_disco(inf, disk_bytes, pub, version):
     inf.ok(m["key_id"] == rid, "manifiesto firmado con tu clave de release", m["key_id"])
     inf.ok(m["version"] == version, "versión del manifiesto", m["version"])
     inf.ok(m["channel"] == "stable", "canal del manifiesto", m["channel"])
-    disco = {"manifest": manifest, "sig": sig, "chain": list(chain), "m": m,
+    disco = {"manifest": manifest, "sig": sig, "chain": list(chain), "m": m, "anchors": (root, recov),
              "tskeys": leer_sistema(inf, d, rec, m, "/usr/share/pyos/uc-timestamp.keys")}
     return disco
 
@@ -317,16 +326,96 @@ def comprobar_zip(inf, path, version):
             inf.ok(version in ver, "zip: pyos/kernel/version.py dice %s" % version)
 
 
+def anillo_anterior(inf, old_img, tmp):
+    """Anclas y almacén de claves de la imagen de la versión anterior: lo que tiene una máquina
+    que no ha actualizado todavía."""
+    dst = os.path.join(tmp, "disk-anterior.img")
+    try:
+        mcopy(old_img, "::/pyos/disk.img", dst)
+    except subprocess.CalledProcessError as e:
+        inf.ok(False, "disk.img de la versión anterior", e.stderr.decode(errors="replace"))
+        return None
+    with open(dst, "rb") as f:
+        d = Disk(f.read())
+    os.remove(dst)
+    rec, errs = bootfmt.read_record(d)
+    if not inf.ok(rec is not None, "versión anterior: registro de arranque", "; ".join(errs)):
+        return None
+    chain, _ = bootfmt.read_keystore(d)
+    kernel = d.read(bootfmt.kernel_lba(0), (rec.sets[0].kernel_size + 511) // 512)[:rec.sets[0].kernel_size]
+    with zipfile.ZipFile(io.BytesIO(kernel)) as z:
+        root, recov, _ = anclas(z.read("anchors.py"))
+    kr, errors = trust.replay(chain, root, recov)
+    inf.ok(not errors, "versión anterior: su cadena de claves verifica", "; ".join(errors))
+    kr.anchors = (root, recov)
+    return kr
+
+
+def comprobar_continuidad(inf, kr, disco):
+    """3.0: lo que hará una máquina con la versión anterior al ver esta Release: aplica los
+    registros de claves nuevos (los de seq que ya tiene los salta, como uclib) y verifica el
+    manifiesto con el anillo resultante. Si falla, esa máquina rechazaría la actualización
+    (p. ej. una release.key nueva sin keychain.ucb, o una raíz distinta)."""
+    old_anchors = getattr(kr, "anchors", None)
+    if old_anchors is not None and disco.get("anchors") is not None:
+        inf.ok(old_anchors[0] == disco["anchors"][0],
+               "misma clave raíz que la versión anterior (rotarla no está soportado)",
+               "%s / %s" % (old_anchors[0][0] if old_anchors[0] else "-",
+                            disco["anchors"][0][0] if disco["anchors"][0] else "-"))
+        inf.ok(old_anchors[1] == disco["anchors"][1],
+               "misma clave de recuperación que la versión anterior (las máquinas viejas siguen "
+               "confiando en la suya)",
+               "%s / %s" % (old_anchors[1][0] if old_anchors[1] else "-",
+                            disco["anchors"][1][0] if disco["anchors"][1] else "-"))
+    nuevos = 0
+    for rec_bytes, sig_bytes in disco["chain"]:
+        try:
+            kr.apply(rec_bytes, sig_bytes)
+            nuevos += 1
+        except ManifestError as e:
+            if "repetido o antiguo" not in str(e):
+                inf.ok(False, "versión anterior: acepta los registros de claves nuevos", str(e))
+                return
+    inf.ok(True, "versión anterior: acepta los registros de claves de esta Release",
+           "%d nuevos" % nuevos)
+    try:
+        m = verify_manifest(disco["manifest"], disco["sig"], kr.manifest_keys())
+    except ManifestError as e:
+        inf.ok(False, "versión anterior: acepta el manifiesto firmado de esta versión", str(e))
+        return
+    inf.ok(True, "versión anterior: acepta el manifiesto firmado de esta versión", m["key_id"])
+    inf.ok(len(m["kinds"]) == 1 and not m["type_legacy"],
+           "manifiesto de un solo tipo (lo leen los analizadores 2.x)", "+".join(m["kinds"]))
+
+
+def comprobar_reproducible(inf, disco, pub):
+    """12. Kernel y bootloader reconstruidos desde ESTE árbol con las claves públicas."""
+    from pyos.tools import mkimage
+    keys = mkimage.BuildKeys((pub["root"][0], None, pub["root"][1]),
+                             (pub["recovery"][0], None, pub["recovery"][1]),
+                             (pub["release"][0], None, pub["release"][1]), build="publicación")
+    comps = disco["m"]["components"]
+    for n, build in (("kernel", mkimage.build_kernel_image), ("bootloader", mkimage.build_bootloader_zip)):
+        got = hashlib.sha256(build(keys)).hexdigest()
+        inf.ok(got == comps[n]["sha256"], "reproducible: %s de este código = el del manifiesto" % n,
+               "" if got == comps[n]["sha256"] else "%s != %s" % (got[:16], comps[n]["sha256"][:16]))
+
+
 def comprobar_anterior(inf, img, anterior, disco, tmp):
     """Un manifiesto con «bootloader change=none» promete que el bootloader no cambia: quien
-    actualiza conserva el suyo. Se comprueba contra la imagen publicada de la versión anterior."""
-    comp = disco["m"]["components"].get("bootloader")
-    if comp is None or comp["change"] != "none":
-        inf.ok(True, "bootloader: el manifiesto lo actualiza (no hay que compararlo)")
-        return
+    actualiza conserva el suyo. Se comprueba contra la imagen publicada de la versión anterior.
+    3.0: y que una máquina con esa versión acepta las claves y el manifiesto de esta."""
     old = os.path.join(tmp, "anterior.img")
     with gzip.open(anterior, "rb") as src, open(old, "wb") as dst:
         shutil.copyfileobj(src, dst, 1 << 20)
+    kr = anillo_anterior(inf, old, tmp)
+    if kr is not None:
+        comprobar_continuidad(inf, kr, disco)
+    comp = disco["m"]["components"].get("bootloader")
+    if comp is None or comp["change"] != "none":
+        inf.ok(True, "bootloader: el manifiesto lo actualiza (no hay que compararlo)")
+        os.remove(old)
+        return
     for c in ("A", "B"):
         n, o = os.path.join(tmp, "bl-nuevo-%s.zip" % c), os.path.join(tmp, "bl-anterior-%s.zip" % c)
         try:
@@ -350,7 +439,11 @@ def main(argv=None):
                     help="exigir los ficheros del Update Center (desde la 2.0.1)")
     ap.add_argument("--sello", help="carpeta con uc-timestamp-stable y .sig (sello inicial)")
     ap.add_argument("--anterior", help="pyos-vX.img.gz de la versión anterior: si el manifiesto dice "
-                    "bootloader change=none, su bootloader.zip tiene que ser idéntico")
+                    "bootloader change=none, su bootloader.zip tiene que ser idéntico; 3.0: y una "
+                    "máquina con esa versión tiene que aceptar las claves y el manifiesto de esta")
+    ap.add_argument("--reproducir", action="store_true",
+                    help="3.0: reconstruir kernel y bootloader con este código y las claves públicas "
+                    "y compararlos con el manifiesto (ejecutar desde el código del .zip)")
     a = ap.parse_args(argv)
     for tool in ("mcopy", "qemu-img"):
         if shutil.which(tool) is None:
@@ -398,6 +491,8 @@ def main(argv=None):
                             disco, pub, um)
         if a.anterior and disco:
             comprobar_anterior(inf, img, os.path.abspath(a.anterior), disco, tmp)
+        if a.reproducir and disco:
+            comprobar_reproducible(inf, disco, pub)
         for n in base[1:4]:
             r = subprocess.run(["qemu-img", "compare", "-q", img, os.path.join(carpeta, n)])
             inf.ok(r.returncode == 0, "%s tiene el mismo contenido que la .img" % n)

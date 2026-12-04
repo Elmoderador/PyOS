@@ -1,8 +1,33 @@
-# PyOS 2.0 — Instalar, actualizar y recuperar
+# PyOS 2.0 y 3.0 — Instalar, actualizar y recuperar
 
 Procedimiento completo para el propietario y para quien pruebe la versión (QA). Todo lo que
 aquí aparece está implementado y cubierto por las pruebas que se citan; lo que no se ha podido
 probar en este entorno está marcado como **sin probar aquí**.
+
+## 0. PyOS 3.0.0: lo que cambia aquí
+
+- **Primer arranque.** PyOS pide crear la cuenta de administrador: nombre y una contraseña de
+  **12 caracteres como mínimo** (vale una frase: «mi perro come pizza»). Si `/root` tiene datos
+  de una 2.x, pasan a esa cuenta. Desde entonces cada arranque pide usuario y contraseña, y lo
+  que cambia el sistema se pide con `elevar` (p. ej. `elevar uc instalar`).
+- **Cifrado: opcional y EXPERIMENTAL.** No se activa solo. Para activarlo:
+  `usuarios cifrar` (pide la contraseña de un administrador tras un aviso) y apunta la clave de
+  recuperación que enseña. Necesita entropía de hardware (RDRAND o `EFI_RNG_PROTOCOL`; ver el
+  README): sin ella se niega. `usuarios cifrado` dice el estado. No está validado: no es la
+  única protección para datos sensibles (`docs/CIFRADO_VOLUMEN.md`).
+- **Actualizar desde la 2.0.1.** La 3.0.0 es una versión U: el Update Center de la 2.0.1 la
+  anuncia pero nunca la instala solo (`uc.tipos` por defecto es `S,P`). En la 2.0.1:
+  `uc buscar`, `uc instalar` (o `uc importar` con el `.ucb`) y `reboot`. El primer arranque de
+  la 3.0.0 es de prueba: crea la cuenta de administrador (tus datos de `/root` pasan a ella) y,
+  si los servicios esenciales van bien, se confirma solo; si no, vuelve a la 2.0.1.
+  Probado con el código publicado de la 2.0.1 (`tests/test_compat_201.py`, máquina emulada).
+  **Límite:** el Update Center no cambia `\EFI\Tools\Python.efi`, así que un equipo
+  actualizado sigue con el de la 2.0.1, que no tiene entropía de hardware: funciona igual
+  (`tests/uefi_python_antiguo.py`, QEMU+OVMF), pero **no puede activar el cifrado**. Para
+  cifrar, instala la 3.0.0 desde la imagen. (Copiar a mano el Python.efi de la 3.0.0 a un
+  equipo actualizado: **sin probar aquí**.)
+- **Con los datos cifrados no se vuelve a una 2.x** (`uc volver` se niega): la 2.x no sabría
+  abrirlos.
 
 ## 1. Qué hay en un disco de PyOS 2.0
 
@@ -91,6 +116,10 @@ reboot
 - La política automática la decide `conf`: `uc.auto = no | avisar | descargar | instalar`
   (por defecto `descargar`) y `uc.tipos = S,P` (qué tipos de cambio puede instalar solo). Nunca
   reinicia por su cuenta (UC-43): avisa de que hay que reiniciar.
+- 3.0: una versión puede traer varios tipos a la vez (`type: P+S`). Con `uc.tipos = S` se
+  instala sola toda versión que traiga S aunque traiga también P (una corrección de seguridad
+  no queda bloqueada por los arreglos que la acompañan); una que traiga U nunca va sola si U no
+  está en `uc.tipos`, aunque traiga S (el aviso dice que trae seguridad).
 - GitHub limita las consultas sin autenticar; si responde 403/429, UC espera el plazo que
   indica antes de volver a consultar.
 

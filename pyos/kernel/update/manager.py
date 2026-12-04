@@ -230,6 +230,7 @@ class UpdateManager(object):
         mbytes, sig = bytes(mbytes), bytes(sig)                                 # UC-16: copia
         try:
             m, warns = self._check(mbytes, sig)
+            self._crypt_ok(m["version"])
         except _Reject as e:
             self.k.log("uc: manifiesto rechazado: %s" % e, "warn")
             return [False, str(e)]
@@ -438,6 +439,14 @@ class UpdateManager(object):
         self.k.log("uc: arranque de prueba confirmado: %s es ahora la versión buena" % m["version"])
         return {"committed": True, "version": m["version"]}
 
+    def _crypt_ok(self, version):
+        """3.0: con el volumen de datos cifrado, nada de pasar a una versión que no sabe abrirlo
+        (la 2.x vería un superbloque inválido y no arrancaría)."""
+        crypt = getattr(self.k, "crypt", None)
+        if crypt is not None and crypt.active and version_tuple(version) < CRYPT_SINCE:
+            raise _Reject("los datos de este equipo están cifrados y PyOS %s no sabe abrirlos"
+                          % version)
+
     def rollback(self, p):
         """`uc volver`: el próximo arranque usa el otro conjunto, si es `buena` y el
         anti-retroceso lo permite (UC-27, UC-61)."""
@@ -453,6 +462,10 @@ class UpdateManager(object):
             m = verify_manifest(mb, sig, self.keyring.boot_keys())
         except (bootfmt.FormatError, ManifestError) as e:
             return [False, "la otra versión no verifica: %s" % e]
+        try:
+            self._crypt_ok(m["version"])
+        except _Reject as e:
+            return [False, str(e)]
         for c, spec in m["components"].items():
             if spec["rollback"] < self.rec.rollback.get(c, 0):
                 return [False, "la versión %s tiene un fallo de seguridad corregido después "
@@ -468,6 +481,9 @@ class UpdateManager(object):
 
 class _Reject(Exception):
     pass
+
+
+CRYPT_SINCE = (3, 0, 0)
 
 
 def _verity_root(leaves):

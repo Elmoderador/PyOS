@@ -12,6 +12,5 @@
  "ratón: %s  — mueve el ratón, una tecla sale": "mouse: %s  — mueve el mouse, una tecla sale",
  "uso: edit FICHERO": "uso: edit ARCHIVO",
  "uso: grep PATRÓN [FICHERO]": "uso: grep PATRÓN [ARCHIVO]",
- "uso: wget http://host[:puerto]/ruta [-O fichero]": "uso: wget http://host[:puerto]/ruta [-O archivo]",
  "↑/↓ elegir · Intro jugar · número directo · Q salir": "↑/↓ elegir · Enter jugar · número directo · Q salir"
 }

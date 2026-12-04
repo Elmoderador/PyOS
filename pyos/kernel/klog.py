@@ -17,6 +17,23 @@ def _subsystem(msg):
     return "kernel"
 
 
+def clean(msg) -> str:
+    """3.0: una línea del log va a la consola y a dmesg; parte de su texto viene de programas
+    (rutas denegadas, nombres de proceso). Sin caracteres de control ni ESC, un programa sin
+    permisos no puede borrar la pantalla ni dibujar encima (p. ej. una petición de contraseña
+    falsa). Un salto de línea se queda, pero sangrado: no puede pasar por una línea nueva."""
+    out = []
+    for ch in str(msg):
+        o = ord(ch)
+        if ch == "\n":
+            out.append("\n    ")
+        elif o < 0x20 or o == 0x7F or 0x80 <= o < 0xA0 or 0xD800 <= o <= 0xDFFF:
+            out.append("?")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 class KernelLog:
     def __init__(self, write, clock, capacity: int = 2000, quiet: bool = False):
         self._write = write          # escribe bytes en la consola
@@ -27,6 +44,7 @@ class KernelLog:
         self.quiet = quiet
 
     def __call__(self, msg: str, level: str = "info", subsystem=None, pid=0) -> None:
+        msg = clean(msg)
         t = self._clock()
         line = f"[{t:9.4f}] {msg}"
         self.buf.append(line)

@@ -1,6 +1,6 @@
-# SDK de PyOS 2.0
+# SDK de PyOS 3.0
 
-Cómo escribir programas, servicios y apps de escritorio para PyOS 2.0, y cómo empaquetarlos.
+Cómo escribir programas, servicios y apps de escritorio para PyOS 3.0, y cómo empaquetarlos.
 Herramientas del anfitrión: `python3 -m pyos.tools.sdk` (plantillas, paquetes, tabla de la ABI).
 
 ## 1. Programas
@@ -33,11 +33,20 @@ la PVM es un entorno aislado.
 
 Plantilla: `python3 -m pyos.tools.sdk nuevo holamundo texto`.
 
-## 2. Llamadas al sistema (ABI 2)
+## 2. Llamadas al sistema (ABI 3)
 
 Un número de syscall nunca cambia de significado (política U.P.S., `docs/DECISIONS.md` D11).
-Las 0–79 son de la 1.x; las 80 en adelante, de la 2.0. Si una syscall necesita una capacidad y
-el proceso no la tiene, devuelve `-EPERM` (-1). Tabla generada desde el registro del kernel
+Las 0–79 son de la 1.x; de la 80 a la 113, de la 2.0; de la 114 en adelante, de la 3.0. Si una
+syscall necesita una capacidad y el proceso no la tiene, devuelve `-EPERM` (-1).
+
+**3.0: usuarios.** Tu programa corre con el uid de la cuenta que lo lanza y solo con las
+capacidades de usuario (`power`, `lx`, `ipc.register:*`). Los ficheros se comprueban con su
+dueño y sus permisos (`-EACCES`, -13, si no puedes): escribe en la carpeta de la cuenta
+(`home_dir()` en `/lib/chan.py`) o en `/tmp`, no en `/etc` ni en `/var`. Para algo del sistema,
+pide permiso con `elevate(ruta, argv, capacidades, motivo)` de `/lib/auth.py` (lo aprueba un
+administrador en una pantalla de confianza; la orden elevada no es interactiva). Detalles en
+`docs/SEGURIDAD_3.0.md`. `spawn` (3.0) acepta, tras `groups`, `limits = {"mem": bytes, "cpu": s}`:
+los límites del hijo desde que empieza (solo más bajos que los propios, si no `-EPERM`). Tabla generada desde el registro del kernel
 (`python3 -m pyos.tools.sdk abi`; una prueba comprueba que coincide):
 
 | Nº | Nombre | ABI | Capacidad |
@@ -149,6 +158,20 @@ el proceso no la tiene, devuelve `-EPERM` (-1). Tabla generada desde el registro
 | 111 | `system_verify` | 2 | — |
 | 112 | `crypto` | 2 | — |
 | 113 | `kbdopts` | 2 | — |
+| 114 | `getuid` | 3 | — |
+| 115 | `cred_info` | 3 | — |
+| 116 | `tty_claim` | 3 | `auth` |
+| 117 | `secure_begin` | 3 | `auth` |
+| 118 | `secure_end` | 3 | `auth` |
+| 119 | `chmod` | 3 | — |
+| 120 | `chown` | 3 | `fs.admin` |
+| 121 | `audit_read` | 3 | — |
+| 122 | `audit_log` | 3 | `auth` |
+| 123 | `chgrp` | 3 | — |
+| 124 | `vol_info` | 3 | — |
+| 125 | `vol_setup` | 3 | `auth` |
+| 126 | `vol_slot` | 3 | `auth` |
+| 127 | `vol_recovery` | 3 | `auth` |
 
 ## 3. Capacidades (D2)
 

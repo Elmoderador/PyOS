@@ -1,6 +1,6 @@
 """Fuzzer de PyOS LOOK: abre cada aplicación del menú y le manda clics, dobles clics, clics
 derechos, arrastres, rueda y teclas aleatorias. Toda excepción de una app queda en
-/var/log/look.log (LOOK aísla los fallos), así que lo que aparezca ahí es un bug.
+/root/.look.log (LOOK aísla los fallos), así que lo que aparezca ahí es un bug.
 
     python tests/look_fuzz.py [semilla] [acciones_por_app] [ancho]x[alto]
 """
@@ -79,9 +79,9 @@ def fuzz(seed=1, per_app=80, size=(1024, 768), apps=None, image=None, verbose=Tr
             if s.machine.kernel.gfx.owner is None:
                 break
 
-    S.after = ["cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/.look.log", "halt"]
     t = S.run(script)
-    log = t.split("cat /var/log/look.log", 1)[1].split("root@pyos", 1)[0] if "cat /var/log/look.log" in t else t[-3000:]
+    log = t.split("cat /root/.look.log", 1)[1].split("prueba@pyos:", 1)[0] if "cat /root/.look.log" in t else t[-3000:]
     return S, t, log
 
 

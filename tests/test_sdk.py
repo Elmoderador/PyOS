@@ -6,6 +6,7 @@ from pyos.tools import mkimage, release, sdk
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
 from tests.uc_harness import T0
+from pyos.hal.emulated import elevated  # noqa: E402
 
 DOC = os.path.join(os.path.dirname(__file__), "..", "docs", "SDK.md")
 
@@ -25,7 +26,7 @@ def test_plantillas_empaquetadas_y_firmadas_se_instalan_y_funcionan(tmp_path):
     release.save_key(str(kf), keys.release[0], keys.release[1])   # prueba (está en el almacén)
     p2 = sdk.firmar(str(tmp_path / "ventana"), str(kf), str(tmp_path / "ventana.pkg"))
     add_files(img, {"/root/hola.pkg": open(p1, "rb").read(), "/root/ventana.pkg": open(p2, "rb").read()})
-    out = boot(img, ["pkg install /root/hola.pkg", "holamundo SDK", "pkg install /root/ventana.pkg",
+    out = boot(img, [*elevated("pkg install /root/hola.pkg"), "holamundo SDK", *elevated("pkg install /root/ventana.pkg"),
                      "holaventana", "halt"])
     assert "instalado holamundo 1.0.0 (1 ficheros, sin firma: paquete local)" in out
     assert "hola, SDK (PyOS %s)" % VERSION in out

@@ -7,7 +7,7 @@ include("/lib/events.py")
 
 PATH = ["/bin", "/sbin"]
 BUILTINS = ["cd", "pwd", "exit", "help", "jobs", "ulimit", "history"]
-HISTFILE = "/root/.sh_history"
+HISTFILE = "/root/.sh_history"          # 2.x; 3.0: hist_file()
 HIST_MAX = 500
 history = []
 jobs = []
@@ -105,7 +105,7 @@ def find_program(name):
 def builtin(argv):
     cmd = argv[0]
     if cmd == "cd":
-        chdir(argv[1] if len(argv) > 1 else "/root")
+        chdir(argv[1] if len(argv) > 1 else home_dir())
     elif cmd == "pwd":
         print(getcwd())
     elif cmd == "exit":
@@ -222,9 +222,14 @@ def run(cmds, bg):
 
 
 # ------------------------------------------------------------------ historial (2.0)
+def hist_file():
+    """3.0: cada cuenta, en su carpeta (HISTFILE era el de /root)."""
+    return home_dir() + "/.sh_history"
+
+
 def hist_load():
     try:
-        lines = read_file(HISTFILE).decode("utf-8", "replace").splitlines()
+        lines = read_file(hist_file()).decode("utf-8", "replace").splitlines()
     except OSError:
         return
     history.extend(l for l in lines[-HIST_MAX:] if l)
@@ -238,9 +243,9 @@ def hist_add(line):
         del history[:len(history) - HIST_MAX]
     try:
         if len(history) == HIST_MAX:            # recorta el fichero de vez en cuando
-            write_file(HISTFILE, "\n".join(history) + "\n")
+            write_file(hist_file(), "\n".join(history) + "\n")
         else:
-            write_file(HISTFILE, line + "\n", append=True)
+            write_file(hist_file(), line + "\n", append=True)
     except OSError:
         pass
 
@@ -547,11 +552,13 @@ def box(lines):
 def update_box(d):
     """Aviso de versión nueva: qué es y qué hay que escribir, paso a paso."""
     lines = [tr("Hay una versión nueva de PyOS: %s") % d.get("version", "?")]
-    kind = {"S": tr("Trae arreglos de seguridad: conviene instalarla pronto."),
-            "P": tr("Trae arreglos de fallos."),
-            "U": tr("Trae funciones nuevas o cambios en cómo funciona.")}.get(d.get("tipo"))
-    if kind:
-        lines.append(kind)
+    # 3.0: "tipo" puede ser varios ("P+S"); la seguridad, siempre la primera y nunca oculta
+    kinds = (d.get("tipo") or "").split("+")
+    for k, text in (("S", tr("Trae arreglos de seguridad: conviene instalarla pronto.")),
+                    ("P", tr("Trae arreglos de fallos.")),
+                    ("U", tr("Trae funciones nuevas o cambios en cómo funciona."))):
+        if k in kinds:
+            lines.append(text)
     lines.append("")
     lines.append(tr("1. Para instalarla escribe:   uc instalar"))
     lines.append(tr("2. Después reinicia con:      reboot"))
@@ -584,8 +591,34 @@ def uc_login_notice():
               "(uc historial)"))
 
 
+def session_user():
+    """Nombre de la cuenta de esta sesión (3.0). Lo pasa login (`sh --usuario NOMBRE`); si no,
+    se pregunta a authd, que da la lista de cuentas a cualquiera."""
+    uid = syscall(114)                      # getuid
+    if type(uid) is not int:
+        return "?"
+    if uid == 0:
+        return "root"
+    try:
+        fd = chan_connect("auth")
+        try:
+            chan_send(fd, {"op": "users"})
+            for u in chan_recv(fd).get("users", []):
+                if u["uid"] == uid:
+                    return u["nombre"]
+        finally:
+            close(fd)
+    except (OSError, EOFError, AttributeError):
+        pass
+    return "invitado" if uid >= 60000 else "uid%d" % uid
+
+
 def main(argv):
     script = None
+    user = None
+    if len(argv) > 2 and argv[1] == "--usuario":
+        user = argv[2]
+        argv = argv[:1] + argv[3:]
     if len(argv) > 1:
         script = open(argv[1])
     src = script if script is not None else STDIN
@@ -593,6 +626,8 @@ def main(argv):
     bus = None
     editor = None
     if script is None:
+        if user is None:
+            user = session_user()
         hist_load()
         uc_login_notice()
         bus = notices_connect()
@@ -603,7 +638,7 @@ def main(argv):
         if script is None:
             if bus is not None:
                 bus = notices_show(bus)
-            prompt = "root@pyos:" + getcwd() + "# "
+            prompt = user + "@pyos:" + getcwd() + "# "  # «# » siempre: guiones de la 2.x
             if editor is None:
                 write(STDOUT, prompt)
         if editor is not None:

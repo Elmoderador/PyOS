@@ -6,6 +6,12 @@
 #   ready: chan <nombre>  el servicio está listo cuando registra ese canal (si no, al lanzarse)
 #   mem: <MB>  cpu: <s>   límites del proceso (setrlimit), además de la cuota por defecto
 #   caps: ...             informativo: las capacidades las decide /lib/pyos/services (D2)
+#   uid: <n>              (3.0) usuario del servicio; sin él, SERVICE_UID (99). Los del sistema
+#                         usan el de /lib/pyos/services (uid=, owns=), no el de /etc.
+#
+# 3.0: ningún servicio corre como root salvo authd. Cada uno tiene su uid y solo es dueño de lo
+# que escribe (owns= en /lib/pyos/services); svcd se lo prepara antes de lanzarlo. Antes un fallo
+# en httpd (que atiende la red) daba escritura sobre todo lo de root: /etc, /var...
 #
 # Capacidades (D2): un servicio recibe las de usuario (/lib/caps.py USER_CAPS) más las que le
 # da /lib/pyos/services, del volumen de sistema, si su exec coincide. Así un .svc escrito en
@@ -19,6 +25,9 @@ include("/lib/events.py")
 include("/lib/jobs.py")
 include("/lib/caps.py")
 
+SYS_CHMOD, SYS_CHOWN, SYS_CHGRP = 119, 120, 123
+SERVICE_UID = 99                     # servicios de /etc/svc sin uid: (ningún fichero es suyo)
+LEGACY_SNAPSHOT = "/var/lib/uc/etc-snapshot"
 SVCDIR = "/etc/svc"
 SYSTEM = system_services()
 RUN = "/var/run"
@@ -29,6 +38,12 @@ STABLE_MS = 60000
 
 
 def parse(name):
+    sysd = SYSTEM.get(name)
+    if sysd is not None and sysd.get("mandatory"):
+        # 3.0: authd y compañía no dependen de /etc (que una 2.x o un usuario pueden cambiar)
+        return {"name": name, "exec": sysd["exec"], "args": "", "requires": "", "restart": "always",
+                "ready": sysd.get("ready", ""), "mem": "", "cpu": "", "caps": "",
+                "description": tr("servicio obligatorio del sistema")}
     try:
         text = read_file(SVCDIR + "/" + name + ".svc").decode()
     except OSError:
@@ -48,11 +63,66 @@ def parse(name):
     return d
 
 
-def enabled():
+def _mkparents(path):
+    cur = ""
+    for part in [x for x in path.split("/") if x][:-1]:
+        cur += "/" + part
+        if not exists(cur):
+            mkdir(cur)
+
+
+def _own(path, uid):
+    st = stat(path)
+    if st.get("uid") != uid:
+        _check(syscall(SYS_CHOWN, path, uid))
+    if st.get("gid", st.get("uid")) != uid:
+        _check(syscall(SYS_CHGRP, path, uid))
+
+
+def _own_tree(path, uid):
+    _own(path, uid)
+    for name, t in listdir(path):
+        if name == "etc-snapshot":          # la copia de /etc de una 2.x: sigue siendo de root
+            continue
+        if t == "dir":
+            _own_tree(path + "/" + name, uid)
+        else:
+            _own(path + "/" + name, uid)
+
+
+def give(path, uid):
+    """Deja path (y, si es un directorio, lo que tiene dentro) a nombre de uid; si no existe, lo
+    crea. Las rutas salen de /lib/pyos/services (sistema, verificado): ninguna está dentro de algo
+    que sea de un servicio, así que un servicio no puede cambiar a qué apuntan."""
+    is_dir = path.endswith("/")
+    p = path.rstrip("/")
     try:
-        return [l.strip() for l in read_file(SVCDIR + "/enabled").decode().splitlines() if l.strip()]
+        if not exists(p):
+            _mkparents(p)
+            if is_dir:
+                mkdir(p)
+            else:
+                write_file(p, b"")
+        if is_dir:
+            _own_tree(p, uid)
+        else:
+            _own(p, uid)
+    except OSError as e:
+        print(tr("svcd: no se pudo preparar %s para el uid %d: %s") % (p, uid, e))
+
+
+def mandatory():
+    return sorted(n for n, d in SYSTEM.items() if d.get("mandatory"))
+
+
+def enabled():
+    """Los obligatorios primero (3.0), luego los de /etc/svc/enabled."""
+    try:
+        en = [l.strip() for l in read_file(SVCDIR + "/enabled").decode().splitlines() if l.strip()]
     except OSError:
-        return []
+        en = []
+    must = mandatory()
+    return must + [n for n in en if n not in must]
 
 
 class Service:
@@ -108,29 +178,40 @@ class Supervisor:
         extra = sysd["caps"] if sysd is not None and sysd["exec"] == d["exec"] else []
         return sorted(set(USER_CAPS) | set(extra))
 
+    def system_def(self, d):
+        sysd = SYSTEM.get(d["name"])
+        return sysd if sysd is not None and sysd["exec"] == d["exec"] else None
+
+    def identity(self, d):
+        """(uid, rutas que son suyas) del servicio."""
+        sysd = self.system_def(d)
+        if sysd is not None:
+            if d["name"] == "ucd" and exists(LEGACY_SNAPSHOT + "/meta"):
+                # Arranque de prueba que viene de una 2.x: su init restaurará esa copia de /etc
+                # si esta versión no se confirma, y la copia está en /var/lib/uc. Hasta
+                # confirmar, ucd sigue como en la 2.x (root) para no dejarle cambiarla.
+                return 0, []
+            return sysd["uid"], sysd["owns"]
+        u = d.get("uid", "")
+        return (int(u) if u.isdigit() and int(u) < 65536 else SERVICE_UID), []
+
     def spawn(self, s, d):
+        uid, owns = self.identity(d)
+        for path in owns:
+            give(path, uid)
         log = open("/var/log/" + s.name + ".log", O_WRONLY | O_CREAT | O_APPEND)
         argv = [s.name] + d["args"].split()
-        caps = self.caps_for(d)
+        mine = set(cap_get())
+        caps = [c for c in self.caps_for(d) if c in mine]
+        limits = {}
+        if d["mem"]:
+            limits["mem"] = int(d["mem"]) << 20
+        if d["cpu"]:
+            limits["cpu"] = int(d["cpu"])
         try:
-            if d["mem"] or d["cpu"]:
-                pid = fork()
-                if pid == 0:
-                    setpgid(0, 0)             # grupo propio: el Ctrl+C de una orden no le llega
-                    dup2(log, 1)
-                    dup2(log, 2)
-                    if d["mem"]:
-                        setrlimit("mem", int(d["mem"]) << 20)
-                    if d["cpu"]:
-                        setrlimit("cpu", int(d["cpu"]))
-                    cap_keep(caps)
-                    try:
-                        exec(d["exec"], argv)
-                    except OSError:
-                        pass
-                    exit(127)
-            else:
-                pid = spawn_caps(d["exec"], argv, {1: log, 2: log}, "/", 0, caps)   # grupo propio
+            # grupo propio (pgid 0): el Ctrl+C de una orden no le llega
+            pid = _check(syscall(SYS_SPAWN, d["exec"], argv, {1: log, 2: log}, "/", 0, caps, uid,
+                                 False, None, limits or None))
         finally:
             close(log)
         return pid
@@ -206,6 +287,8 @@ class Supervisor:
         return s.ready
 
     def stop(self, name):
+        if name in mandatory():
+            return tr("svc: %s es obligatorio y no se puede parar") % name
         s = self.svcs.get(name)
         if s is None or s.pid is None:
             if s is not None:
@@ -325,17 +408,17 @@ class Supervisor:
         op = msg.get("op")
         name = msg.get("name")
         if op == "status":
-            names = [name] if type(name) is str else sorted(
-                n[:-4] for n, t in listdir(SVCDIR) if n.endswith(".svc"))
+            names = [name] if type(name) is str else sorted(set(
+                n[:-4] for n, t in listdir(SVCDIR) if n.endswith(".svc")) | set(mandatory()))
             return {"services": self.status(names)}
-        if op == "boot":
-            return {"text": "\n".join(m for m in self.boot() if m)}
         if op == "health":
             return self.health()
-        if type(name) is not str:
+        if op != "boot" and type(name) is not str:
             return {"error": tr("falta el nombre del servicio")}
         if "svc.admin" not in self.peer_caps:
             return {"error": tr("arrancar o parar servicios necesita la capacidad svc.admin")}
+        if op == "boot":
+            return {"text": "\n".join(m for m in self.boot() if m)}
         if op == "start":
             return {"text": self.start(name)}
         if op == "stop":
@@ -363,7 +446,7 @@ def main(argv):
                 fd, pid = chan_accept(lst)
                 conns.append(fd)
                 try:
-                    peers[fd] = cap_get(pid)
+                    peers[fd] = chan_info(fd).get("peer_caps") or []   # 3.0: sellado al conectar
                 except OSError:
                     peers[fd] = []
             except OSError:

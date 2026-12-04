@@ -150,7 +150,7 @@ def test_registro_de_syscalls_declara_version_y_nombres_unicos():
     assert len(names) == len(set(names))
     assert set(sc._SINCE) == set(sc._TABLE)
     for num, since in sc._SINCE.items():
-        assert since == (1 if num < sc.FIRST_V2 else 2)
+        assert since == (1 if num < sc.FIRST_V2 else 2 if num < sc.FIRST_V3 else 3)
     import pytest
     with pytest.raises(RuntimeError):
         sc.syscall(max(sc._TABLE) + 1000, names[0])(lambda k, p: None)

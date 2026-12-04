@@ -47,10 +47,16 @@ class Loader(object):
         self.hits = self.misses = 0
         self.clock = clock
         self.compile_ms = 0.0          # tiempo total compilando (fallos de caché), para /proc/stat
+        self.prebuilt = None           # cpu.pvmcache.Prebuilt del volumen de sistema (2.1)
 
     def lookup(self, key):
-        """Code en caché para el sha256 (hex) de la fuente, o None (cuenta como acierto/fallo)."""
+        """Code en caché para el sha256 (hex) de la fuente, o None (cuenta como acierto/fallo).
+        Busca primero en memoria y después en el código precompilado del sistema."""
         code = self._cache.get(key)
+        if code is None and self.prebuilt is not None:
+            code = self.prebuilt.get(key, self.clock)
+            if code is not None:
+                self.store(key, code)
         if code is not None:
             self.hits += 1
         else:

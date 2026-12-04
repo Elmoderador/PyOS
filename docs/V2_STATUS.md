@@ -56,6 +56,9 @@ Ver CHANGELOG.md, «⚠ Cambios incompatibles».
 | 2026-11-23 | T-UC-13 en CPython 3.6 nativo, 3 ejecuciones | 62–122 ms (límite 200 ms) |
 | 2026-11-23 | T-UC-11 en QEMU + OVMF (`tests/uefi_update.py`) | Pasa. La medida informativa destapó la regresión de expropiación: hueco de 3,3 s → 0,28 s tras el arreglo (la syscall más lenta) |
 | 2026-11-23 | `test_preempt_syscalls` | Pasa; falla sin el arreglo (5,7 s) |
+| 2026-11-24 | 2.1 `pvmcode`: LOOK en QEMU + OVMF (QA), 2.0.0 frente a 2.1 | 8565 ms → 1475 ms; escritorio a los 13,5 s → 4,7 s de kernel. En la integración: 1333 ms (OVMF) y 1437 ms (OVMF estricto) |
+| 2026-11-24 | `test_pvmcache` (24): pvmcode del host = compilar en 3.6, campo a campo (110 ficheros + corpus) | Pasan. Encontró que 3.6 y 3.8+ numeraban distinto docstrings, tuplas, genexp y decoradores |
+| 2026-11-24 | Integración `build/integrate-2.1.0-cache-2` | 3.13: 578; 3.6: 577 + 1 omitida (la cruzada, que corre desde 3.13); sysfuzz, humo UEFI, actualización, OVMF normal y estricto: OK |
 | 2026-11-23 | Primera integración tras el arreglo de expropiación | 11 fallos en 3.13 y en 3.6: 9 por el eco duplicado del shell (fallo destapado por el arreglo, corregido), la tabla de syscalls del SDK sin la 112 (corregida) y 2 de tiempo real bajo carga. Además, 3 QEMU huérfanos de ejecuciones fallidas de `uefi_update.py` comían CPU y falsearon los tiempos UEFI de esa ronda (LOOK 24 s); los guiones ahora matan siempre QEMU |
 | 2026-11-23 | A/B del arreglo en UEFI, mismo árbol, máquina sin otra carga | LOOK listo 8,65 s (con) / 9,06 s (sin); humo 282 s / 288 s |
 | 2026-11-23 | Bucle de 300 000 `getpid()` nativo, 2 ejecuciones por variante | sin arreglo 4,3–4,8 s (hueco 4,3–4,8 s); sondeo tras cada syscall +15 %; presupuesto + disco +5 %, hueco ~11 ms |

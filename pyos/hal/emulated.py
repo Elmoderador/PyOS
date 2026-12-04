@@ -2,6 +2,7 @@
 import os
 import sys
 import time
+from collections import deque
 
 from . import MachineCheck
 
@@ -176,6 +177,66 @@ class Raw(object):
         self.data, self.delay = data, delay
 
 
+class Expect(object):
+    """Paso de guion (3.0): espera a que salga `text` en pantalla y entonces teclea `data`
+    (p. ej. la contraseña cuando authd la pide). data puede ser una función de lo que hay en
+    pantalla (p. ej. para escribir la clave de recuperación que se acaba de mostrar)."""
+
+    def __init__(self, text, data):
+        self.text = text if isinstance(text, bytes) else text.encode("utf-8")
+        self.data = data if isinstance(data, bytes) or callable(data) else data.encode("utf-8")
+
+
+class Sak(object):
+    """Paso de guion (3.0): pulsa Ctrl+Alt+Supr en un teclado PS/2 emulado (scancodes reales, por
+    el driver del kernel). Solo hay teclado PS/2 si el guion tiene algún paso Sak."""
+    SCANCODES = (0x1D, 0x38, 0xE0, 0x53, 0xE0, 0xD3, 0xB8, 0x9D)
+
+    def __init__(self, delay=0.3):
+        self.delay = delay
+
+
+class _QueueKbd(object):
+    present = True
+
+    def __init__(self, queue):
+        self.queue = queue
+
+    def read_scancode(self):
+        return self.queue.popleft() if self.queue else None
+
+
+class PowerCut(object):
+    """Paso de guion (3.0): corte de luz `delay` segundos después de que vuelva el prompt, sin
+    apagado ordenado ni sync (como el corte de FileDisk.cut_at, KeyboardInterrupt)."""
+
+    def __init__(self, delay=0.0):
+        self.delay = delay
+
+
+def elevated(cmd, password="prueba"):
+    """Pasos para `elevar CMD` respondiendo a la petición de contraseña de authd (la cuenta de
+    pruebas de mkimage.TEST_ACCOUNT)."""
+    return ["elevar " + cmd, Expect(b"Contrase", password + "\r")]
+
+
+def _first_group(screen):
+    import re
+    keys = re.findall(r"\b([A-Z2-9]{5}(?:-[A-Z2-9]{5}){4})\b", screen)
+    return (keys[-1][:5] if keys else "?????") + "\r"
+
+
+def recovery_ack():
+    """Paso (3.0): la primera cuenta cifra los datos y authd enseña la clave de recuperación hasta
+    que se escribe su primer grupo; esto lo escribe, leyéndolo de la pantalla."""
+    return Expect(b"escribe su primer grupo", _first_group)
+
+
+def unlock(password):
+    """Paso (3.0): la contraseña que pide el kernel al arrancar con los datos cifrados."""
+    return Expect("Contraseña o clave: ", password + "\r")
+
+
 class ScriptConsole(object):
     """Teclea un guion: cada línea se envía cuando aparece el prompt."""
 
@@ -195,6 +256,8 @@ class ScriptConsole(object):
         self.power_pressed = False
         self.started = clock()
         self.last_progress = clock()
+        if any(isinstance(st, Sak) for st in self.steps):
+            self.kbd_queue = deque()          # teclado PS/2 emulado (ver Sak)
 
     def size(self):
         return (80, 25)
@@ -213,7 +276,34 @@ class ScriptConsole(object):
                 self.power_pressed = True
             return
         step = self.steps[0]
-        if isinstance(step, Raw):
+        if isinstance(step, Expect):
+            idx = self.buf.find(step.text, self.seen)
+            if idx >= 0:
+                end = self.buf.find(b": ", idx)
+                self.seen = (end + 2) if end >= 0 else idx + len(step.text)
+                data = step.data
+                if callable(data):
+                    data = data(self.buf.decode("utf-8", "replace"))
+                    data = data if isinstance(data, bytes) else data.encode("utf-8")
+                self._pending += data
+                self.steps.pop(0)
+                self.last_progress = now
+            elif now - self.last_progress > self.timeout:
+                self.power_pressed = True
+        elif isinstance(step, Sak):
+            if self._raw_at is None:
+                self._raw_at = now + step.delay
+            if now >= self._raw_at:
+                self.kbd_queue.extend(Sak.SCANCODES)
+                self._raw_at = None
+                self.steps.pop(0)
+                self.last_progress = now
+        elif isinstance(step, PowerCut):
+            if self._raw_at is None and self._prompt_ready():
+                self._raw_at = now + step.delay
+            if self._raw_at is not None and now >= self._raw_at:
+                raise KeyboardInterrupt("corte de luz (guion)")
+        elif isinstance(step, Raw):
             if self._raw_at is None:
                 self._raw_at = now + step.delay
             if now >= self._raw_at:
@@ -508,7 +598,8 @@ class Machine(object):
         self.disk = FileDisk(disk_path)
         self.console = console      # pantalla
         self.uart = console         # y entrada (línea serie)
-        self.kbd = _NoKbd()
+        queue = getattr(console, "kbd_queue", None)
+        self.kbd = _QueueKbd(queue) if queue is not None else _NoKbd()
         self.mouse = FakeMouse()
         self.fb = MemFramebuffer(*getattr(console, "fb_size", (1024, 768)))
         self.t0 = time.perf_counter()
@@ -545,6 +636,13 @@ class Machine(object):
 
     def random_bytes(self, n):
         return os.urandom(n)
+
+    def hw_random(self, n):
+        """3.0: fuente de entropía «de hardware» (contrato en hal_contract): aquí, la del anfitrión.
+        PYOS_EMU_SIN_RNG=1 simula una máquina sin RDRAND ni EFI_RNG (pruebas)."""
+        if os.environ.get("PYOS_EMU_SIN_RNG") == "1":
+            return None
+        return os.urandom(n), "os.urandom del anfitrión"
 
     def boot_entries(self):
         return []           # una máquina emulada no tiene otras particiones arrancables

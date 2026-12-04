@@ -56,3 +56,15 @@ def test_las_raices_del_sistema_siguen_valiendo():
     assert len(ders) == 6
     for p in ders:
         L["parse_cert"](p.read_bytes())
+
+
+def test_raices_que_no_son_del_sistema_no_cuentan():
+    """3.0: /etc/pyos/roots/*.der solo vale si es de uid 0 y nadie más puede escribirla."""
+    ns = lib()
+    der = (ROOTS / sorted(p.name for p in ROOTS.iterdir() if p.name.endswith(".der"))[0]).read_bytes()
+    files = {"buena.der": (0, 0o644), "de-ana.der": (1000, 0o644), "escribible.der": (0, 0o666)}
+    ns["ROOT_DIRS"] = ("/etc/pyos/roots",)
+    ns["listdir"] = lambda d: [(n, "file") for n in files]
+    ns["stat"] = lambda p: {"uid": files[p.rsplit("/", 1)[1]][0], "perm": files[p.rsplit("/", 1)[1]][1]}
+    ns["read_file"] = lambda p: der
+    assert len(ns["load_roots"]()) == 1

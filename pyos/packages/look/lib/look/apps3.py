@@ -175,7 +175,25 @@ class TextReport(Window):
 
 class Diagnostics(TextReport):
     def __init__(self):
-        TextReport.__init__(self, tr("Diagnóstico"), "/bin/diag.py", ["diag"], "/root/diagnostico.txt")
+        TextReport.__init__(self, tr("Diagnóstico"), "/bin/diag.py", ["diag"], home_dir() + "/diagnostico.txt")
+
+
+class Security(TextReport):
+    """3.0: PySecurity en LOOK (estado, alertas y sucesos de seguridad de la cuenta)."""
+    icon = "info"
+
+    def __init__(self):
+        TextReport.__init__(self, tr("Seguridad"), "/bin/pysecurity.py", ["pysecurity"],
+                            home_dir() + "/seguridad.txt")
+        self.button_row(self.right_of_buttons(6), 8, [(tr("Sucesos"), self.events),
+                                                      (tr("Cuentas"), self.accounts)], h=28, minw=90)
+
+    def events(self):
+        self.wm.add(TextReport(tr("Sucesos de seguridad"), "/bin/pysecurity.py", ["pysecurity", "sucesos", "100"],
+                               home_dir() + "/sucesos.txt"))
+
+    def accounts(self):
+        self.wm.add(TextReport(tr("Cuentas"), "/bin/usuarios.py", ["usuarios"], home_dir() + "/cuentas.txt"))
 
 
 # ================================================================== Actualizaciones (UC en LOOK)
@@ -183,7 +201,7 @@ class Updates(TextReport):
     icon = "settings"
 
     def __init__(self):
-        TextReport.__init__(self, tr("Actualizaciones"), "/bin/uc.py", ["uc", "estado"], "/root/uc.txt")
+        TextReport.__init__(self, tr("Actualizaciones"), "/bin/uc.py", ["uc", "estado"], home_dir() + "/uc.txt")
         self.button_row(self.right_of_buttons(6), 8, [(tr("Importar"), self.import_pkg),
                                                       (tr("Volver"), self.rollback),
                                                       (tr("Historial"), self.history)], h=28, minw=90)
@@ -191,18 +209,18 @@ class Updates(TextReport):
     def import_pkg(self):
         def done(v):
             if v:
-                st, out = run_capture("/sbin/uc-lite.py", ["uc-lite", "importar", v])
+                st, out = run_capture("/bin/elevar.py", ["elevar", "-c", "update.stage,fs.admin", "uc", "importar", v])
                 self.wm.message(tr("Actualizaciones"), out.strip() or status_text(st))
                 self.run()
-        self.wm.add(Prompt(tr("Importar actualización"), tr("Paquete .ucb:"), "/root/", done))
+        self.wm.add(Prompt(tr("Importar actualización"), tr("Paquete .ucb:"), home_dir() + "/", done))
 
     def rollback(self):
-        st, out = run_capture("/bin/uc.py", ["uc", "volver"])
+        st, out = run_capture("/bin/elevar.py", ["elevar", "-c", "update.stage", "uc", "volver"])
         self.wm.message(tr("Actualizaciones"), out.strip())
         self.run()
 
     def history(self):
-        self.wm.add(TextReport(tr("Historial de UC"), "/bin/uc.py", ["uc", "historial"], "/root/uc-historial.txt"))
+        self.wm.add(TextReport(tr("Historial de UC"), "/bin/uc.py", ["uc", "historial"], home_dir() + "/uc-historial.txt"))
 
 
 # ================================================================== Aviso de actualización
@@ -269,9 +287,12 @@ class UpdateNotice(Window):
         out = []
         if self.state == "aviso":
             out.append(tr("Versión nueva: %s") % ver + ((" " + tr("(ahora tienes la %s)") % cur) if cur else ""))
-            out.append({"S": tr("Trae arreglos de seguridad: conviene instalarla pronto."),
-                        "P": tr("Trae arreglos de fallos."),
-                        "U": tr("Trae funciones nuevas o cambios en cómo funciona.")}.get(d.get("tipo"), ""))
+            kinds = (d.get("tipo") or "").split("+")     # 3.0: varios a la vez ("P+S")
+            for k, text in (("S", tr("Trae arreglos de seguridad: conviene instalarla pronto.")),
+                            ("P", tr("Trae arreglos de fallos.")),
+                            ("U", tr("Trae funciones nuevas o cambios en cómo funciona."))):
+                if k in kinds:
+                    out.append(text)
             if d.get("estado") == "descargada":
                 out.append(tr("Ya está descargada."))
             elif d.get("estado") == "confirmar":
@@ -348,7 +369,7 @@ class UpdateNotice(Window):
 
     def install(self):
         self.state = "instalando"
-        self.job = AsyncRun("/sbin/uc-lite.py", ["uc-lite", "instalar"])
+        self.job = AsyncRun("/bin/elevar.py", ["elevar", "-c", "update.stage,fs.admin", "uc", "instalar"])
         self.build()
 
     def reboot_now(self):
@@ -359,10 +380,10 @@ class UpdateNotice(Window):
         path = "/var/lib/uc/cache/%s/changelog" % tag
         if exists(path):
             self.wm.add(TextReport(tr("Qué trae PyOS %s") % self.data.get("version", "?"),
-                                   "/bin/cat.py", ["cat", path], "/root/novedades.txt"))
+                                   "/bin/cat.py", ["cat", path], home_dir() + "/novedades.txt"))
         else:
             self.wm.add(TextReport(tr("Qué trae PyOS %s") % self.data.get("version", "?"),
-                                   "/sbin/uc-lite.py", ["uc-lite", "buscar"], "/root/novedades.txt"))
+                                   "/bin/uc.py", ["uc", "buscar"], home_dir() + "/novedades.txt"))
 
     def details(self):
         self.wm.message(tr("Detalles"), getattr(self, "log", "") or self.detail or "-")
@@ -505,7 +526,8 @@ class Explorer(Files):
     TREE_W = 190
     PREVIEW_H = 110
 
-    def __init__(self, path="/root"):
+    def __init__(self, path=None):
+        path = path or home_dir()
         self.tabs = [path]
         self.tab = 0
         self.search = None                 # (texto, [rutas]) en modo búsqueda
@@ -798,7 +820,7 @@ class Launcher(Window):
                 except OSError:
                     pass
             n_seen = 0
-            for root in ("/root", "/etc"):
+            for root in (home_dir(), "/etc"):
                 stack = [root]
                 while stack and n_seen < 600:
                     d = stack.pop()
@@ -1068,16 +1090,18 @@ def system_apps(wm):
         (tr("Actualizaciones"), "settings", launch(wm, Updates)),
         (tr("Avisos"), "info", lambda: wm.show_notes()),
         (tr("Buscar  (Alt+L)"), "apps", lambda: wm.open_launcher()),
+        (tr("Seguridad"), "info", launch(wm, Security)),
     ]
 
 
 def system_menu_items(wm):
     """Una sola entrada en el menú PyOS (cabe en 800x600): abre el submenú del sistema."""
     def sub():
-        wm.popup(system_apps(wm), 100, wm.H - TASK_H - 6 * 26)
+        items = system_apps(wm)
+        wm.popup(items, 100, wm.H - TASK_H - len(items) * 26)
     return [(tr("Sistema..."), "settings", sub)]
 
 
 RESTORABLE = {"Terminal": Terminal, "Files": Files, "Explorer": Explorer, "Notes": Notes,
               "Monitor": Monitor, "Procs": Procs, "Calculator": Calculator, "Diagnostics": Diagnostics,
-              "Updates": Updates, "Settings": Settings}
+              "Updates": Updates, "Settings": Settings, "Security": Security}

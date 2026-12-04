@@ -8,6 +8,7 @@ pytest.importorskip("cryptography")
 from pyos.tools import mkimage
 from tests.test_uc_sys import image
 from tests.tlssim import PKI, FakeGitHub, github_assets, run_tls_machine
+from pyos.hal.emulated import elevated  # noqa: E402
 
 CONF = b"[uc]\napi = https://api.github.test\nauto = %s\ntipos = S,P\n"
 
@@ -35,7 +36,7 @@ def preparar(auto="no", **kw):
 
 
 def out_of(tr, cmd, nth=1):
-    return tr.split("# " + cmd, nth + 1)[nth].split("root@pyos", 1)[0]
+    return tr.split("# " + cmd, nth + 1)[nth].split("prueba@pyos:", 1)[0]
 
 
 def test_t_uc_10_12_23_buscar_filtra_y_instalar_por_github():
@@ -48,7 +49,7 @@ def test_t_uc_10_12_23_buscar_filtra_y_instalar_por_github():
     gh.add("v2.0.1.1", junk)
     gh.add("v2.0.01", junk)
     gh.add("latest", junk)
-    tr, log = run_tls_machine(files, ["uc buscar", "uc instalar", "reboot", "sleep 3",
+    tr, log = run_tls_machine(files, ["uc buscar", *elevated("uc instalar"), "reboot", "sleep 3",
                                       "uc estado", "novedad", "halt"],
                               pki, gh, img=img, reboots=4, timeout=400)
     b = out_of(tr, "uc buscar")
@@ -66,7 +67,7 @@ def test_t_uc_33_descarga_interrumpida_se_reanuda_sin_tocar_los_conjuntos():
     keys, img, pki, gh, rel, files = preparar()
     sysname = [n for n in gh.blobs if n[1].startswith("pyos-system-")][0][1]
     gh.cut[sysname] = 100000
-    tr, log = run_tls_machine(files, ["uc descargar", "uc estado", "uc descargar", "uc instalar",
+    tr, log = run_tls_machine(files, ["uc descargar", "uc estado", "uc descargar", *elevated("uc instalar"),
                                       "halt"], pki, gh, img=img, timeout=400)
     first = out_of(tr, "uc descargar")
     assert "descarga interrumpida" in first, first
@@ -75,7 +76,7 @@ def test_t_uc_33_descarga_interrumpida_se_reanuda_sin_tocar_los_conjuntos():
     assert "transacción" not in st                        # nada abierto contra los conjuntos
     assert (sysname, 100000) in gh.served                 # Range desde donde se cortó
     assert "reanudando" in out_of(tr, "uc descargar", 2)
-    assert "preparado en el conjunto B" in out_of(tr, "uc instalar")
+    assert "preparado en el conjunto B" in out_of(tr, "elevar uc instalar")
 
 
 # ucd lanza la política al minuto de arrancar; descargar e instalar la 2.0.1 tarda ~30 s en la

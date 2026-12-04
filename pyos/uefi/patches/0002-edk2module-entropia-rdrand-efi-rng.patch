@@ -1,0 +1,112 @@
+diff --git a/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c b/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
+--- a/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
++++ b/AppPkg/Applications/Python/Python-3.6.8/PyMod-3.6.8/Modules/edk2module.c
+@@ -29,6 +29,7 @@
+ #include  <Library/UefiRuntimeServicesTableLib.h>
+ #include  <Library/UefiBootServicesTableLib.h>
+ #include  <Protocol/MpService.h>
++#include  <Protocol/Rng.h>          /* PyOS: EFI_RNG_PROTOCOL (efi_rng) */
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -3908,6 +3909,66 @@
+   else if (4 == len) PciWrite32(PCI_LIB_ADDRESS(bus, dev, fun, off), val);
+ }
+ 
++/* PyOS (parche 0002): fuentes de entropia de hardware para el deposito del kernel.
++   rdrand64(): None si la CPU no anuncia RDRAND (CPUID.1:ECX[30]) o si falla 10 veces
++   seguidas (lo que recomienda Intel); asi nunca se ejecuta RDRAND donde daria #UD.
++   efi_rng(n): n bytes de EFI_RNG_PROTOCOL.GetRNG con el algoritmo por defecto del
++   firmware, o None si no hay protocolo o falla. */
++PyDoc_STRVAR(efi_rdrand64__doc__,
++"rdrand64() -> int o None\n\
++\n\
++64 bits de RDRAND, o None si la CPU no lo tiene o no da un valor tras 10 intentos.\n\
++");
++
++static PyObject *
++edk2_rdrand64(PyObject *self, PyObject *noargs)
++{
++  UINT32  Ecx = 0;
++  UINT64  Value = 0;
++  int     i;
++  AsmCpuid (1, NULL, NULL, &Ecx, NULL);
++  if ((Ecx & BIT30) == 0)
++    Py_RETURN_NONE;
++  for (i = 0; i < 10; i++) {
++    if (AsmRdRand64 (&Value))
++      return PyLong_FromUnsignedLongLong ((unsigned long long)Value);
++  }
++  Py_RETURN_NONE;
++}
++
++PyDoc_STRVAR(efi_rng__doc__,
++"efi_rng(n) -> bytes o None\n\
++\n\
++n bytes (1..4096) de EFI_RNG_PROTOCOL.GetRNG, o None si el firmware no lo ofrece.\n\
++");
++
++static PyObject *
++edk2_efi_rng(PyObject *self, PyObject *args)
++{
++  Py_ssize_t         n;
++  EFI_STATUS         Status;
++  EFI_RNG_PROTOCOL  *Rng = NULL;
++  PyObject          *out;
++  if (!PyArg_ParseTuple(args, "n", &n))
++    return NULL;
++  if (n < 1 || n > 4096) {
++    PyErr_SetString(PyExc_ValueError, "efi_rng: n tiene que estar entre 1 y 4096");
++    return NULL;
++  }
++  Status = gBS->LocateProtocol (&gEfiRngProtocolGuid, NULL, (VOID **)&Rng);
++  if (EFI_ERROR (Status) || Rng == NULL)
++    Py_RETURN_NONE;
++  out = PyBytes_FromStringAndSize (NULL, n);
++  if (out == NULL)
++    return NULL;
++  Status = Rng->GetRNG (Rng, NULL, (UINTN)n, (UINT8 *)PyBytes_AS_STRING (out));
++  if (EFI_ERROR (Status)) {
++    Py_DECREF (out);
++    Py_RETURN_NONE;
++  }
++  return out;
++}
++
+ PyDoc_STRVAR(efi_rdmsr__doc__,
+ "rdmsr(msr) -> (lower_32bits, higher_32bits)\n\
+ \n\
+@@ -4894,6 +4955,8 @@
+     {"pathconf",        edk2_pathconf, METH_VARARGS, edk2_pathconf__doc__},
+ #endif
+     {"abort",               edk2_abort,      METH_NOARGS,  edk2_abort__doc__},
++    {"rdrand64",            edk2_rdrand64,              METH_NOARGS,  efi_rdrand64__doc__},
++    {"efi_rng",             edk2_efi_rng,               METH_VARARGS, efi_rng__doc__},
+     {"rdmsr",               edk2_rdmsr,                 METH_VARARGS, efi_rdmsr__doc__},
+     {"rdmsr_ex",            edk2_rdmsr_ex,              METH_VARARGS, efi_rdmsr_ex__doc__},
+     {"wrmsr",               edk2_wrmsr,                 METH_VARARGS, efi_wrmsr__doc__},
+@@ -4926,9 +4989,10 @@
+ static int
+ all_ins(PyObject *d)
+ {
+-    /* PyOS: nivel de parches propios (1: writemem y los tamanos de s#/u#/y# corregidos).
+-       La HAL de PyOS solo usa writemem para las copias rapidas si existe. */
+-    if (ins(d, "PYOS_PATCH_LEVEL", 1L)) return -1;
++    /* PyOS: nivel de parches propios (1: writemem y los tamanos de s#/u#/y# corregidos;
++       2: rdrand64 y efi_rng). La HAL de PyOS solo usa writemem para las copias rapidas si
++       existe, y las fuentes de entropia si PYOS_PATCH_LEVEL >= 2. */
++    if (ins(d, "PYOS_PATCH_LEVEL", 2L)) return -1;
+ #ifdef F_OK
+     if (ins(d, "F_OK", (long)F_OK)) return -1;
+ #endif
+diff --git a/AppPkg/Applications/Python/Python-3.6.8/Python368.inf b/AppPkg/Applications/Python/Python-3.6.8/Python368.inf
+--- a/AppPkg/Applications/Python/Python-3.6.8/Python368.inf
++++ b/AppPkg/Applications/Python/Python-3.6.8/Python368.inf
+@@ -49,6 +49,7 @@
+ 
+ [Protocols]
+   gEfiMpServiceProtocolGuid           ## CONSUMES
++  gEfiRngProtocolGuid                 ## SOMETIMES_CONSUMES (PyOS: efi_rng)
+ 
+ [FixedPcd]
+   gEfiMdePkgTokenSpaceGuid.PcdDebugPropertyMask|0x0F

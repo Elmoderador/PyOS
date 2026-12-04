@@ -43,14 +43,21 @@ código se cargan en memoria virtual. Aun así, los objetos Python de cada progr
 segmentos cargados, el heap (`sbrk`), `mmap` y todo acceso con `peek`/`poke`.
 
 ## 6. Otras
-- Una sola CPU y sin usuarios ni permisos.
+- Una sola CPU. Usuarios y permisos: ver el punto 6 bis.
 - Red: solo e1000, IPv4; detalles en [`NET.md`](NET.md). TLS 1.3 solo como cliente
   (`/lib/tls.py`, una suite: ChaCha20-Poly1305 + X25519; sin reanudación, OCSP ni CRL), usado
   por el Update Center; no hay servidor TLS.
 - Update Center: la prueba contra `api.github.com` real no se ha podido hacer en el entorno de
   desarrollo (proxy que intercepta TLS); se hizo contra un servidor OpenSSL que imita la API.
 - Hyper-V: la generación 2 (UEFI) no ofrece el adaptador e1000 que conoce PyOS: sin red.
-- PyFS no tiene journaling (lo compensa con fsck) y el tamaño máximo de fichero es de unos 4 MiB.
+- PyFS no tiene journaling (lo compensa con fsck) y el tamaño máximo de fichero es de unos 4 MiB
+  (`wget` acepta hasta 64 MiB, pero en PyFS no cabe más de ~4 MiB por fichero).
+- 3.0: lo escrito sin `sync` llega al disco como mucho 5 s después; un corte de luz puede
+  llevarse esos últimos segundos. Probado con tres cortes forzados en QEMU+OVMF (vídeo 01 de
+  `social/`); no probado en hardware real, donde además cuenta la caché del propio disco: al
+  cerrar el fichero, el driver FAT pide `FlushBlocks`, pero el driver ATA de edk2 la devuelve
+  como hecha sin enviar FLUSH CACHE (`AtaBlockIoFlushBlocks`); con otros discos depende del
+  firmware.
 - La distribución de teclado inicial va en la línea de comandos (`kbd=es`/`kbd=us`) y se
   cambia en caliente con `dev kbd`.
 - PyOS LOOK y sus límites (velocidad, adaptadores soportados, uso del fallo de
@@ -72,6 +79,17 @@ segmentos cargados, el heap (`sbrk`), `mmap` y todo acceso con `peek`/`poke`.
     en UEFI una pausa del asignador de memoria del firmware (abajo) que crece con el tamaño;
   - una señal interrumpe la compilación (`EINTR`), como las demás syscalls que esperan;
   - compilar por pasos cuesta más en total (LOOK: +10–30 % en QEMU).
+- Código precompilado (2.1, `cpu/pvmcache.py`): los `.py` del sistema van ya compilados en
+  `/lib/pyos/pvmcode`, dentro del volumen verificado. LOOK listo en 1,5 s en vez de 8,6 s
+  (QEMU/OVMF). Límites:
+  - solo cubre el sistema; un programa tuyo, o uno del sistema que hayas copiado y cambiado,
+    se compila al abrirlo como antes;
+  - va en formato `marshal` de CPython: el kernel solo lo lee del volumen de sistema (verity
+    + manifiesto firmado), nunca de una ruta, y comprueba la estructura de cada código. Quien
+    pudiera falsificarlo tendría ya la clave que firma el kernel;
+  - cuesta ~0,6 MB más de volumen de sistema (y de cada actualización);
+  - si cambia el compilador hay que subir `PVMC_ABI` (lo vigila `tests/test_pvmcache.py`);
+    con otro ABI el kernel lo ignora y compila.
 - Pausas de memoria en UEFI (CPython sin pymalloc), ajenas a compilar: crear y soltar del orden
   de 10⁵ objetos deja al sistema 0,4–0,6 s sin atender a otros; justo después de compilar
   180 KiB, ~0,75 s en el siguiente proceso. No es el recolector ni el reloj (medidos aparte):
@@ -91,11 +109,26 @@ segmentos cargados, el heap (`sbrk`), `mmap` y todo acceso con `peek`/`poke`.
   interrupciones. No es un generador certificado: sirve para ISN de TCP, ids de DNS y
   puertos, no para generar claves.
 
+## 6 bis. Usuarios y permisos (3.0)
+El detalle está en `docs/SEGURIDAD_3.0.md`. En resumen:
+- **Tecla de atención segura (Ctrl+Alt+Supr)** solo desde el teclado físico, no por la línea
+  serie.
+- **Lo elevado no es interactivo**: su entrada es `/dev/null` y su salida llega al terminar
+  (hasta 64 KiB). Para una tubería, se eleva un guion.
+- **Aislamiento de LOOK por sesión**, no por ventana: las apps de LOOK corren dentro de su
+  proceso.
+- authd, init, svcd, login y la pantalla segura van con uid 0; los demás servicios, cada uno
+  con el suyo (ver `docs/SEGURIDAD_3.0.md`).
+- **Idioma y accesibilidad son del sistema**, no de cada cuenta.
+- **Cifrado del volumen de datos** (disco + clave de recuperación): sin autenticación por bloque
+  (no detecta que alguien devuelva un bloque a un contenido anterior) y con una construcción
+  propia (SHAKE256 + BLAKE2b, Feistel de 4 vueltas) que nadie de fuera ha revisado: AES en
+  Python puro es demasiado lento dentro de Python.efi. Ver `docs/SEGURIDAD_3.0.md`.
+
 ## 7. Siguientes pasos posibles
 - PyOS Term sobre el framebuffer (consola gráfica propia con colores), sin la consola
   de texto del firmware.
 - Protocolo para que otros procesos abran ventanas en LOOK.
 - Driver ATA/AHCI en Python para leer el disco sin pasar por el firmware.
 - Driver virtio-net (más rápido que e1000 en QEMU/KVM) y netvsc (red en Hyper-V gen. 2).
-- Credenciales del par fijadas por el kernel al conectar a un canal (hoy eventd las lee al
-  aceptar, con una carrera documentada en `docs/security/v2.0.0`).
+- (Hecho en 3.0: el kernel sella las credenciales del par al conectar a un canal, E14.)

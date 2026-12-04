@@ -14,6 +14,7 @@ Dominios: "look" (todo lo de pyos/packages/look), "facil" (lectura fácil: texto
 más simples, para los mismos originales) y "sistema" (el resto del espacio de usuario).
 """
 import ast
+import hashlib
 import io
 import json
 import re
@@ -36,6 +37,14 @@ CATALOGS = {
 }
 BASE_OF = {"es-419": "es-ES", "en-GB": "en", "pt-BR": "pt", "ca-AD": "ca", "ca-valencia": "ca"}
 HEADER = "#PYOS-CAT 1"
+# Formato 2 (2.1.0), para los catálogos completos de "sistema" y "look": los textos originales
+# van UNA vez en /usr/share/locale/<dominio>.ids y cada idioma guarda solo sus traducciones, una
+# por línea y en el mismo orden (línea vacía = sin traducir). Ocupa ~45 % menos. La etiqueta
+# (sha-256 de la lista) va en las dos cabeceras: si no coinciden, el catálogo se ignora en vez
+# de traducir con las líneas desplazadas.
+HEADER2 = "#PYOS-CAT 2"
+IDS_HEADER = "#PYOS-IDS 1"
+SHARED_DOMAINS = ("sistema", "look")
 
 # Llamadas cuyos argumentos de texto NO son de la interfaz (claves, rutas, protocolos...).
 NOT_UI_CALLS = {
@@ -326,17 +335,45 @@ def build_cat(code, domain, msgids=None):
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
+def ids_list(msgids):
+    """(etiqueta, [msgid escapado]) de la lista compartida de un dominio."""
+    ids = sorted(escape_line(m) for m in msgids)
+    tag = hashlib.sha256("\n".join(ids).encode("utf-8")).hexdigest()[:16]
+    return tag, ids
+
+
+def build_ids(domain, msgids):
+    tag, ids = ids_list(msgids)
+    return ("\n".join(["%s %s %s" % (IDS_HEADER, domain, tag)] + ids) + "\n").encode("utf-8")
+
+
+def build_cat2(code, domain, msgids):
+    """Catálogo en formato 2: una traducción por cada texto de la lista compartida."""
+    cat = load_catalog(code, domain)
+    esc = {escape_line(k): v for k, v in cat.items() if isinstance(v, str) and v}
+    tag, ids = ids_list(msgids)
+    lines = ["%s %s %s %s" % (HEADER2, code, domain, tag)]
+    lines += [escape_line(esc[i]) if i in esc else "" for i in ids]
+    return ("\n".join(lines) + "\n").encode("utf-8")
+
+
 def image_files():
     """Ruta en la imagen -> bytes, para mkimage.system_files()."""
     files = {}
     doms = extract_all()
     every = set(doms["sistema"]) | set(doms["look"])
+    for domain in SHARED_DOMAINS:
+        files["/usr/share/locale/%s.ids" % domain] = build_ids(domain, doms[domain])
     for code in CATALOGS:
         for domain in DOMAINS:
             if not (LOCALE_SRC / code / (domain + ".json")).exists():
                 continue
             ids = every if domain == "facil" else set(doms[domain])
-            files["/usr/share/locale/%s/%s.cat" % (code, domain)] = build_cat(code, domain, ids)
+            path = "/usr/share/locale/%s/%s.cat" % (code, domain)
+            if CATALOGS[code] == "base" and domain in SHARED_DOMAINS:
+                files[path] = build_cat2(code, domain, ids)
+            else:
+                files[path] = build_cat(code, domain, ids)
     return files
 
 

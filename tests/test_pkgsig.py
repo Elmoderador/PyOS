@@ -9,6 +9,7 @@ from pyos.tools import mkimage
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
 from tests.uc_harness import T0
+from pyos.hal.emulated import elevated  # noqa: E402
 
 
 def _split(blob):
@@ -57,8 +58,8 @@ def test_paquete_firmado_manipulado_se_rechaza():
     foreign = mkimage.pack2({"name": "ajeno", "version": "1.0"}, {"/bin/ajeno.py": b"x"}, other)
     add_files(img, {"/root/good.pkg": good, "/root/t.pkg": tampered, "/root/s.pkg": badsig,
                     "/root/f.pkg": foreign})
-    out = boot(img, ["pkg install /root/t.pkg", "pkg install /root/s.pkg", "pkg install /root/f.pkg",
-                     "pkg install /root/good.pkg", "hola", "halt"])
+    out = boot(img, [*elevated("pkg install /root/t.pkg"), *elevated("pkg install /root/s.pkg"), *elevated("pkg install /root/f.pkg"),
+                     *elevated("pkg install /root/good.pkg"), "hola", "halt"])
     assert "no coincide con su hash firmado" in out
     assert "firma: firma no válida" in out
     assert out.count("firma: firma no válida") == 2          # misma key_id, otra clave

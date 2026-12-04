@@ -27,7 +27,9 @@ def notify(topic, data):
 def show(cand, m):
     d = cache_dir(cand["tag"])
     print(tr("uc: disponible PyOS %s (canal %s, tipo %s, publicada %s); firma verificada") % (
-        m["version"], m["channel"], m["type"], m["released"][:10]))
+        m["version"], m["channel"], "+".join(release_kinds(m)), m["released"][:10]))
+    if "S" in release_kinds(m):
+        print(tr("uc: trae correcciones de seguridad"))
     for comp in m["order"]:
         c = m["components"][comp]
         print(tr("      %-10s %-9s cambio %-4s %d bytes") % (comp, c["version"], c["change"], c["size"]))
@@ -74,7 +76,7 @@ def online(cmd, force):
         return 0
     show(cand, m)
     allowed = changes_allowed(m, vals.get("uc.tipos", "S,P"))
-    about = {"version": m["version"], "tipo": m["type"], "tag": cand["tag"],
+    about = {"version": m["version"], "tipo": "+".join(release_kinds(m)), "tag": cand["tag"],
              "actual": info.get("version")}      # para el aviso de LOOK (qué es y qué trae)
     if cmd == "buscar" or (cmd == "auto" and auto not in ("descargar", "instalar")):
         notify("uc.update.available", about)

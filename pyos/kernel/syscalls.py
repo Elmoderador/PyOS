@@ -5,7 +5,7 @@ Todos los argumentos que vienen de usuario se validan aquí.
 """
 
 from .errors import (KError, EBADF, EFAULT, EINTR, EINVAL, EMFILE, ENOSYS, ENOTDIR, EPERM,  # noqa: F401
-                     ESRCH, EFBIG)
+                     ESRCH, EFBIG, EBUSY, EACCES)
 from .proc.loader import COMPILE_MAX
 from .fs.pipe import Pipe, PipeReader, PipeWriter
 from .fs.vfs import O_RDONLY, O_RDWR, O_WRONLY, FileOps, OpenFile
@@ -17,10 +17,12 @@ from .proc.process import CATCHABLE, SIGINT, SIGKILL, SIGTERM, Block, ProcessExi
 
 MAX_IO = 1 << 20
 MAX_FD = 64
+MAX_GROUPS = 32           # 3.0: grupos adicionales de un proceso
 _TABLE: dict = {}
 _SINCE: dict = {}          # número -> versión de la ABI que la introdujo
 _CAPS: dict = {}           # número -> capacidad necesaria (caps.py), si la hay
 FIRST_V2 = 80              # las de la 1.x son 0..79 y no cambian
+FIRST_V3 = 114             # 3.0: usuarios, permisos, auditoría
 
 
 def build_table() -> dict:
@@ -38,7 +40,7 @@ def syscall(num: int, name: str, cap=None):
         if any(entry[0] == name for entry in _TABLE.values()):
             raise RuntimeError(f"nombre de syscall duplicado {name}")
         _TABLE[num] = (name, fn)
-        _SINCE[num] = 1 if num < FIRST_V2 else 2
+        _SINCE[num] = 1 if num < FIRST_V2 else 2 if num < FIRST_V3 else 3
         if cap is not None:
             _CAPS[num] = cap
         return fn
@@ -52,6 +54,27 @@ def _int(v, lo=None, hi=None) -> int:
     if (lo is not None and v < lo) or (hi is not None and v > hi):
         raise KError(EINVAL)
     return v
+
+
+def _deny(k, p, what, err=EPERM):
+    """3.0: niega, deja constancia en la auditoría y lanza el error."""
+    k.audit.record("denegado", p, what)
+    raise KError(err, what)
+
+
+def _may_touch(p, q):
+    """3.0: un proceso puede actuar sobre otro del mismo usuario; sobre los demás, con proc.admin."""
+    return q.uid == p.uid or _caps.PROC_ADMIN in p.caps
+
+
+def _seal(p):
+    return {"pid": p.pid, "uid": p.uid, "sid": p.sid, "caps": sorted(p.caps)}
+
+
+def _tty_check(k, p):
+    """3.0: la consola en primer plano solo la cambia su sesión (o login/authd con `auth`)."""
+    if k.tty.sid and p.sid != k.tty.sid and _caps.AUTH not in p.caps:
+        _deny(k, p, "cambiar el primer plano de una consola de otra sesión")
 
 
 def _str(v, maxlen=4096) -> str:
@@ -82,15 +105,33 @@ def sys_exit(k, p, status=0):
 
 
 @syscall(1, "spawn")
-def sys_spawn(k, p, path, argv=None, fdmap=None, cwd=None, pgid=None, caps=None):
+def sys_spawn(k, p, path, argv=None, fdmap=None, cwd=None, pgid=None, caps=None, uid=None,
+              newsid=False, groups=None, limits=None):
     """pgid (2.0): None = el grupo del padre; 0 = grupo nuevo; n = unirse al grupo n.
-    caps (2.0): None = las del padre; lista = solo esas (deben estar entre las del padre)."""
+    caps (2.0): None = las del padre; lista = solo esas (deben estar entre las del padre).
+    uid (3.0): lanzar como otro usuario (solo con `auth`: login y authd); newsid: sesión nueva.
+    groups (3.0): grupos adicionales del hijo; sin `auth`, solo de entre los propios.
+    limits (3.0): {"mem": bytes, "cpu": s}, límites del hijo desde el principio (como setrlimit:
+    solo más bajos que los propios). Así svcd lanza un servicio con límites y con su usuario sin
+    fork."""
     if caps is not None:
         if not isinstance(caps, (list, tuple)) or len(caps) > _caps.MAX_CAPS:
             raise KError(EINVAL)
         caps = frozenset(_str(c, _caps.MAX_NAME) for c in caps)
         if not caps <= p.caps:
-            raise KError(EPERM, "no se pueden dar capacidades que no se tienen")
+            _deny(k, p, "spawn con capacidades que no tiene: %s" % ",".join(sorted(caps - p.caps)))
+    if uid is not None:
+        uid = _int(uid, 0, 65535)
+        if uid != p.uid and _caps.AUTH not in p.caps:
+            _deny(k, p, "spawn como otro usuario (uid %d) sin la capacidad auth" % uid)
+    if groups is not None:
+        if not isinstance(groups, (list, tuple)) or len(groups) > MAX_GROUPS:
+            raise KError(EINVAL)
+        groups = [_int(g, 0, 65535) for g in groups]
+        if _caps.AUTH not in p.caps and not set(groups) <= set(p.groups):
+            _deny(k, p, "spawn con grupos que no tiene: %s" %
+                  ",".join(str(g) for g in sorted(set(groups) - set(p.groups))))
+    limits = _spawn_limits(p, limits)
     path = _str(path)
     argv = [path] if argv is None else argv
     if not isinstance(argv, (list, tuple)) or not argv or len(argv) > 128:
@@ -111,11 +152,29 @@ def sys_spawn(k, p, path, argv=None, fdmap=None, cwd=None, pgid=None, caps=None)
         of.dup()
     try:
         return k.spawn(p, path, argv, fds, cwd, None if pgid is None else _int(pgid, 0),
-                       image, lib, caps).pid
+                       image, lib, caps, uid, bool(newsid), groups, limits).pid
     except BaseException:
         for of in fds.values():
             of.close()
         raise
+
+
+def _spawn_limits(p, limits):
+    if limits is None:
+        return None
+    if not isinstance(limits, dict) or len(limits) > 2:
+        raise KError(EINVAL)
+    out = {}
+    for res, value in limits.items():
+        res = _str(res, 8)
+        if res not in ("mem", "cpu"):
+            raise KError(EINVAL, "recurso desconocido: %s" % res)
+        value = _int(value, 1 << 20, 1 << 40) if res == "mem" else _int(value, 1, 1 << 30)
+        cur = p.rlimits.get(res)
+        if cur is not None and value > cur:
+            raise KError(EPERM, "solo se puede bajar el límite (%s)" % res)
+        out[res] = value
+    return out
 
 
 @syscall(2, "waitpid")
@@ -149,6 +208,9 @@ def sys_kill(k, p, pid, sig=SIGTERM):
         targets = [q for q in members if q.pid != 1]
         if not targets:
             raise KError(EPERM, "init ignora señales")
+        targets = [q for q in targets if _may_touch(p, q)]      # 3.0: solo los propios
+        if not targets:
+            _deny(k, p, "señal al grupo %d, que es de otro usuario" % -pid)
         for q in targets:
             k.send_signal(q, sig)
         return 0
@@ -157,6 +219,8 @@ def sys_kill(k, p, pid, sig=SIGTERM):
         raise KError(ESRCH)
     if pid == 1:
         raise KError(EPERM, "init ignora señales")
+    if not _may_touch(p, target):
+        _deny(k, p, "señal %d al pid %d (uid %d)" % (sig, pid, target.uid))
     k.send_signal(target, sig)
     return 0
 
@@ -192,7 +256,7 @@ def sys_exec(k, p, path, argv=None):
 # ---------------------------------------------------------------- ficheros
 @syscall(10, "open")
 def sys_open(k, p, path, flags=O_RDONLY):
-    of = k.vfs.open(_str(path), _int(flags, 0, 0xFFFF), p.cwd)
+    of = k.vfs.open(_str(path), _int(flags, 0, 0xFFFF), p.cwd, cred=p)
     fd = p.alloc_fd(of, 0, MAX_FD)
     if fd < 0:
         of.close()
@@ -253,43 +317,45 @@ def sys_dup2(k, p, old, new):
 
 @syscall(17, "stat")
 def sys_stat(k, p, path):
-    return k.vfs.stat(_str(path), p.cwd)
+    return k.vfs.stat(_str(path), p.cwd, cred=p)
 
 
 @syscall(18, "readdir")
 def sys_readdir(k, p, path):
-    return [tuple(e) for e in k.vfs.readdir(_str(path), p.cwd)]
+    return [tuple(e) for e in k.vfs.readdir(_str(path), p.cwd, cred=p)]
 
 
 @syscall(19, "mkdir")
-def sys_mkdir(k, p, path):
-    k.vfs.mkdir(_str(path), p.cwd)
+def sys_mkdir(k, p, path, perm=None):
+    """perm (3.0): permisos de la carpeta nueva (por defecto 755)."""
+    k.vfs.mkdir(_str(path), p.cwd, cred=p, perm=None if perm is None else _int(perm, 0, 0o1777))
     return 0
 
 
 @syscall(20, "rmdir")
 def sys_rmdir(k, p, path):
-    k.vfs.rmdir(_str(path), p.cwd)
+    k.vfs.rmdir(_str(path), p.cwd, cred=p)
     return 0
 
 
 @syscall(21, "unlink")
 def sys_unlink(k, p, path):
-    k.vfs.unlink(_str(path), p.cwd)
+    k.vfs.unlink(_str(path), p.cwd, cred=p)
     return 0
 
 
 @syscall(22, "rename")
 def sys_rename(k, p, old, new):
-    k.vfs.rename(_str(old), _str(new), p.cwd)
+    k.vfs.rename(_str(old), _str(new), p.cwd, cred=p)
     return 0
 
 
 @syscall(23, "chdir")
 def sys_chdir(k, p, path):
     target = k.vfs.normalize(_str(path), p.cwd)
-    if k.vfs.stat(target)["type"] != "dir":
+    if k.vfs.stat(target, cred=p)["type"] != "dir":
         raise KError(ENOTDIR)
+    k.vfs.access(target, 1, cred=p)                 # 3.0: entrar necesita x
     p.cwd = target
     return 0
 
@@ -396,7 +462,13 @@ def sys_dmesg(k, p):
 def sys_setfg(k, p, pids):
     if not isinstance(pids, (list, tuple)) or len(pids) > MAX_FD:
         raise KError(EINVAL)
-    k.tty.fg = {_int(x, 1) for x in pids}
+    fg = {_int(x, 1) for x in pids}
+    _tty_check(k, p)
+    for pid in fg:                                  # 3.0: solo procesos de la propia sesión
+        q = k.procs.get(pid)
+        if q is not None and q.sid != p.sid and _caps.AUTH not in p.caps:
+            _deny(k, p, "poner en primer plano el pid %d, de otra sesión" % pid)
+    k.tty.fg = fg
     return 0
 
 
@@ -468,6 +540,7 @@ def _prepare_image(k, p, path, cwd):
     Lo que no cabe en el tope de compilación se deja a la carga, que da EFBIG."""
     from .proc.image import LIBPY
     abspath = k.vfs.normalize(path, cwd)
+    k.vfs.access(abspath, 4, cred=p)                 # 3.0: ejecutar exige poder leerlo
     prep = getattr(p, "exec_prep", None)
     if prep is None or prep[0] != abspath:
         p.exec_prep = None
@@ -548,6 +621,10 @@ def sys_ttyctl(k, p, op, arg=None):
     op = _str(op, 16)
     if op == "raw":
         # arg: True | False | "nosig" (LOOK) | "edit" (editor de línea de la shell, 2.0)
+        if k.tty.secure_pid is not None and k.tty.secure_pid != p.pid:
+            raise KError(EBUSY, "authd está pidiendo una contraseña")
+        if not k.tty.may_read(p):          # 3.0: el modo de la consola es cosa de su sesión
+            _deny(k, p, "cambiar el modo de la consola de otra sesión")
         k.tty.set_raw(p.pid, bool(arg), isig=arg not in ("nosig", "edit"), keep=(arg == "edit"))
         return 0
     if op == "fg":
@@ -575,9 +652,13 @@ def sys_ttyctl(k, p, op, arg=None):
 @syscall(58, "gfx_open")
 def sys_gfx_open(k, p, opts=None):
     """opts (2.0, opcional): {"zoom": "1"|"1.5"|"2", "cursor": 1|2|3}. El dueño puede volver
-    a llamarla con opciones para cambiar la escala o el cursor sin soltar la pantalla."""
+    a llamarla con opciones para cambiar la escala o el cursor sin soltar la pantalla.
+    3.0: la pantalla es de la sesión que tiene la consola; fuera de ella hace falta `display`
+    (login, y LOOK por capacidad de fichero)."""
     if opts is not None and not isinstance(opts, dict):
         raise KError(EINVAL)
+    if _caps.DISPLAY not in p.caps and not (k.tty.sid and p.sid == k.tty.sid):
+        _deny(k, p, "abrir la pantalla desde fuera de la sesión activa sin la capacidad display")
     return k.gfx.open(p, opts)
 
 
@@ -839,8 +920,8 @@ def sys_poll(k, p, rfds, wfds=(), timeout_ms=None):
 
 
 # ---------------------------------------------------------------- 2.0: información del sistema
-ABI_VERSION = 2           # nivel de la ABI: el mayor `since` de la tabla. Las 0..79 de la 1.x no
-                          # cambian de significado; las nuevas (FIRST_V2 en adelante) son ABI 2
+ABI_VERSION = 3           # nivel de la ABI: el mayor `since` de la tabla. Las 0..79 de la 1.x no
+                          # cambian de significado; 80..113 son ABI 2 y FIRST_V3 en adelante, ABI 3
 
 
 @syscall(80, "sysinfo")
@@ -867,8 +948,10 @@ def sys_chan_listen(k, p, name):
     events...) exigen la capacidad ipc.register:<nombre>; el resto, ipc.register:*."""
     name = _str(name, _chan.NAME_MAX)
     if not _caps.has(p.caps, _caps.channel_cap(name)):
-        raise KError(EPERM, "falta la capacidad %s" % _caps.channel_cap(name))
-    return _install(p, k.ipc.listen(name, p.pid), "chan-listen:[%s]" % name)
+        _deny(k, p, "registrar el canal '%s' sin la capacidad %s" % (name, _caps.channel_cap(name)))
+    lst = k.ipc.listen(name, p.pid)
+    lst.cred = _seal(p)
+    return _install(p, lst, "chan-listen:[%s]" % name)
 
 
 @syscall(82, "chan_accept")
@@ -886,7 +969,7 @@ def sys_chan_accept(k, p, fd):
 
 @syscall(83, "chan_connect")
 def sys_chan_connect(k, p, name):
-    ep = k.ipc.connect(_str(name, _chan.NAME_MAX), p.pid)
+    ep = k.ipc.connect(_str(name, _chan.NAME_MAX), p.pid, _seal(p))
     try:
         return _install(p, ep, "chan:[%s]" % name)
     except KError:
@@ -913,8 +996,12 @@ def sys_chan_info(k, p, fd):
     if isinstance(of.ops, _chan.Listener):
         return {"kind": "listen", "name": of.ops.name, "pending": len(of.ops.backlog)}
     ep = _chan.endpoint_of(of)
+    cred = ep.peer_cred or {}
     return {"kind": "conn", "name": ep.link.name, "peer_pid": ep.peer_pid,
-            "peer_closed": ep.link.closed[1 - ep.side]}
+            "peer_closed": ep.link.closed[1 - ep.side],
+            # 3.0 (E14): quién era el otro extremo al conectar (no se puede falsear después)
+            "peer_uid": cred.get("uid"), "peer_sid": cred.get("sid"),
+            "peer_caps": list(cred.get("caps") or [])}
 
 
 # ---------------------------------------------------------------- 2.0: criptografía
@@ -1043,6 +1130,7 @@ def sys_tty_setpgrp(k, p, pgid):
     pgid = _int(pgid, 0)
     if pgid and not k.ptable.group(pgid, p.sid):
         raise KError(EPERM, "el grupo %d no existe en esta sesión" % pgid)
+    _tty_check(k, p)
     k.tty.fg_pgid = pgid
     return 0
 
@@ -1054,7 +1142,7 @@ def sys_setpriority(k, p, pid, nice):
     BAJAR la prioridad (subir nice); con ella, también subirla, y en cualquier proceso."""
     from .proc.scheduler import NICE_MAX
     q = _target(k, p, pid)
-    priv = _caps.SYS_NICE in p.caps
+    priv = _caps.SYS_NICE in p.caps and _may_touch(p, q)
     if q is not p and q.parent is not p and not priv:
         raise KError(ESRCH, "solo el propio proceso o un hijo")
     nice = _int(nice, 0, NICE_MAX)
@@ -1071,8 +1159,12 @@ def sys_getpriority(k, p, pid=0):
 
 @syscall(99, "cap_get")
 def sys_cap_get(k, p, pid=0):
-    """Capacidades del propio proceso o de otro (lista ordenada)."""
-    return sorted(_target(k, p, pid).caps)
+    """Capacidades del propio proceso o de otro (lista ordenada). 3.0: de otro usuario, con
+    proc.admin."""
+    q = _target(k, p, pid)
+    if not _may_touch(p, q):
+        _deny(k, p, "ver las capacidades del pid %d (uid %d)" % (q.pid, q.uid))
+    return sorted(q.caps)
 
 
 @syscall(100, "cap_drop")
@@ -1208,4 +1300,152 @@ def sys_reboot(k, p, cmd):
     if _str(cmd) not in ("poweroff", "reboot"):
         raise KError(EINVAL)
     k.request_halt(cmd)
+    return 0
+
+
+# ---------------------------------------------------------------- 3.0: usuarios y auditoría
+@syscall(114, "getuid")
+def sys_getuid(k, p):
+    return p.uid
+
+
+@syscall(115, "cred_info")
+def sys_cred_info(k, p, pid=0):
+    """Identidad de un proceso: el propio, uno del mismo usuario o, con proc.admin, cualquiera."""
+    q = _target(k, p, pid)
+    if not _may_touch(p, q):
+        _deny(k, p, "ver la identidad del pid %d (uid %d)" % (q.pid, q.uid))
+    return {"pid": q.pid, "uid": q.uid, "gid": q.gid, "groups": list(q.groups), "sid": q.sid,
+            "pgid": q.pgid, "caps": sorted(q.caps)}
+
+
+@syscall(116, "tty_claim", cap=_caps.AUTH)
+def sys_tty_claim(k, p, sid):
+    """La consola pasa a la sesión `sid` (login al abrir y cerrar sesiones). Lo tecleado y sin
+    leer se descarta: no pasa de una sesión a otra."""
+    sid = _int(sid, 0)
+    tty = k.tty
+    tty.sid = sid
+    tty.fg = set()
+    tty.fg_pgid = 0
+    if tty.secure_pid is None:
+        tty.line = bytearray()
+        tty.cooked.clear()
+        owner = k.procs.get(tty.raw_owner) if tty.raw_owner is not None else None
+        if owner is None or owner.sid != sid:
+            tty.raw_owner = None
+            tty.rawbuf = bytearray()
+    tty.wq.wake_all()
+    return 0
+
+
+@syscall(117, "secure_begin", cap=_caps.AUTH)
+def sys_secure_begin(k, p, where="tty"):
+    """Petición de confianza (authd): "tty" = el teclado solo para este proceso; "gfx" = además
+    dibuja encima de LOOK, que espera y luego lo redibuja todo. Devuelve 0 o la info de pantalla."""
+    where = _str(where, 8)
+    if where == "gfx":
+        info = k.gfx.secure_begin(p)
+        try:
+            k.tty.secure_begin(p.pid)
+        except KError:
+            k.gfx.secure_end(p.pid)
+            raise
+        return info
+    if where != "tty":
+        raise KError(EINVAL)
+    k.tty.secure_begin(p.pid)
+    return 0
+
+
+@syscall(118, "secure_end", cap=_caps.AUTH)
+def sys_secure_end(k, p):
+    a = k.gfx.secure_end(p.pid)
+    b = k.tty.secure_end(p.pid)
+    return 0 if (a or b) else -EINVAL
+
+
+@syscall(119, "chmod")
+def sys_chmod(k, p, path, perm):
+    """Permisos de un fichero (rwx de dueño y otros, y el bit pegajoso 0o1000). Solo el dueño
+    o fs.admin."""
+    k.vfs.chmod(_str(path), _int(perm, 0, 0o1777), p.cwd, cred=p)
+    return 0
+
+
+@syscall(120, "chown", cap=_caps.FS_ADMIN)
+def sys_chown(k, p, path, uid):
+    k.vfs.chown(_str(path), _int(uid, 0, 65535), p.cwd, cred=p)
+    return 0
+
+
+@syscall(123, "chgrp")
+def sys_chgrp(k, p, path, gid):
+    """3.0: grupo de un fichero. El dueño, a uno de sus grupos; con fs.admin, a cualquiera."""
+    k.vfs.chgrp(_str(path), _int(gid, 0, 65535), p.cwd, cred=p)
+    return 0
+
+
+def _crypt(k):
+    if getattr(k, "crypt", None) is None:
+        raise KError(ENOSYS, "esta máquina no tiene volumen de datos cifrable")
+    return k.crypt
+
+
+def _slot_args(salt, iters, kek):
+    if kek is None:
+        return None, None, None
+    return _bytes_exact(salt), _int(iters, 1, 1 << 24), _bytes_exact(kek)
+
+
+@syscall(124, "vol_info")
+def sys_vol_info(k, p):
+    """3.0: estado del cifrado del volumen de datos (sin claves)."""
+    if getattr(k, "crypt", None) is None:
+        return {"state": "sin cifrar", "available": False}
+    return k.crypt.info()
+
+
+@syscall(125, "vol_setup", cap=_caps.AUTH)
+def sys_vol_setup(k, p, who, salt, iters, kek):
+    """3.0 (authd): cifrar el volumen de datos. kek = PBKDF2-HMAC-SHA256(contraseña, salt,
+    iters) de la cuenta `who` ("u<uid>"), calculada con la syscall crypto. Devuelve la clave de
+    recuperación (solo esta vez)."""
+    rec = _crypt(k).setup(_str(who, 16), *_slot_args(salt, iters, kek))
+    k.audit.record("sistema", p, "cifrado del volumen de datos activado (%s)" % who)
+    return rec
+
+
+@syscall(126, "vol_slot", cap=_caps.AUTH)
+def sys_vol_slot(k, p, who, salt=None, iters=None, kek=None):
+    """3.0 (authd): poner o cambiar (kek) o quitar (kek None) la entrada de una cuenta."""
+    who = _str(who, 16)
+    r = _crypt(k).set_slot(who, *_slot_args(salt, iters, kek))
+    if r:
+        k.audit.record("sistema", p, "cifrado: entrada de %s %s" % (who, "quitada" if kek is None
+                                                                   else "puesta"))
+    return r
+
+
+@syscall(127, "vol_recovery", cap=_caps.AUTH)
+def sys_vol_recovery(k, p):
+    """3.0 (authd): nueva clave de recuperación; la anterior deja de abrir el volumen."""
+    rec = _crypt(k).new_recovery()
+    k.audit.record("sistema", p, "cifrado: nueva clave de recuperación")
+    return rec
+
+
+@syscall(121, "audit_read")
+def sys_audit_read(k, p, since=0, limit=100):
+    """Sucesos de seguridad: los del propio usuario; con la capacidad audit, todos."""
+    evs = k.audit.read(p.uid, _caps.AUDIT in p.caps, _int(since, 0), _int(limit, 1, 512))
+    return {"events": evs, "seq": k.audit.seq}
+
+
+@syscall(122, "audit_log", cap=_caps.AUTH)
+def sys_audit_log(k, p, kind, detail, uid=None):
+    """Para login y authd: sesiones, contraseñas fallidas, elevaciones, cuentas."""
+    kind = _str(kind, 32)
+    detail = _str(detail, 1024)
+    k.audit.record(kind, p, detail, None if uid is None else _int(uid, 0, 65535))
     return 0

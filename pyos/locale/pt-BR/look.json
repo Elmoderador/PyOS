@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nHá alterações não salvas em:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nA janela foi fechada. O resto da área de trabalho continua funcionando.",
- "\n(registro: /var/log/look.log)": "\n(registro: /var/log/look.log)",
  "   (%d pestañas)": "   (%d abas)",
  "(archivo binario: %d bytes, no se muestra)": "(arquivo binário: %d bytes, não é exibido)",
  "(fichero binario)": "(arquivo binário)",

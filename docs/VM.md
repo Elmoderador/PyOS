@@ -111,7 +111,7 @@ terminar, quita el DVD.
 | Ctrl+C | Interrumpe el programa en primer plano |
 | Ctrl+D | Fin de entrada (en la shell: apaga) |
 | Ctrl+U | Borra la línea |
-| Ctrl+Alt+Supr | Reinicio ordenado |
+| Ctrl+Alt+Supr | Pantalla segura de PyOS (3.0): volver, bloquear, cerrar sesión, reiniciar o apagar |
 | Máquina → **Apagado ACPI** (VirtualBox) | Apagado ordenado por el botón de encendido ACPI |
 
 ## Prueba rápida

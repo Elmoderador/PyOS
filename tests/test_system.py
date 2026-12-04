@@ -4,7 +4,7 @@ import pytest
 
 from pyos.__main__ import run_machine
 from pyos.boot import firmware
-from pyos.hal.emulated import FileDisk, Raw, ScriptConsole
+from pyos.hal.emulated import FileDisk, Raw, ScriptConsole, elevated
 from pyos.tools import mkimage
 
 MEM = 16 << 20
@@ -32,11 +32,11 @@ def test_arranque_shell_y_apagado(image):
 
 def test_tuberias_redirecciones_y_persistencia(image):
     rc, out = boot(image, [
-        "mkdir /home/oier", "echo uno > /home/oier/f", "echo dos >> /home/oier/f",
-        "cat /home/oier/f | grep dos | wc", "cat < /home/oier/f", "halt"])
+        "mkdir /root/oier", "echo uno > /root/oier/f", "echo dos >> /root/oier/f",
+        "cat /root/oier/f | grep dos | wc", "cat < /root/oier/f", "halt"])
     assert rc == firmware.EXIT_HALT
     assert "1 1 4" in out and "uno\ndos" in out
-    rc, out = boot(image, ["cat /home/oier/f", "halt"])
+    rc, out = boot(image, ["cat /root/oier/f", "halt"])
     assert "uno\ndos" in out
 
 
@@ -67,7 +67,7 @@ def test_memoria_fallos_y_aislamiento(image):
 
 
 def test_procfs_dispositivos_y_editor(image):
-    rc, out = boot(image, ["cat /proc/interrupts", "ls /dev", "hexdump /dev/hda 16", "top",
+    rc, out = boot(image, ["cat /proc/interrupts", "ls /dev", *elevated("-c disk.raw hexdump /dev/hda 16"), "top",
                            "edit /root/hola.py",
                            Raw(b"a\rdef main(argv):\r    print('creado con edit')\r.\rwq\r", 1.0),
                            "cat /root/hola.py", "halt"], timeout=30)

@@ -2,6 +2,8 @@
 # PyOS 2.0: sigue los registros por número de secuencia (klog_read), así que no repite ni
 # se salta líneas; si el anillo del kernel dio la vuelta antes de leerlo, lo anota. Rota el
 # fichero al pasar de MAX_BYTES (kernel.log -> kernel.log.1, se guarda una copia).
+# 3.0: logd corre con su propio usuario y solo es dueño de esos dos ficheros (no de /var/log), así
+# que rota copiando y vaciando en el sitio, sin rename ni unlink.
 include("/lib/log.py")
 
 LOG = "/var/log/kernel.log"
@@ -14,11 +16,8 @@ def rotate():
             return
     except OSError:
         return
-    try:
-        unlink(LOG + ".1")
-    except OSError:
-        pass
-    rename(LOG, LOG + ".1")
+    write_file(LOG + ".1", read_file(LOG))
+    write_file(LOG, b"")
 
 
 def main(argv):

@@ -48,7 +48,7 @@ class VM(object):
             if p.poll() is None:
                 p.kill()
                 p.wait()
-    def __init__(self, disk, workdir, extra_disk=None):
+    def __init__(self, disk, workdir, extra_disk=None, rng=None):
         self.ser = os.path.join(workdir, "ser.sock")
         self.mon = os.path.join(workdir, "mon.sock")
         vars_ = os.path.join(workdir, "vars.fd")
@@ -61,6 +61,12 @@ class VM(object):
                ] + (["-drive", "file=%s,format=raw,snapshot=on" % extra_disk] if extra_disk else []) + [
                "-chardev", "socket,id=s0,path=%s,server=on,wait=off" % self.ser,
                "-serial", "chardev:s0", "-monitor", "unix:%s,server,nowait" % self.mon]
+        # 3.0: fuente de entropía de hardware de la VM (PYOS_QEMU_RNG o rng=): «virtio» da
+        # EFI_RNG_PROTOCOL (VirtioRngDxe de OVMF), «rdrand» una CPU con RDRAND (-cpu max, también
+        # en TCG), «ninguna» la CPU por defecto de QEMU (qemu64, sin RDRAND) y sin virtio-rng.
+        rng = rng or os.environ.get("PYOS_QEMU_RNG", "virtio")
+        cmd += {"virtio": ["-device", "virtio-rng-pci"], "rdrand": ["-cpu", "max"],
+                "ninguna": []}[rng]
         if os.path.exists("/dev/kvm"):
             cmd += ["-enable-kvm"]
         self.p = subprocess.Popen(cmd)

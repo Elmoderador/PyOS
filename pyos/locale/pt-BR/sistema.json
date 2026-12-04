@@ -29,7 +29,6 @@
  "edit: %s (%d líneas). 'h' para ayuda.": "edit: %s (%d linhas). 'h' para ajuda.",
  "guardado: %d líneas": "salvo: %d linhas",
  "hay cambios sin guardar (usa w, o q! para salir igualmente)": "há alterações não salvas (use w, ou q! para sair mesmo assim)",
- "init: has salido de PyOS LOOK; arrancando PyOS Term.": "init: você saiu do PyOS LOOK; iniciando o PyOS Term.",
  "ratón: %s  — mueve el ratón, una tecla sale": "mouse: %s  — mova o mouse, uma tecla sai",
  "sistema de archivos": "sistema de arquivos",
  "sistema de archivos con %d errores": "sistema de arquivos com %d erros",
@@ -38,7 +37,6 @@
  "uc: descargando %s (%d de %d bytes%s)": "uc: baixando %s (%d de %d bytes%s)",
  "uso: edit FICHERO": "uso: edit ARQUIVO",
  "uso: grep PATRÓN [FICHERO]": "uso: grep PADRÃO [ARQUIVO]",
- "uso: wget http://host[:puerto]/ruta [-O fichero]": "uso: wget http://host[:porta]/caminho [-O arquivo]",
  "¡2048! Sigue si quieres": "2048! Continue se quiser",
  "¡Has ganado!": "Você ganhou!"
 }

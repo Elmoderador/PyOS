@@ -11,6 +11,7 @@ from tests.pvm_check import run_pvm
 from tests.test_ps2kbd import ALT, ALT_UP, CTRL, CTRL_UP, SHIFT, SHIFT_UP, _HW, tap
 
 LIBPY = (Path(__file__).resolve().parent.parent / "pyos" / "userland" / "lib" / "libpy.py").read_text("utf-8")
+LOOK_DIR = Path(__file__).resolve().parent.parent / "pyos" / "packages" / "look" / "lib" / "look"
 
 
 # ------------------------------------------------------------------ teclado
@@ -329,3 +330,53 @@ def test_filas_enteras_en_una_copia_con_el_cursor_compuesto():
     assert fb.pixel(10, 10) == 0x000000 and fb.pixel(11, 12) == 0xFFFFFF    # cursor encima
     assert fb.pixel(100, 100) == 0x224466 and fb.pixel(30, 10) == 0x224466
     assert fb.calls == 200 * 120             # una sola copia: todos los píxeles, una vez
+
+
+def test_catalogo_formato_2_con_lista_compartida(tmp_path, monkeypatch):
+    """Los textos originales van una vez (.ids); cada idioma solo sus traducciones, en orden."""
+    src = tmp_path / "locale"
+    (src / "de").mkdir(parents=True)
+    (src / "de" / "look.json").write_text(json.dumps({"Ajustes": "Einstellungen",
+                                                      "a\nb": "c\nd"}), "utf-8")
+    monkeypatch.setattr(i18n, "LOCALE_SRC", src)
+    msgids = {"Ajustes", "a\nb", "Sin traducir"}
+    files = {"/usr/share/locale/look.ids": i18n.build_ids("look", msgids),
+             "/usr/share/locale/de/look.cat": i18n.build_cat2("de", "look", msgids)}
+    ns = {"syscall": None}
+    exec(compile(LIBPY, "libpy", "exec"), ns)
+
+    def read_file(path):
+        if path not in files:
+            raise OSError(2, path)
+        return files[path]
+    ns["read_file"] = read_file
+    ns["i18n_init"](["look"], lang="de", facil=False)
+    tr = ns["tr"]
+    assert tr("Ajustes") == "Einstellungen" and tr("a\nb") == "c\nd" and tr("Sin traducir") == "Sin traducir"
+    # una lista compartida distinta (otra versión): el catálogo se ignora, no se desplaza
+    files["/usr/share/locale/look.ids"] = i18n.build_ids("look", msgids | {"Nuevo"})
+    ns["I18N"]["ids"] = {}
+    ns["i18n_init"](["look"], lang="de", facil=False)
+    assert tr("Ajustes") == "Ajustes"
+
+
+def test_las_imagenes_llevan_formato_2_y_ocupan_menos():
+    f = i18n.image_files()
+    assert "/usr/share/locale/look.ids" in f and "/usr/share/locale/sistema.ids" in f
+    assert f["/usr/share/locale/de/look.cat"].startswith(b"#PYOS-CAT 2 de look ")
+    assert f["/usr/share/locale/en-GB/look.cat"].startswith(b"#PYOS-CAT 1")     # variante: claves
+    assert sum(len(v) for v in f.values()) < 360 * 1024
+
+
+def test_nombres_largos_de_iconos_en_dos_lineas():
+    src = (LOOK_DIR / "core.py").read_text("utf-8")
+    ns = {"FW": 8, "tr": lambda s: s}
+    exec(src[src.index("def clip_text"):src.index("def fmt_size")], ns)
+    f = ns["icon_label_lines"]
+    assert f("Archivos", 84) == ["Archivos"]
+    assert f("Mise à jour", 84) == ["Mise à", "jour"]
+    assert f("Aplikazioak", 84) == ["Aplikazio-", "ak"]
+    for label in ("Einstellungen", "Configurações do sistema e mais coisas", "Arakatzailea"):
+        lines = f(label, 84)
+        assert 1 <= len(lines) <= 2 and all(len(l) * 8 <= 84 for l in lines)
+    assert ns["latched_label"]("mayus") == "Mayús" and ns["latched_label"]("ctrl") == "Ctrl"

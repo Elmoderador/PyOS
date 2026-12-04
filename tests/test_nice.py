@@ -44,20 +44,20 @@ def test_nice_reparte_la_cpu_y_solo_baja_la_prioridad():
     assert nice == 19
     assert 35 <= ratio <= 70, line          # quantum 5 frente a 1: ~5 veces más CPU
     assert "subir prioridad: 1" in out and "ajeno: 3" in out
-    after = out.split("# nice -n 7 nice", 1)[1].split("root@pyos", 1)[0]
+    after = out.split("# nice -n 7 nice", 1)[1].split("prueba@pyos:", 1)[0]
     assert after.strip() == "7"
-    after = out.split("# nice -n 3 nice -n 1 nice", 1)[1].split("root@pyos", 1)[0]
+    after = out.split("# nice -n 3 nice -n 1 nice", 1)[1].split("prueba@pyos:", 1)[0]
     assert after.strip() == "3"             # el hijo no puede volver a subirla
 
 
 def test_ps_l_muestra_grupo_sesion_y_prioridad():
     img = _image()
     out = boot(img, ["nice -n 4 ps -l", "ps", "ps -x", "halt"], timeout=60)
-    long = out.split("# nice -n 4 ps -l", 1)[1].split("root@pyos", 1)[0]
+    long = out.split("# nice -n 4 ps -l", 1)[1].split("prueba@pyos:", 1)[0]
     assert "PGID  SID NI CMD" in long
     row = [l for l in long.splitlines() if l.rstrip().endswith("ps -l")][0].split()
     assert row[-3] == "4"                       # el propio ps, con nice 4
     assert row[-5] == row[0]                    # encabeza su grupo (lo lanzó la shell)
-    short = out.split("# ps\n", 1)[1].split("root@pyos", 1)[0]
+    short = out.split("# ps\n", 1)[1].split("prueba@pyos:", 1)[0]
     assert "PGID" not in short and "WCHAN" in short and "CMD" in short
     assert "uso: ps [-l]" in out

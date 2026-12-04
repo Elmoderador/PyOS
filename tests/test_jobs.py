@@ -77,7 +77,7 @@ def test_ctrl_c_llega_tambien_a_los_procesos_de_la_orden():
                      "padre", Raw(b"\x03", 0.5), "ps", "svc list", "halt"], timeout=120)
     # ninguna orden sobrevive al Ctrl+C: ni padre ni su hijo spin (en la 1.x, spin seguía vivo)
     for ps in out.split("# ps")[1:]:
-        table = ps.split("root@pyos", 1)[0]
+        table = ps.split("prueba@pyos:", 1)[0]
         assert " spin" not in table and " padre" not in table, table
     assert out.count("^C") == 3                       # también tras salir de la shell anidada
     # los servicios van en su propio grupo: el Ctrl+C de una orden no los toca

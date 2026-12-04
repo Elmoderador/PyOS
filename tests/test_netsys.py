@@ -8,6 +8,7 @@ from pyos.hal import emulated
 from pyos.hal.emulated import ScriptConsole
 from pyos.tools import mkimage
 from tests.netsim import RouterNIC
+from pyos.hal.emulated import elevated  # noqa: E402
 
 
 @pytest.fixture
@@ -81,7 +82,7 @@ def test_httpd_en_pyos_atiende_al_enrutador(image):
         threading.Thread(target=client, args=(m.nic.router,), daemon=True).start()
     emulated.Machine.__init__ = init
     try:
-        con = ScriptConsole(["svc start httpd", "sleep 8", "svc stop httpd", "cat /var/log/httpd.log",
+        con = ScriptConsole([*elevated("svc start httpd"), "sleep 8", *elevated("svc stop httpd"), "cat /var/log/httpd.log",
                              "halt"], timeout=40)
         run_machine(image, 16 << 20, lambda: con, max_reboots=1)
     finally:
@@ -92,7 +93,7 @@ def test_httpd_en_pyos_atiende_al_enrutador(image):
 
 
 def test_sin_red(image):
-    con = ScriptConsole(["ifconfig", "ping -c 1 1.2.3.4", "ping -c 1 localhost", "svc start httpd",
+    con = ScriptConsole(["ifconfig", "ping -c 1 1.2.3.4", "ping -c 1 localhost", *elevated("svc start httpd"),
                          "wget http://127.0.0.1/ -O -", "halt"], timeout=30)
     run_machine(image, 16 << 20, lambda: con, max_reboots=1)
     t = con.transcript

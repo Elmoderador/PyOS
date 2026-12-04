@@ -9,6 +9,8 @@ from pyos.__main__ import run_machine
 from pyos.hal.emulated import ScriptConsole
 from pyos.tools import mkimage
 from tests.lookdriver import LookSession
+from tests.sysfuzz import add_files
+from pyos.hal.emulated import elevated  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "out")
 W, H = 1024, 768
@@ -96,7 +98,7 @@ def test_archivos_notas_y_ajustes(image):
         s.click(sx + 1 + 170 + 128 + 60, sy + 26 + 100)          # segundo tema: "Bosque"
         s.shot("tema")
         exit_look(s)
-    S.after = ["ls /root", "cat /root/nota.txt", "cat /etc/look.conf", "halt"]
+    S.after = ["ls /root", "cat /root/nota.txt", "cat /root/.look.conf", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     for n in S.shots:
@@ -131,7 +133,8 @@ def test_juegos_en_un_terminal_de_look_y_el_teclado_vuelve(image):
 def test_look_es_parte_del_sistema(image):
     """2.0: LOOK va en el volumen de sistema (lo actualiza UC); pkg no puede quitarlo. En la 1.x
     esta prueba quitaba LOOK y comprobaba que init caía a Term."""
-    out = term_run(image, ["pkg remove look", "rm /bin/look.py", "pkg list", "halt"])
+    out = term_run(image, [*elevated("pkg remove look"), *elevated("-c fs.admin rm /bin/look.py"),
+                           "pkg list", "halt"])
     assert "look es parte del sistema y no se puede quitar" in out
     assert "Read-only file system" in out and "[sistema]" in out
 
@@ -343,21 +346,20 @@ def test_encajar_ventanas_en_los_bordes(image):
 
 
 def test_apps_de_terceros_y_fallos_aislados(image):
-    term_run(image, [
-        "echo \"LOOK_APPS.append(('Boom', 'app', lambda: 1 // 0))\" > /usr/local/share/look/apps/boom.py",
-        "echo \"def (\" > /usr/local/share/look/apps/roto.py",
-        "halt"])
+    # 3.0: instalar aplicaciones para todos es cosa del administrador; se ponen con la imagen apagada
+    add_files(image, {"/usr/local/share/look/apps/boom.py": b"LOOK_APPS.append(('Boom', 'app', lambda: 1 // 0))\n",
+                      "/usr/local/share/look/apps/roto.py": b"def (\n"})
     S = LookSession(image)
 
     def script(s):
         time.sleep(0.8)
         s.shot("plugins_error")
         s.keys(b"\r", 0.6)                             # cierra el aviso de plugins rotos
-        menu_pick(s, 9)                                 # "Boom": revienta al abrirse (el separador no cuenta)
+        menu_pick(s, 10)                                # "Boom": revienta al abrirse (el separador no cuenta)
         time.sleep(0.5)
         s.shot("boom")
         s.keys(b"\r", 0.6)                             # cierra el diálogo de error
-        menu_pick(s, 8)                                 # "Reloj" (la app de ejemplo)
+        menu_pick(s, 9)                                 # "Reloj" (la app de ejemplo)
         time.sleep(1.0)
         s.shot("reloj")
         s.keys(b" ", 1.2)                               # arranca el cronómetro
@@ -365,7 +367,7 @@ def test_apps_de_terceros_y_fallos_aislados(image):
         s.click(*ICON(0), double=True)                  # LOOK sigue vivo
         s.keys(b"echo sigo-vivo > /root/v.txt\r", 1.2)
         exit_look(s)
-    S.after = ["cat /root/v.txt", "cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/v.txt", "cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     for n in S.shots:
@@ -439,7 +441,7 @@ def test_portapapeles_notas_y_terminal(image):
         s.keys(b"\x03", 1.0)
         s.keys(b"echo interrumpido > /root/i.txt\r", 1.2)
         exit_look(s)
-    S.after = ["cat /root/clip.txt", "cat /root/pegado.txt", "cat /root/i.txt", "cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/clip.txt", "cat /root/pegado.txt", "cat /root/i.txt", "cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     for n in S.shots:
@@ -477,7 +479,7 @@ def test_archivos_copiar_pegar_y_borrar_recursivo(image):
     for n in S.shots:
         save(S, n)
     tail = t.split("has salido de PyOS LOOK")[1]
-    ls = tail.split("ls /root")[1].split("root@pyos")[0]
+    ls = tail.split("ls /root")[1].split("prueba@pyos:")[0]
     assert "a (2)" in ls and "\na\n" not in ls
     assert "dentro" in tail.split("b.txt\"")[1]
 
@@ -507,14 +509,14 @@ def test_fondo_calendario_y_menu_de_tareas(image):
         s.keys(b"c\r", 1.0)
         s.shot("letra")
         exit_look(s)
-    S.after = ["cat /etc/look.conf", "cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/.look.conf", "cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     for n in S.shots:
         save(S, n)
     tail = t.split("has salido de PyOS LOOK")[1]
     assert "wallpaper=/usr/share/images/paisaje.bmp" in tail
-    assert "No such file" in tail.split("cat /var/log/look.log")[1].split("root@pyos")[0]   # ningún fallo
+    assert "No such file" in tail.split("cat /root/.look.log")[1].split("prueba@pyos:")[0]   # ningún fallo
     px = lambda frame, x, y: frame[(y * W + x) * 4 + 2] << 16 | frame[(y * W + x) * 4 + 1] << 8 | frame[(y * W + x) * 4]  # noqa
     # paisaje x4 centrado: la franja de cielo más alta (0x0B1E3F) arriba en el centro
     assert px(S.shots["fondo"], 600, 2) == 0x0B1E3F
@@ -527,7 +529,7 @@ def test_ayuda_y_avisos(image):
     S = LookSession(image)
 
     def script(s):
-        menu_pick(s, 4)                                 # "Ayuda"
+        menu_pick(s, 5)                                 # "Ayuda" (3.0: "Cerrar sesión" va antes)
         time.sleep(0.6)
         s.shot("ayuda")
         s.keys(b"\x1bw", 0.5)
@@ -576,7 +578,7 @@ def test_dialogo_con_teclado_y_tema_contraste(image):
         time.sleep(1.0)
         s.shot("contraste")
         exit_look(s)
-    S.after = ["ls /root", "cat /etc/look.conf", "halt"]
+    S.after = ["ls /root", "cat /root/.look.conf", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     for n in S.shots:
@@ -589,8 +591,7 @@ def test_listas_vacias_y_traza_en_el_registro(image):
     # regresión (fuzzer a 800x600): flecha abajo en una carpeta vacía dejaba sel = -1 y el
     # dibujo de Archivos saltaba con IndexError
     S = LookSession(image, size=(800, 600))
-    term_run(image, ["echo \"LOOK_APPS.append(('Boom', 'app', lambda: [][3]))\" > /usr/local/share/look/apps/boom.py",
-                     "halt"])
+    add_files(image, {"/usr/local/share/look/apps/boom.py": b"LOOK_APPS.append(('Boom', 'app', lambda: [][3]))\n"})
 
     def script(s):
         s.click(52, 140, double=True)                   # Archivos en /root (vacía)
@@ -602,15 +603,15 @@ def test_listas_vacias_y_traza_en_el_registro(image):
         s.shot("vacia")
         s.keys(b"\x1bw", 0.4)
         s.click(44, 600 - 17)                           # Boom (encima de Ayuda, Acerca de... )
-        s.keys(b"\x1b[A" * 9 + b"\r", 0.8)
+        s.keys(b"\x1b[A" * 10 + b"\r", 0.8)
         s.keys(b"\r", 0.4)
         s.click(44, 600 - 17)
         s.keys(b"\x1b[A\x1b[A\r", 1.5)
-    S.after = ["cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     save(S, "vacia")
-    log = t.split("cat /var/log/look.log")[1].split("root@pyos")[0]
+    log = t.split("cat /root/.look.log")[1].split("prueba@pyos:")[0]
     assert "Archivos" not in log                         # ningún fallo de Archivos
     assert "IndexError" in log and "boom.py:1" in log     # la traza dice dónde falló Boom
 
@@ -693,7 +694,7 @@ def test_barra_con_muchas_ventanas(image):
 
 def test_fuzz_corto_sin_excepciones(image):
     """Versión corta de tests/look_fuzz.py: abre cada aplicación y le manda acciones al azar.
-    Ninguna aplicación puede lanzar una excepción (irían a /var/log/look.log)."""
+    Ninguna aplicación puede lanzar una excepción (irían a /root/.look.log)."""
     from tests.look_fuzz import fuzz
     S, t, log = fuzz(seed=7, per_app=12, image=image, verbose=False)
     assert not S.errors, S.errors

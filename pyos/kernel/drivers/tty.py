@@ -9,7 +9,7 @@ proceso con ttyctl("raw", True) y el kernel lo desactiva si ese proceso muere.
 """
 from collections import deque
 
-from ..errors import KError, EINTR
+from ..errors import KError, EBUSY, EINTR
 from ..fs.vfs import FileOps
 from ..proc.process import SIGINT, Block, WaitQueue
 from .devices import CharDevice
@@ -28,7 +28,15 @@ class _TTYOps(FileOps):
         return self.tty.read(n)
 
     def write(self, of, data):
-        return self.tty.write(data)
+        # 3.0: durante una petición de confianza solo escribe quien la tiene (authd o la pantalla
+        # segura): nadie puede tapar ni imitar lo que se ve. Los demás esperan a que termine.
+        tty = self.tty
+        proc = tty.k.current
+        if tty.secure_pid is not None and proc is not None and proc.pid != tty.secure_pid:
+            if proc.pending_signals:
+                raise KError(EINTR)
+            raise Block(tty.wq)
+        return tty.write(data)
 
 
 class TTY(CharDevice):
@@ -52,6 +60,50 @@ class TTY(CharDevice):
         self.raw_owner = None          # pid del proceso que puso la consola en modo crudo
         self.on_raw_input = None       # aviso al driver gráfico (LOOK espera teclas)
         self.rawbuf = bytearray()
+        # 3.0: la consola es de una sesión (login la reparte con tty_claim). 0 = de nadie (arranque).
+        self.sid = 0
+        self.secure_pid = None         # authd con una petición de confianza abierta
+        self._saved = None
+
+    def may_read(self, proc):
+        """¿Puede `proc` leer el teclado? Durante una petición de confianza, solo authd; si no,
+        solo la sesión que tiene la consola."""
+        if self.secure_pid is not None:
+            return proc.pid == self.secure_pid
+        if self.sid:
+            return proc.sid == self.sid
+        return True
+
+    def secure_begin(self, pid):
+        """El teclado pasa en exclusiva a `pid` (authd), en modo crudo y sin señales. Lo que
+        hubiera tecleado y sin leer se guarda y se devuelve al terminar."""
+        if self.secure_pid is not None and self.secure_pid != pid:
+            raise KError(EBUSY, "hay otra petición de confianza abierta")
+        if self.secure_pid is None:
+            self._saved = (bytearray(self.line), deque(self.cooked), self.raw_owner, self.raw_isig,
+                           getattr(self, "raw_keep", False), bytearray(self.rawbuf), self.esc)
+        self.secure_pid = pid
+        self.line = bytearray()
+        self.cooked = deque()
+        self.raw_owner = pid
+        self.raw_isig = False
+        self.raw_keep = False
+        self.rawbuf = bytearray()
+        self.esc = 0
+
+    def secure_end(self, pid):
+        if self.secure_pid != pid:
+            return False
+        self.secure_pid = None
+        saved, self._saved = self._saved, None
+        if saved is not None:
+            (self.line, self.cooked, self.raw_owner, self.raw_isig, self.raw_keep, self.rawbuf,
+             self.esc) = saved
+        if self.raw_owner is not None and self.raw_owner not in self.k.procs:
+            self.raw_owner = None
+            self.rawbuf = bytearray()
+        self.wq.wake_all()
+        return True
 
     def open(self, flags):
         return _TTYOps(self)
@@ -161,6 +213,10 @@ class TTY(CharDevice):
 
     def read(self, n):
         proc = self.k.current
+        if not self.may_read(proc):        # 3.0: otra sesión (o authd preguntando): a esperar
+            if proc.pending_signals:
+                raise KError(EINTR)
+            raise Block(self.wq)
         if self.raw_owner is not None:
             if not self.rawbuf:
                 if proc.pending_signals:
@@ -215,6 +271,8 @@ class TTY(CharDevice):
 
     def release(self, pid):
         """El proceso que tenía la consola en modo crudo ha muerto: se restaura."""
+        if self.secure_pid == pid:
+            self.secure_end(pid)
         if self.raw_owner == pid:
             self.raw_owner = None
             self.rawbuf = bytearray()

@@ -27,3 +27,12 @@ if os.environ.get("PYOS_KCOV"):
             run()
 
     emulated.Machine.kernel_loader_hook = staticmethod(_kcov_hook)
+
+
+# 3.0: las imágenes de prueba llevan una cuenta de administrador con entrada automática, para que
+# los guiones de consola lleguen al intérprete como en la 2.x (ver mkimage.TEST_ACCOUNT). Las
+# pruebas que necesitan permisos de administrador los piden con `elevar` (emulated.elevated).
+from pyos.tools import mkimage as _mkimage  # noqa: E402
+
+TEST_USER, TEST_PASSWORD = "prueba", "prueba"
+_mkimage.TEST_ACCOUNT = (TEST_USER, TEST_PASSWORD)

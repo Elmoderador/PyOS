@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nHá alterações por guardar em:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nA janela foi fechada. O resto do ambiente de trabalho continua a funcionar.",
- "\n(registro: /var/log/look.log)": "\n(registo: /var/log/look.log)",
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[processo terminado: %s] Enter fecha a janela\n",
  "   (%d pestañas)": "   (%d separadores)",
  "  Nuevo récord.": "  Novo recorde.",
@@ -235,7 +234,9 @@
  "Marca del teclado muy visible": "Marca do teclado bem visível",
  "Matar": "Matar",
  "Maximizar": "Maximizar",
+ "Mayús": "Shift",
  "Medio": "Médio",
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": "Memória: total %d kB, livre %d kB, em uso %d kB, cache %d kB",
  "Mi": "Qa",
  "Minimizar": "Minimizar",
  "Modo concentración": "Modo concentração",

@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nHai cambios sen gardar en:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nA xanela pechouse. O resto do escritorio segue funcionando.",
- "\n(registro: /var/log/look.log)": "\n(rexistro: /var/log/look.log)",
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[proceso rematado: %s] Intro pecha a xanela\n",
  "   (%d pestañas)": "   (%d lapelas)",
  "  Nuevo récord.": "  Novo récord.",
@@ -235,7 +234,9 @@
  "Marca del teclado muy visible": "Marca do teclado moi visible",
  "Matar": "Matar",
  "Maximizar": "Maximizar",
+ "Mayús": "Maiús",
  "Medio": "Medio",
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB",
  "Mi": "Mé",
  "Minimizar": "Minimizar",
  "Modo concentración": "Modo concentración",

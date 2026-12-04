@@ -389,11 +389,29 @@ def find_update(say, force=False):
     return cand, m
 
 
-def changes_allowed(m, tipos):
-    """UC-3: ¿todos los componentes que cambian son de un tipo permitido? (none no cuenta)."""
-    allowed = [t.strip() for t in tipos.split(",") if t.strip()]
+def release_kinds(m):
+    """Tipos de cambio de una versión (3.0: la unión de los componentes; sirve también para un
+    manifiesto antiguo con un solo `type`, en el que un componente S no debe quedar oculto)."""
+    if m.get("kinds"):
+        return list(m["kinds"])
+    out = []
     for comp in m["order"]:
         ch = m["components"][comp].get("change", "U")
-        if ch != "none" and ch not in allowed:
-            return False
-    return True
+        for k in ([] if ch == "none" else ch.split("+")):
+            if k not in out:
+                out.append(k)
+    return [k for k in ("U", "P", "S") if k in out]
+
+
+def changes_allowed(m, tipos):
+    """UC-3 (3.0): ¿se puede instalar sola con la política uc.tipos (p. ej. "S" o "S,P")?
+    - si todos sus tipos están permitidos, sí;
+    - si S está permitido y la versión trae S, también aunque traiga además P: una corrección
+      de seguridad no queda bloqueada (ni oculta) por los arreglos de fallos que la acompañan;
+    - un U solo se instala solo si U está permitido (aunque traiga S: se avisa de que la trae).
+    """
+    allowed = [t.strip() for t in tipos.split(",") if t.strip()]
+    kinds = release_kinds(m)
+    if all(k in allowed for k in kinds):
+        return True
+    return "S" in allowed and "S" in kinds and all(k in ("P", "S") for k in kinds)

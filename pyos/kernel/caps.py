@@ -15,7 +15,17 @@ programas del volumen de sistema (verificado y de solo lectura), que se suman al
   svc.admin        arrancar y parar servicios (svcd)
   lx               subsistema Linux (modo alojado)
   ipc.register:*   registrar canales con nombre no reservados
-  ipc.register:<n> registrar el canal reservado <n> (uc, config, events, svc, notify, desktop)
+  ipc.register:<n> registrar el canal reservado <n> (uc, config, events, svc, notify, desktop, auth)
+  auth             (3.0) cambiar de usuario y usar la consola/pantalla de confianza (login, authd)
+  proc.admin       (3.0) señales, prioridad y datos de procesos de otros usuarios
+  fs.admin         (3.0) saltarse los permisos de los ficheros
+  display          (3.0) abrir la pantalla fuera de la sesión que tiene la consola
+  audit            (3.0) leer los sucesos de seguridad de todos los usuarios
+
+3.0 (D19): las capacidades deciden las operaciones del sistema; el uid, los datos. Lo que lanza
+una persona tiene USER_DEFAULT; el resto se pide a authd (D20), que solo puede conceder
+ELEVATABLE y lo hace lanzando un proceso nuevo: nadie gana capacidades que su padre no tenga
+(salvo las de fichero del volumen de sistema).
 
 Una capacidad no sustituye a la verificación de firma: con update.stage solo se instala lo
 firmado por una clave del almacén y para su canal (UC-14).
@@ -32,17 +42,27 @@ CONFIG = "config"
 SVC_ADMIN = "svc.admin"
 LX = "lx"
 IPC_ANY = "ipc.register:*"
+AUTH = "auth"
+PROC_ADMIN = "proc.admin"
+FS_ADMIN = "fs.admin"
+DISPLAY = "display"
+AUDIT = "audit"
 
-RESERVED_CHANNELS = ("uc", "config", "events", "svc", "notify", "desktop")
+RESERVED_CHANNELS = ("uc", "config", "events", "svc", "notify", "desktop", "auth")
 MAX_CAPS = 64
 MAX_NAME = 48
 
 ALL = frozenset([UPDATE_STAGE, UPDATE_COMMIT, SYSTEM_WRITE, DISK_RAW, NET_ADMIN, POWER, SYS_NICE,
-                 CONFIG, SVC_ADMIN, LX, IPC_ANY] + ["ipc.register:" + n for n in RESERVED_CHANNELS])
+                 CONFIG, SVC_ADMIN, LX, IPC_ANY, AUTH, PROC_ADMIN, FS_ADMIN, DISPLAY, AUDIT] +
+                ["ipc.register:" + n for n in RESERVED_CHANNELS])
 
-# Lo que recibe lo que lanza el usuario (shell y sus hijos): todo salvo instalar actualizaciones,
-# confirmar arranques, escribir el sistema y el disco en bruto (ARCHITECTURE_V2 §5.1).
-USER_DEFAULT = frozenset([NET_ADMIN, POWER, CONFIG, SVC_ADMIN, LX, IPC_ANY])
+# Lo que recibe una sesión (3.0, D19): apagar, el subsistema Linux y canales no reservados.
+USER_DEFAULT = frozenset([POWER, LX, IPC_ANY])
+
+# Lo que authd puede conceder tras la contraseña de un administrador (D20). Nunca update.commit
+# (solo el PID 1), system.write (solo el kernel) ni auth.
+ELEVATABLE = frozenset([NET_ADMIN, CONFIG, SVC_ADMIN, SYS_NICE, DISK_RAW, PROC_ADMIN, FS_ADMIN,
+                        UPDATE_STAGE, AUDIT])
 
 
 def valid_name(c):

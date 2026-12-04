@@ -316,7 +316,7 @@ class Paint(Window):
             if v:
                 self.load(v)
                 self.redraw()
-        self.wm.add(Prompt(tr("Abrir imagen"), tr("Ruta del BMP/PPM:"), self.path or "/root/", done))
+        self.wm.add(Prompt(tr("Abrir imagen"), tr("Ruta del BMP/PPM:"), self.path or home_dir() + "/", done))
 
     def save_dialog(self):
         def done(v):
@@ -336,7 +336,7 @@ class Paint(Window):
             if self.wm is not None:
                 self.wm.damage(self.wm.taskbar_rect())
             self.redraw()
-        self.wm.add(Prompt(tr("Guardar imagen"), tr("Guardar como (BMP):"), self.path or "/root/dibujo.bmp", done))
+        self.wm.add(Prompt(tr("Guardar imagen"), tr("Guardar como (BMP):"), self.path or home_dir() + "/dibujo.bmp", done))
 
     def do_undo(self):
         if self.undo is not None:

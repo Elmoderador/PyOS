@@ -8,7 +8,8 @@ from pyos.hal.emulated import Raw, ScriptConsole
 
 
 class LookSession(object):
-    def __init__(self, image, mem=16 << 20, timeout=60, size=(1024, 768)):
+    def __init__(self, image, mem=16 << 20, timeout=60, size=(1024, 768), ps2=False):
+        self.ps2 = ps2                      # 3.0: teclado PS/2 emulado (para Ctrl+Alt+Supr)
         self.image = image
         self.size = size
         self.mem = mem
@@ -90,6 +91,9 @@ class LookSession(object):
             sess.machine = m
         con = InjectConsole(self.after, timeout=self.timeout)
         con.fb_size = self.size
+        if self.ps2:
+            import collections
+            con.kbd_queue = collections.deque()
         self.con = con
         emulated.Machine.__init__ = init
 
@@ -112,6 +116,12 @@ class LookSession(object):
         t.join(5)
         self.rc = rc
         return con.transcript
+
+    def sak(self, wait=2.0):
+        """Ctrl+Alt+Supr por el teclado PS/2 emulado (scancodes reales)."""
+        from pyos.hal.emulated import Sak
+        self.con.kbd_queue.extend(Sak.SCANCODES)
+        time.sleep(wait)
 
     def png(self, name):
         return self.machine.fb.png(self.shots[name])

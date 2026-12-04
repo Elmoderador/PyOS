@@ -3,8 +3,14 @@
 # svcd solo concede estas capacidades si el .svc de /etc/svc apunta al mismo exec; a cualquier
 # otro servicio le da las de usuario. essential=yes: init no confirma un arranque de prueba de
 # una actualización hasta que estos lleven 60 s sanos (D17).
-eventd /sbin/eventd.py essential=yes caps=ipc.register:events
-confd /sbin/confd.py essential=yes caps=ipc.register:config,config
-logd /sbin/logd.py essential=no caps=
-httpd /sbin/httpd.py essential=no caps=net.admin
-ucd /sbin/ucd.py essential=yes caps=ipc.register:uc,update.stage
+# mandatory=yes (3.0): svcd lo arranca siempre, con esta definición (no con la de /etc/svc), y
+# no se puede parar; ready=<canal>: está listo cuando registra ese canal.
+# uid=<n> (3.0): el usuario con el que corre (cada servicio el suyo; ninguno es root salvo
+# authd, que guarda las cuentas). owns=<ruta,ruta> (3.0): lo único que puede escribir; svcd se lo
+# da (y lo crea si falta: una ruta acabada en / es un directorio) antes de lanzarlo.
+authd /sbin/authd.py essential=yes mandatory=yes ready=auth caps=auth,ipc.register:auth,fs.admin,proc.admin,audit,net.admin,config,svc.admin,sys.nice,disk.raw,update.stage
+eventd /sbin/eventd.py essential=yes uid=3 owns=/var/lib/notify/,/var/run/eventd.stats caps=ipc.register:events
+confd /sbin/confd.py essential=yes uid=4 owns=/etc/pyos.conf,/var/lib/confd/ caps=ipc.register:config,config
+logd /sbin/logd.py essential=no uid=5 owns=/var/log/kernel.log,/var/log/kernel.log.1 caps=
+httpd /sbin/httpd.py essential=no uid=6 caps=net.admin
+ucd /sbin/ucd.py essential=yes uid=7 owns=/var/lib/uc/ caps=ipc.register:uc,update.stage

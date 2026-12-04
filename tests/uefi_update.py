@@ -25,7 +25,10 @@ from pyos.tools import mkimage, mkuefi, release  # noqa: E402
 from tests.uefi_smoke import VM  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/uefi-update")
-PROMPT = "root@pyos:/root# "
+PROMPT = "prueba@pyos:/root# "
+# 3.0: el disco lleva una cuenta de pruebas con entrada automática (como mkimage.TEST_ACCOUNT;
+# nunca en una build de publicación) y lo de administrador se pide con `elevar`.
+ACCOUNT = ("prueba", "prueba")
 # T-UC-13 (ninguna rodaja > 0,2 s durante update_*) se mide en CPython 3.6 NATIVO
 # (tests/test_uc_sys.py::test_t_uc_13_*). Aquí QEMU va sin KVM (emulación TCG, 5-10 veces más
 # lento): se registran los huecos durante la actualización frente a los del sistema en reposo
@@ -38,7 +41,12 @@ def build():
     files["/bin/novedad.py"] = b"def main(a):\n    print('soy la 2.0.1 en UEFI')\n"
     sysimg, _ = mkimage.build_system_volume(files)
     later = datetime.datetime.utcnow() + datetime.timedelta(days=1)      # siempre después de la base
-    rel = mkimage.Release(keys, version="2.0.1", system=sysimg, change="P", min_from="2.0.0",
+    # PYOS_UC_CHANGE (3.0): tipo de cambio del paquete, p. ej. "kernel=S,system=P,bootloader=none"
+    # para comprobar que kernel y bootloader (en Python.efi) aceptan un manifiesto `type: P+S`
+    ch = os.environ.get("PYOS_UC_CHANGE", "P")
+    if "=" in ch:
+        ch = dict(kv.split("=", 1) for kv in ch.split(","))
+    rel = mkimage.Release(keys, version="2.0.1", system=sysimg, change=ch, min_from="2.0.0",
                           released=later.strftime("%Y-%m-%dT%H:%M:%SZ"))
     ucb = release.make_ucb(rel, keys.chain)
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -46,7 +54,11 @@ def build():
     base = mkimage.Release(keys, version="2.0.0")     # datos de prueba: 2.0.0 -> 2.0.1
     outs = mkuefi.build_disk(OUT, work=work, formats=(), keys=keys,
                              cmdline=mkimage.DEFAULT_CMDLINE + " uc.stable=5 kdiag=1",
-                             data_files={"/root/up.ucb": ucb}, rel=base)
+                             data_files={"/root/up.ucb": ucb,
+                                         "/etc/pyos/users": ("PYOSUSERS 1\n%s:1000:admin:%s:/root\n" % (
+                                             ACCOUNT[0], mkimage.password_hash(ACCOUNT[1]))).encode(),
+                                         "/etc/pyos/autologin": (ACCOUNT[0] + "\n").encode()},
+                             rel=base)
     return str(outs["img"]), len(ucb)
 
 
@@ -58,6 +70,13 @@ def boot_term(vm):
 
 def run(vm, cmd, timeout=1800):
     vm.send(cmd)
+    vm.expect(PROMPT, timeout)
+
+
+def run_elevated(vm, cmd, timeout=1800):
+    vm.send("elevar " + cmd)
+    vm.expect("Contrase", 900)
+    vm.send(ACCOUNT[1])
     vm.expect(PROMPT, timeout)
 
 
@@ -84,7 +103,7 @@ def main():
         base = gaps(vm.log.decode("utf-8", "replace").rsplit("/proc/latency\n", 1)[1])
         before = vm.log.decode("utf-8", "replace")
         t1 = time.time()
-        run(vm, "uc importar /root/up.ucb", 3600)
+        run_elevated(vm, "uc importar /root/up.ucb", 3600)
         res["import_s"] = round(time.time() - t1)
         run(vm, "cat /proc/latency")
         log = vm.log.decode("utf-8", "replace")
@@ -110,8 +129,9 @@ def main():
         vm.expect("actualización confirmada: PyOS 2.0.1", 1800)
         vm.send("")
         vm.expect(PROMPT, 300)
-        for cmd in ("uc estado", "novedad", "uc historial", "uc volver"):
+        for cmd in ("uc estado", "novedad", "uc historial"):
             run(vm, cmd)
+        run_elevated(vm, "uc volver")
         vm.send("reboot")
         boot_term(vm)
         vm.expect(PROMPT, 900)

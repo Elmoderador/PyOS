@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nGorde gabeko aldaketak daude hemen:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nLeihoa itxi egin da. Mahaigainaren gainerakoak funtzionatzen jarraitzen du.",
- "\n(registro: /var/log/look.log)": "\n(erregistroa: /var/log/look.log)",
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[prozesua amaituta: %s] Sartu-k leihoa ixten du\n",
  "   (%d pestañas)": "   (%d fitxa)",
  "  Nuevo récord.": "  Errekor berria.",
@@ -235,7 +234,9 @@
  "Marca del teclado muy visible": "Teklatuaren marka oso ikusgai",
  "Matar": "Hil",
  "Maximizar": "Maximizatu",
+ "Mayús": "Maius",
  "Medio": "Ertaina",
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": "Memoria: guztira %d kB, libre %d kB, erabilita %d kB, cachea %d kB",
  "Mi": "Az",
  "Minimizar": "Minimizatu",
  "Modo concentración": "Kontzentrazio modua",

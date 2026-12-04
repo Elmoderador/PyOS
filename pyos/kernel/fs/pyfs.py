@@ -40,24 +40,53 @@ _INODE = struct.Struct("<HHIdd12III")
 _DIRENT = struct.Struct("<IBB58s")
 
 
+# 3.0 (C2): propietario y permisos en los bytes 80..93 del inodo, que la 2.x no usa. Un kernel
+# 2.x los pone a cero al reescribir el inodo: entonces el inodo es «heredado» (uid 0, 755/644):
+# legible por todos y escribible solo por uid 0 / fs.admin. Nunca queda abierto a todos.
+_OWNER = struct.Struct("<HHIIH")
+OWNER_OFF = _INODE.size
+OWNER_MAGIC, OWNER_VERSION = 0x3350, 1         # "P3"
+LEGACY_DIR, LEGACY_FILE = 0o755, 0o644
+
+
 class Inode(object):
-    __slots__ = ("mode", "links", "size", "ctime", "mtime", "direct", "indirect", "flags")
+    __slots__ = ("mode", "links", "size", "ctime", "mtime", "direct", "indirect", "flags",
+                 "uid", "gid", "perm")
 
     def __init__(self, mode=T_FREE, links=0, size=0, ctime=0.0, mtime=0.0, direct=None,
-                 indirect=0, flags=0):
+                 indirect=0, flags=0, uid=0, gid=0, perm=None):
         self.mode, self.links, self.size = mode, links, size
         self.ctime, self.mtime = ctime, mtime
         self.direct = direct if direct is not None else [0] * NDIRECT
         self.indirect, self.flags = indirect, flags
+        self.uid, self.gid, self.perm = uid, gid, perm      # perm None: heredado (2.x)
 
     def pack(self) -> bytes:
-        return _INODE.pack(self.mode, self.links, self.size, self.ctime, self.mtime,
-                           *self.direct, self.indirect, self.flags)
+        raw = _INODE.pack(self.mode, self.links, self.size, self.ctime, self.mtime,
+                          *self.direct, self.indirect, self.flags)
+        if self.perm is not None and self.mode != T_FREE:
+            raw += _OWNER.pack(OWNER_MAGIC, OWNER_VERSION, self.uid, self.gid, self.perm & 0o7777)
+        return raw
 
     @classmethod
     def unpack(cls, raw) -> "Inode":
         v = _INODE.unpack_from(raw)
-        return cls(v[0], v[1], v[2], v[3], v[4], list(v[5:17]), v[17], v[18])
+        i = cls(v[0], v[1], v[2], v[3], v[4], list(v[5:17]), v[17], v[18])
+        if len(raw) >= OWNER_OFF + _OWNER.size:
+            magic, ver, uid, gid, perm = _OWNER.unpack_from(raw, OWNER_OFF)
+            if magic == OWNER_MAGIC and ver == OWNER_VERSION:
+                i.uid, i.gid, i.perm = uid, gid, perm
+        return i
+
+    def owner(self):
+        """(uid, permisos, heredado)."""
+        if self.perm is None:
+            return 0, (LEGACY_DIR if self.mode == T_DIR else LEGACY_FILE), True
+        return self.uid, self.perm, False
+
+    def group(self):
+        """3.0: grupo dueño (lo heredado de una 2.x es del grupo 0, el del sistema)."""
+        return 0 if self.perm is None else self.gid
 
 
 class PyFile(FileOps):
@@ -425,12 +454,19 @@ class PyFS:
             raise KError(ENOTDIR)
         return dino, parts[-1]
 
-    def _create(self, parts, typ: int) -> int:
+    def _create(self, parts, typ: int, owner=None) -> int:
+        """owner (3.0): (uid, permisos[, gid]) del inodo nuevo; None = heredado. Sin gid, el
+        grupo propio del dueño (gid = uid)."""
         dino, name = self._parent(parts)
         check_name(name)
         if self._dir_lookup(dino, name):
             raise KError(EEXIST)
         ino = self._ialloc(typ)
+        if owner is not None:
+            inode = self.iget(ino)
+            inode.uid, inode.perm = owner[0], owner[1] & 0o7777
+            inode.gid = owner[2] if len(owner) > 2 else owner[0]
+            self.iput(ino, inode)
         if typ == T_DIR:
             inode = self.iget(ino)
             inode.links = 2
@@ -444,7 +480,11 @@ class PyFS:
         return ino
 
     # ------------------------------------------------------------ interfaz VFS
-    def open(self, parts, flags):
+    def inode_of(self, parts) -> int:
+        """Inodo de la ruta (lista de componentes); KError(ENOENT...) si no existe."""
+        return self._walk(parts)
+
+    def open(self, parts, flags, owner=None):
         if self.readonly and (flags & (O_CREAT | O_TRUNC) or (flags & O_ACCMODE) != O_RDONLY):
             raise KError(EROFS)
         try:
@@ -454,7 +494,7 @@ class PyFS:
         except KError as e:
             if e.errno != ENOENT or not flags & O_CREAT:
                 raise
-            ino = self._create(parts, T_FILE)
+            ino = self._create(parts, T_FILE, owner)
         inode = self.iget(ino)
         if inode.mode == T_DIR:
             raise KError(EISDIR)
@@ -465,8 +505,38 @@ class PyFS:
     def stat(self, parts) -> dict:
         ino = self._walk(parts)
         i = self.iget(ino)
+        uid, perm, legacy = i.owner()
         return {"type": TYPE_NAMES.get(i.mode, "?"), "size": i.size, "ino": ino,
-                "links": i.links, "mtime": i.mtime, "ctime": i.ctime, "fs": self.name}
+                "links": i.links, "mtime": i.mtime, "ctime": i.ctime, "fs": self.name,
+                "uid": uid, "gid": i.group(), "perm": perm, "legacy": legacy}
+
+    def meta_chain(self, parts) -> list:
+        """3.0: [(tipo, uid, permisos, gid)] de la raíz y de cada componente que existe, en orden.
+        Se corta en el primero que no existe (o si un intermedio no es directorio)."""
+        ino = ROOT_INO
+        i = self.iget(ino)
+        out = [(TYPE_NAMES.get(i.mode, "?"),) + i.owner()[:2] + (i.group(),)]
+        for p in parts:
+            if i.mode != T_DIR:
+                break
+            ino = self._dir_lookup(ino, p)
+            if not ino:
+                break
+            i = self.iget(ino)
+            out.append((TYPE_NAMES.get(i.mode, "?"),) + i.owner()[:2] + (i.group(),))
+        return out
+
+    def set_owner(self, parts, uid=None, perm=None, gid=None) -> None:
+        """3.0: cambia el dueño, el grupo y/o los permisos (lo heredado pasa a tener extensión)."""
+        self._rw()
+        ino = self._walk(parts)
+        i = self.iget(ino)
+        cur_uid, cur_perm, _ = i.owner()
+        cur_gid = i.group()
+        i.uid = cur_uid if uid is None else uid
+        i.gid = cur_gid if gid is None else gid
+        i.perm = (cur_perm if perm is None else perm) & 0o7777
+        self.iput(ino, i)
 
     def readdir(self, parts) -> list:
         ino = self._walk(parts)
@@ -474,9 +544,9 @@ class PyFS:
             raise KError(ENOTDIR)
         return [(n, TYPE_NAMES.get(t, "?")) for _, _, n, t in self._dir_iter(ino) if n not in (".", "..")]
 
-    def mkdir(self, parts) -> None:
+    def mkdir(self, parts, owner=None) -> None:
         self._rw()
-        self._create(parts, T_DIR)
+        self._create(parts, T_DIR, owner)
 
     def unlink(self, parts) -> None:
         self._rw()

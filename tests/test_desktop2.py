@@ -52,7 +52,7 @@ def test_ventana_de_otro_proceso(image):
         time.sleep(3.0)
         s.shot("cerrada")
         exit_look(s)
-    S.after = ["cat /root/remota.txt", "cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/remota.txt", "cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
     out = t.split("cat /root/remota.txt", 1)[1]
@@ -62,7 +62,7 @@ def test_ventana_de_otro_proceso(image):
     assert 0x123456 in cols                                     # se dibujó lo del cliente
     assert 0x654321 in set(px(b, x, y) for x in range(200, 820, 20) for y in range(150, 600, 20))
     assert 0x654321 not in set(px(c, x, y) for x in range(200, 820, 20) for y in range(150, 600, 20))
-    assert "No such file" in out.split("cat /var/log/look.log")[1]      # sin fallos
+    assert "No such file" in out.split("cat /root/.look.log")[1]      # sin fallos
 
 
 def test_escritorios_avisos_lanzador_y_apps_del_sistema(image):
@@ -91,10 +91,10 @@ def test_escritorios_avisos_lanzador_y_apps_del_sistema(image):
         s.keys(b"\x1b1", 0.8)                            # vuelve al escritorio 1
         s.shot("escritorio1")
         exit_look(s)
-    S.after = ["cat /var/log/look.log", "notify --historial", "halt"]
+    S.after = ["cat /root/.look.log", "notify --historial", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
-    assert "No such file" in t.split("cat /var/log/look.log")[1].split("root@pyos")[0]
+    assert "No such file" in t.split("cat /root/.look.log")[1].split("prueba@pyos:")[0]
     sh = S.shots
     assert sh["aviso"] != sh["escritorio2"] and sh["escritorio2"] != sh["lanzador"]
     assert sh["lanzador"] != sh["monitor"] and sh["monitor"] != sh["avisos"]
@@ -139,8 +139,8 @@ def test_fuzz_apps_del_sistema(image):
             s.keys(b"\x1b[D\r", 2.0)
             if s.machine.kernel.gfx.owner is None:
                 break
-    S.after = ["cat /var/log/look.log", "halt"]
+    S.after = ["cat /root/.look.log", "halt"]
     t = S.run(script)
     assert not S.errors, S.errors
-    log = t.split("cat /var/log/look.log", 1)[1].split("root@pyos", 1)[0]
+    log = t.split("cat /root/.look.log", 1)[1].split("prueba@pyos:", 1)[0]
     assert "No such file" in log, log

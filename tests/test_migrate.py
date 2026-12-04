@@ -38,9 +38,9 @@ def test_migrar_desde_1x(tmp_path, capsys, fixture_v1):
     run_machine(v2, 16 << 20, lambda: con, max_reboots=1)
     t = con.transcript
     assert "hola desde 1.x" in t and "print(1)" in t and "mi-pc" in t
-    en = t.split("# cat /etc/svc/enabled", 1)[1].split("root@pyos", 1)[0]
+    en = t.split("# cat /etc/svc/enabled", 1)[1].split("prueba@pyos:", 1)[0]
     assert "ucd" in en and "mio" in en and "fantasma" not in en
-    assert "/sbin/ucd.py" in t.split("# cat /etc/svc/ucd.svc", 1)[1].split("root@pyos", 1)[0]
+    assert "/sbin/ucd.py" in t.split("# cat /etc/svc/ucd.svc", 1)[1].split("prueba@pyos:", 1)[0]
     from pyos.tools.mkimage import base_version
     assert "PyOS instalado:  %s" % base_version() in t
 

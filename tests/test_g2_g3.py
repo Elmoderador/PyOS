@@ -6,7 +6,7 @@ from tests.test_sec import boot
 
 
 def _block(out, cmd):
-    return out.split("# " + cmd, 1)[1].split("root@pyos", 1)[0]
+    return out.split("# " + cmd, 1)[1].split("prueba@pyos:", 1)[0]
 
 
 def test_monitor_da_los_mismos_datos_que_proc():

@@ -38,6 +38,13 @@ def previous_entry():
                  note="vuelve al otro conjunto de arranque (UC-61)")
 
 
+def recovery_entry():
+    """3.0: restablecer la contraseña de un administrador. Quien tiene el equipo delante puede
+    hacerlo (el acceso físico queda fuera del modelo de amenazas, DP-1 a); queda auditado."""
+    return Entry("PyOS (recuperación)", "pyos", "recuperacion",
+                 note="restablecer la contraseña de un administrador")
+
+
 def distro_name(dirname):
     low = dirname.lower()
     for key, name in KNOWN_DISTROS:
