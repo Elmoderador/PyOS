@@ -7,8 +7,14 @@ Cada versión de PyOS es `U.P.S`:
 | Número | Sube cuando… | Al subir… |
 |---|---|---|
 | **U** (Update) | hay una actualización funcional o evolutiva (funciones nuevas, cambios de comportamiento) | P y S vuelven a 0 |
-| **P** (Patch) | hay correcciones generales de errores y mantenimiento que **no** son de seguridad | S **no cambia** |
+| **P** (Patch) | hay correcciones generales de errores y mantenimiento que **no** son de seguridad, o contenido opcional nuevo (ver abajo) | S **no cambia** |
 | **S** (Security) | hay correcciones o actualizaciones para resolver problemas de seguridad | P no cambia |
+
+**Contenido opcional (desde la 3.1.0).** Añadir contenido que no cambia el comportamiento de
+nada que ya exista y que solo se usa si alguien lo elige (fondos de escritorio, temas, imágenes
+de ejemplo) cuenta como **P**, aunque venga con la pantalla mínima para elegirlo. Si además cambia
+algo por defecto, una API (`LOOK_API`, syscalls) o el comportamiento de algo existente, es **U**.
+Decisión del propietario del 4 dic 2026, para la 3.1.0 (101 fondos opcionales).
 
 **P nunca reinicia S.** Cada número cuenta lo suyo y conserva su continuidad:
 
@@ -52,6 +58,55 @@ dice qué hay que cambiar.
 Las versiones se etiquetan en Git como `vU.P.S` y cada una tiene su Release con las imágenes de disco.
 
 ---
+
+## 3.1.0 · Patch
+
+Versión P (`type: P` en el manifiesto de UC): 3.0.0 → 3.1.0, S sigue en 0. Contenido opcional,
+según la nota de «Contenido opcional» de arriba, y un acceso directo a la sesión de invitado que
+ya existía. Nada cambia si no lo eliges: el fondo por defecto sigue siendo el degradado del tema
+y el invitado sigue desactivado.
+
+### 101 fondos de escritorio
+- **Ajustes → Apariencia → «Fondos de PyOS...»** abre una galería con miniaturas, por páginas.
+  Clic o Intro pone el fondo; flechas, Re Pág / Av Pág, Inicio y Fin para moverse con el
+  teclado; «Degradado del tema» vuelve al de siempre. Se guarda en `~/.look.conf` como
+  `wallpaper=fondo:N`.
+- Degradados, paisajes (montañas, mar, noche, desierto, ciudad...), geométricos (rayas,
+  chevrones, anillos, tableros, Bauhaus, Mondrian, synthwave...), fondos de PyOS (núcleo,
+  paginación, paquetes de red, actualización A/B...), estaciones y colores lisos tranquilos.
+- **100 · Orgullo LGTBIQ+ y trans**: la bandera arcoíris de 6 franjas (Gilbert Baker) con un
+  corazón con los colores de la bandera trans (Monica Helms). Es un diseño propio: no es la
+  bandera Progress de Daniel Quasar, que tiene licencia CC BY-NC-SA 4.0 (no comercial) y no
+  encaja con la Apache-2.0 de PyOS.
+- **101 · Orgullo femboy**: la bandera femboy de 7 franjas.
+- No son ficheros de imagen: cada fondo es una receta de capas
+  (`pyos/packages/look/lib/look/fondos.py`) que se dibuja al elegirlo, a 1/4 de la resolución de
+  la pantalla, y el kernel la amplía como cualquier fondo de imagen. Los 101 ocupan unos 35 KB de
+  código en vez de unos 19 MB de BMP de 320x200.
+- Se dibujan fila a fila con rebanadas de bytes, nunca píxel a píxel: un fondo típico son unas
+  27.000 instrucciones de la PVM a 1024x768 (alrededor de 1 s en QEMU sin aceleración; mucho
+  menos con KVM o VirtualBox) y ninguno pasa de 160.000. La galería dibuja 12 miniaturas por
+  página.
+- Nombres traducidos a todos los idiomas de PyOS (en, pt, ca, eu, gl, de, fr, it y variantes).
+
+### Inicio de sesión: invitado con F2
+- Con la sesión de invitado activada (`elevar conf set sesion.invitado si`; sigue
+  **desactivada por defecto**), la pantalla de inicio muestra **«F2 · ENTRAR COMO INVITADO (NO
+  SE GUARDA NADA)»**, en la consola y en la pantalla gráfica. Es la misma sesión de invitado de
+  la 3.0 (usuario `invitado`, carpeta temporal que se borra al salir), a una tecla. Sin
+  activarla no aparece y F2 no hace nada.
+- Los formularios seguros (`/lib/secureui.py`) leen F1-F4: antes, F2 llegaba como Esc más dos
+  letras y cancelaba el formulario. Una tecla de función sin uso ya no cancela ni escribe nada,
+  tampoco en las peticiones de elevación de authd.
+- La pantalla de inicio está traducida a todos los idiomas (en la 3.0.0 solo al inglés).
+
+### Pruebas
+- `tests/test_secureui_acciones.py` y
+  `tests/test_v3_sesiones.py::test_f2_entra_como_invitado_y_sin_activarlo_no_aparece`.
+- `tests/test_fondos.py`: los 101 a varios tamaños, la PVM da exactamente los mismos bytes que
+  CPython, ninguno pasa del presupuesto de instrucciones, las banderas 100 y 101.
+- `tests/test_look.py::test_galeria_de_fondos`: de punta a punta en la máquina emulada (abrir la
+  galería, ir con el teclado al 101 y al 100, comprobar el escritorio y `~/.look.conf`).
 
 ## 3.0.0 · Update
 

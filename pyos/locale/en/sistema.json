@@ -154,6 +154,7 @@
  "Esp caer": "Space drop",
  "Esta máquina no puede cifrar los datos.": "This machine cannot encrypt the data.",
  "Este comando ha tardado %d ms en ahorrarte 1 ms.": "This command took %d ms to save you 1 ms.",
+ "F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)": "F2 · START AS GUEST (NOTHING IS SAVED)",
  "FALLO": "FAILED",
  "Ficha máxima: %d": "Highest tile: %d",
  "Finished del servidor incorrecto": "wrong server Finished",

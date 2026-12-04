@@ -11,6 +11,9 @@ Reglas (las del propietario, 28 nov 2026):
   del manifiesto declara la suya, o las dos: kernel=S, system=P o kernel=P+S; el manifiesto
   dice `type: P+S`).
 - Una versión con cambios funcionales sube U, lleve lo que lleve además.
+- Contenido opcional (4 dic 2026, para la 3.1.0): lo que no cambia nada existente y solo se usa
+  si alguien lo elige (fondos, temas, imágenes de ejemplo) cuenta como P. Si cambia algo por
+  defecto, una API o el comportamiento de algo existente, es U. Ver CHANGELOG.md.
 
 Los componentes conservan su continuidad: 2.0.1 + P -> 2.1.1, + S -> 2.1.2, + P y S -> 2.2.3,
 + U -> 3.0.0. Solo versiones de tres números (las de sandbox, vU.P.S.B, no pasan por aquí).

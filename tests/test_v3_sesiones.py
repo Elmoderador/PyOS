@@ -190,3 +190,25 @@ def test_la_contrasena_tecleada_enseguida_no_se_ve_ni_se_pierde():
         rc, out = boot(img, steps, timeout=30)
         assert "clavedos1234" not in out, "intento %d: la contraseña se ve en pantalla" % i
         assert "cuenta luis creada (uid 1001" in out, "intento %d: se quedó colgada" % i
+
+
+def test_f2_entra_como_invitado_y_sin_activarlo_no_aparece():
+    """3.1.0: con sesion.invitado = si, login ofrece «F2 · ENTRAR COMO INVITADO»; sin él, ni
+    aparece ni hace nada (F2 tampoco cancela ni se escribe en el campo)."""
+    img = image(account=("ana", "claveuno1234"))
+    with_fs(img, lambda fs: fs.unlink(["etc", "pyos", "autologin"]))
+    add_files(img, {"/etc/pyos.conf": b"[sesion]\ninvitado = si\n"})
+    steps = [Expect("Usuario: ", "\x1bOQ"), "usuarios yo", "exit"] + \
+        login("ana", "claveuno1234") + ["ls -l /home", "halt"]
+    rc, out = boot(img, steps, prompt=b"@pyos:")
+    assert ">> F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA) <<" in out
+    assert "uid 60000" in out
+    assert ".invitado-60000" not in out.split("# ls -l /home", 1)[1].split("@pyos", 1)[0]
+
+    img = image(account=("ana", "claveuno1234"))
+    with_fs(img, lambda fs: fs.unlink(["etc", "pyos", "autologin"]))
+    steps = [Expect("Usuario: ", "\x1bOQana\r"), Expect("Contrase", "claveuno1234\r"),
+             "usuarios yo", "halt"]
+    rc, out = boot(img, steps, prompt=b"@pyos:")
+    assert "F2 · ENTRAR COMO INVITADO" not in out
+    assert "Cancelado." not in out and "uid 1000" in out      # F2 no hizo nada: entra ana

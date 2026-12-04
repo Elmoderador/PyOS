@@ -171,6 +171,11 @@ suelta con la tecla anfitrión (Ctrl derecho).
 * **Fondo de escritorio** con imagen (Ajustes → Apariencia): BMP/PPM escalado por un entero hasta
   cubrir la pantalla. Con dibujos de colores planos es rápido también en UEFI; una foto se pinta
   píxel a píxel y cuesta más al mover ventanas.
+* **Fondos de PyOS** (3.1.0, todos opcionales): 101 fondos incluidos en Ajustes → Apariencia →
+  «Fondos de PyOS...», con galería por páginas (ratón o teclado). Son recetas de capas en
+  `/lib/look/fondos.py` que se dibujan a 1/4 de la pantalla al elegirlos, fila a fila (sin bucles
+  por píxel, por la PVM), y se pintan igual que un fondo de imagen. El 100 es «Orgullo LGTBIQ+ y
+  trans» (arcoíris con un corazón trans, diseño propio) y el 101, «Orgullo femboy».
 * **Calendario** al pulsar el reloj; **menú de cada tarea** con clic derecho en la barra
   (minimizar, maximizar, cerrar); en los menús una **letra salta** a la opción que empieza por ella.
 * **Avisos** (notificaciones) abajo a la derecha: Paint al guardar, Archivos al pegar, el Navegador

@@ -117,6 +117,7 @@ def main(argv):
     i18n_init(["look", "sistema"])          # antes de cargar nada: hay textos en constantes
     include("/lib/look/icons.py")
     include("/lib/look/core.py")
+    include("/lib/look/fondos.py")
     include("/lib/look/apps.py")
     include("/lib/look/web.py")
     include("/lib/look/apps2.py")

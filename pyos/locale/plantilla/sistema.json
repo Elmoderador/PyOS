@@ -313,10 +313,10 @@
   "userland/sbin/authd.py:365"
  ],
  "Administrador": [
-  "userland/sbin/login.py:116"
+  "userland/sbin/login.py:122"
  ],
  "Administradores: %s": [
-  "userland/sbin/login.py:112"
+  "userland/sbin/login.py:118"
  ],
  "Alertas:": [
   "userland/bin/pysecurity.py:117"
@@ -362,7 +362,7 @@
   "userland/bin/turbo.py:12"
  ],
  "Cancelado.": [
-  "userland/lib/secureui.py:96"
+  "userland/lib/secureui.py:110"
  ],
  "Cerrar la sesión": [
   "userland/sbin/sak.py:80"
@@ -386,11 +386,11 @@
   "userland/bin/pysecurity.py:47"
  ],
  "Comprobado con Ctrl+Alt+Supr: esta petición es de PyOS.": [
-  "userland/lib/secureui.py:15"
+  "userland/lib/secureui.py:17"
  ],
  "Contraseña": [
   "userland/sbin/authd.py:116",
-  "userland/sbin/login.py:89"
+  "userland/sbin/login.py:92"
  ],
  "Contraseña (mínimo %d caracteres)": [
   "userland/sbin/login.py:65"
@@ -399,7 +399,7 @@
   "userland/bin/usuarios.py:93"
  ],
  "Contraseña cambiada. Ya puedes iniciar sesión.": [
-  "userland/sbin/login.py:128"
+  "userland/sbin/login.py:134"
  ],
  "Contraseña de %s": [
   "userland/sbin/authd.py:113",
@@ -410,7 +410,7 @@
   "userland/sbin/sak.py:63"
  ],
  "Contraseña nueva (mínimo %d caracteres)": [
-  "userland/sbin/login.py:117"
+  "userland/sbin/login.py:123"
  ],
  "Contraseña nueva: ": [
   "userland/bin/usuarios.py:45"
@@ -468,7 +468,7 @@
   "userland/bin/pysecurity.py:64"
  ],
  "Esc: seguir sin cambiar nada.": [
-  "userland/sbin/login.py:113"
+  "userland/sbin/login.py:119"
  ],
  "Escribe código Python. Bloques: termina con una línea vacía. Salir: exit() o Ctrl-D.": [
   "userland/bin/python.py:24"
@@ -481,6 +481,9 @@
  ],
  "Este comando ha tardado %d ms en ahorrarte 1 ms.": [
   "userland/bin/turbo.py:22"
+ ],
+ "F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)": [
+  "userland/sbin/login.py:89"
  ],
  "FALLO": [
   "userland/bin/memtest.py:17"
@@ -548,7 +551,7 @@
   "userland/bin/sandbox.py:17"
  ],
  "Intro: aceptar · Tab: siguiente · Esc: cancelar": [
-  "userland/lib/secureui.py:142"
+  "userland/lib/secureui.py:161"
  ],
  "Intro: otra   Q: salir": [
   "packages/arcade/lib/tui.py:224"
@@ -577,7 +580,7 @@
  ],
  "Las contraseñas no coinciden.": [
   "userland/sbin/login.py:70",
-  "userland/sbin/login.py:122"
+  "userland/sbin/login.py:128"
  ],
  "Listo.": [
   "userland/bin/turbo.py:18"
@@ -623,7 +626,7 @@
   "packages/arcade/bin/arcade.py:9"
  ],
  "Modo recuperación: contraseña nueva para un administrador.": [
-  "userland/sbin/login.py:111"
+  "userland/sbin/login.py:117"
  ],
  "Motivo: %s": [
   "userland/sbin/authd.py:186"
@@ -731,7 +734,7 @@
   "packages/look/PKGINFO"
  ],
  "PyOS Term — 'help' lista las órdenes, 'pyos' la administración del sistema.": [
-  "userland/sbin/login.py:170"
+  "userland/sbin/login.py:176"
  ],
  "PyOS gfxtest  %dx%d": [
   "userland/bin/gfxtest.py:17"
@@ -758,7 +761,7 @@
   "userland/sbin/authd.py:574"
  ],
  "PyOS · Iniciar sesión": [
-  "userland/sbin/login.py:88"
+  "userland/sbin/login.py:91"
  ],
  "PyOS · Pantalla segura": [
   "userland/sbin/sak.py:93"
@@ -776,7 +779,7 @@
   "userland/sbin/authd.py:498"
  ],
  "PyOS · Recuperación": [
-  "userland/sbin/login.py:115"
+  "userland/sbin/login.py:121"
  ],
  "PyOS · Sesión bloqueada": [
   "userland/sbin/sak.py:56"
@@ -823,7 +826,7 @@
  ],
  "Repite la contraseña": [
   "userland/sbin/login.py:66",
-  "userland/sbin/login.py:118"
+  "userland/sbin/login.py:124"
  ],
  "Repítela: ": [
   "userland/bin/usuarios.py:48"
@@ -957,10 +960,10 @@
   "userland/etc/svc/ucd.svc"
  ],
  "Usuario": [
-  "userland/sbin/login.py:89"
+  "userland/sbin/login.py:92"
  ],
  "Usuario «%s» sin contraseña: sesión de invitado (se borra al salir).": [
-  "userland/sbin/login.py:85"
+  "userland/sbin/login.py:86"
  ],
  "Verificación:   volumen de sistema de solo lectura con árbol de hashes; kernel y sistema firmados": [
   "userland/bin/pysecurity.py:37"
@@ -1063,7 +1066,7 @@
   "userland/bin/diag.py:81"
  ],
  "authd no responde: %s": [
-  "userland/sbin/login.py:201"
+  "userland/sbin/login.py:207"
  ],
  "automáticas:     %s (tipos %s)": [
   "userland/bin/uc.py:47"
@@ -1663,13 +1666,13 @@
   "userland/bin/diag.py:108"
  ],
  "login: PyOS LOOK terminó con estado %s": [
-  "userland/sbin/login.py:167"
+  "userland/sbin/login.py:173"
  ],
  "login: has salido de PyOS LOOK; sigues en tu sesión en PyOS Term.": [
-  "userland/sbin/login.py:169"
+  "userland/sbin/login.py:175"
  ],
  "login: no se pudo abrir la sesión: %s": [
-  "userland/sbin/login.py:143"
+  "userland/sbin/login.py:149"
  ],
  "login: sin pantalla gráfica (%s); inicio de sesión en la consola": [
   "userland/sbin/login.py:35"
@@ -2613,7 +2616,7 @@
   "packages/arcade/lib/tui.py:220"
  ],
  "¿Dudas? Ctrl+Alt+Supr comprueba que es de PyOS.": [
-  "userland/lib/secureui.py:19"
+  "userland/lib/secureui.py:21"
  ],
  "órdenes internas:": [
   "userland/bin/sh.py:125"

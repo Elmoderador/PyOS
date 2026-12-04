@@ -39,7 +39,7 @@ cualquier programa a las N instrucciones, aislarlo y darle un `fork()` de verdad
 sistema de archivos en disco, drivers de hardware real (virtual), una pila TCP/IP, un escritorio
 gráfico, cuentas de usuario con permisos y actualizaciones A/B firmadas: todo en Python.
 
-> **Estado:** experimental y educativo. La versión publicada es la **3.0.0**. PyOS funciona en
+> **Estado:** experimental y educativo. La versión publicada es la **3.1.0**. PyOS funciona en
 > máquinas virtuales; no se ha probado en hardware físico. Los límites están documentados, no
 > escondidos: mira [qué funciona y qué no](#qué-funciona-hoy).
 
@@ -90,7 +90,7 @@ gráfico, cuentas de usuario con permisos y actualizaciones A/B firmadas: todo e
 ## Pruébalo en 3 pasos
 
 1. **Descarga** la imagen de disco de tu hipervisor desde la
-   [última versión](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v3.0.0.vdi`,
+   [última versión](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v3.1.0.vdi`,
    `.vhdx`, `.vmdk` o `.img.gz`) y compruébala con `SHA256SUMS`.
 2. **Crea una máquina virtual UEFI** con el **arranque seguro desactivado** y ponle la imagen como
    disco (VirtualBox: EFI activado y **1 CPU**).
@@ -103,9 +103,9 @@ Paso a paso para cada hipervisor, primeras órdenes y cómo actualizar:
 Con QEMU, por ejemplo:
 
 ```bash
-gunzip pyos-v3.0.0.img.gz
+gunzip pyos-v3.1.0.img.gz
 qemu-system-x86_64 -m 512 -bios /usr/share/ovmf/OVMF.fd \
-    -drive file=pyos-v3.0.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
+    -drive file=pyos-v3.1.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
 ```
 
 ## Requisitos y compatibilidad

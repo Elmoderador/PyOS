@@ -81,15 +81,21 @@ def first_account(screen):
 
 def ask_login(screen, guest_ok):
     lines = [tr("PyOS %s") % uname()[2]]
+    acciones = []
     if guest_ok:
         lines.append(tr("Usuario «%s» sin contraseña: sesión de invitado (se borra al salir).")
                      % GUEST_NAME)
+        # 3.1.0: la misma sesión de invitado, a una tecla (solo con sesion.invitado = si)
+        acciones = [("f2", tr("F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)"), "invitado")]
     while True:
         got = screen.ui.ask(tr("PyOS · Iniciar sesión"), lines,
-                            [("user", tr("Usuario"), False), ("password", tr("Contraseña"), True)])
+                            [("user", tr("Usuario"), False), ("password", tr("Contraseña"), True)],
+                            acciones)
         if got is None:
             continue
-        if got["user"] == GUEST_NAME and guest_ok:
+        if got.get("_accion") == "invitado" and guest_ok:
+            got = {"user": GUEST_NAME, "password": ""}
+        if got.get("user") == GUEST_NAME and guest_ok:
             r = auth_ask({"op": "guest"})
             if "error" in r:
                 screen.ui.notice(r["error"])

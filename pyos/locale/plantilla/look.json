@@ -1,12 +1,12 @@
 {
  "\n\nHay cambios sin guardar en:\n": [
-  "packages/look/lib/look/apps.py:2006"
+  "packages/look/lib/look/apps.py:2010"
  ],
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": [
-  "packages/look/lib/look/core.py:1912"
+  "packages/look/lib/look/core.py:1922"
  ],
  "\n(registro: %s)": [
-  "packages/look/lib/look/core.py:1913"
+  "packages/look/lib/look/core.py:1923"
  ],
  "\n[proceso terminado: %s] Intro cierra la ventana\n": [
   "packages/look/lib/look/apps.py:193"
@@ -39,13 +39,13 @@
   "packages/look/lib/look/core.py:301"
  ],
  "%d aviso": [
-  "packages/look/lib/look/core.py:1266"
+  "packages/look/lib/look/core.py:1276"
  ],
  "%d avisos": [
-  "packages/look/lib/look/core.py:1266"
+  "packages/look/lib/look/core.py:1276"
  ],
  "%d de %d bloques libres": [
-  "packages/look/lib/look/apps.py:1845"
+  "packages/look/lib/look/apps.py:1849"
  ],
  "%d elemento": [
   "packages/look/lib/look/apps.py:580",
@@ -69,7 +69,7 @@
   "packages/look/lib/look/apps.py:887"
  ],
  "%d min %d s": [
-  "packages/look/lib/look/apps.py:1836"
+  "packages/look/lib/look/apps.py:1840"
  ],
  "%d procesos   %s": [
   "packages/look/lib/look/apps.py:1315"
@@ -87,16 +87,16 @@
   "packages/look/lib/look/apps3.py:615"
  ],
  "%s, kernel %s": [
-  "packages/look/lib/look/apps.py:1872"
+  "packages/look/lib/look/apps.py:1876"
  ],
  "%s/%s via %s [%s]": [
-  "packages/look/lib/look/apps.py:1853"
+  "packages/look/lib/look/apps.py:1857"
  ],
  "%s: %s (Ctrl+V para pegar)": [
   "packages/look/lib/look/apps.py:738"
  ],
  "(actual)": [
-  "packages/look/lib/look/apps.py:1901"
+  "packages/look/lib/look/apps.py:1905"
  ],
  "(ahora tienes la %s)": [
   "packages/look/lib/look/apps3.py:289"
@@ -146,7 +146,7 @@
   "packages/look/lib/look/apps.py:824"
  ],
  "Abrir con un solo clic": [
-  "packages/look/lib/look/apps.py:1647"
+  "packages/look/lib/look/apps.py:1648"
  ],
  "Abrir imagen": [
   "packages/look/lib/look/apps2.py:319",
@@ -160,15 +160,15 @@
   "packages/look/lib/look/core.py:695"
  ],
  "Acerca de": [
-  "packages/look/lib/look/apps.py:2089",
-  "packages/look/lib/look/apps.py:2102",
-  "packages/look/lib/look/apps.py:2068"
+  "packages/look/lib/look/apps.py:2093",
+  "packages/look/lib/look/apps.py:2106",
+  "packages/look/lib/look/apps.py:2072"
  ],
  "Acerca de PyOS LOOK": [
-  "packages/look/lib/look/apps.py:1962"
+  "packages/look/lib/look/apps.py:1966"
  ],
  "Actual: %s": [
-  "packages/look/lib/look/apps.py:1580"
+  "packages/look/lib/look/apps.py:1581"
  ],
  "Actualizaciones": [
   "packages/look/lib/look/apps3.py:204",
@@ -176,6 +176,9 @@
   "packages/look/lib/look/apps3.py:436",
   "packages/look/lib/look/apps3.py:1090",
   "packages/look/lib/look/apps3.py:213"
+ ],
+ "Actualización A/B": [
+  "packages/look/lib/look/fondos.py:570"
  ],
  "Actualización disponible": [
   "packages/look/lib/look/apps3.py:277"
@@ -189,35 +192,44 @@
  "Ahora manda el tema de Accesibilidad (alto contraste o colores suaves); este se usará cuando lo quites.": [
   "packages/look/lib/look/apps.py:1533"
  ],
+ "Ajedrez verde": [
+  "packages/look/lib/look/fondos.py:517"
+ ],
  "Ajustar": [
   "packages/look/lib/look/apps2.py:657"
  ],
  "Ajustes": [
   "packages/look/lib/look/apps.py:1490",
-  "packages/look/lib/look/apps.py:1737",
-  "packages/look/lib/look/apps.py:2087",
-  "packages/look/lib/look/apps.py:2100",
-  "packages/look/lib/look/apps.py:2065",
-  "packages/look/lib/look/apps.py:1700"
+  "packages/look/lib/look/apps.py:1738",
+  "packages/look/lib/look/apps.py:2091",
+  "packages/look/lib/look/apps.py:2104",
+  "packages/look/lib/look/apps.py:2069",
+  "packages/look/lib/look/apps.py:1701"
  ],
  "Al arrancar": [
-  "packages/look/lib/look/apps.py:1587"
+  "packages/look/lib/look/apps.py:1588"
  ],
  "Al mover y redimensionar ventanas:": [
-  "packages/look/lib/look/apps.py:1546"
+  "packages/look/lib/look/apps.py:1547"
  ],
  "Alemán": [
-  "packages/look/lib/look/apps.py:1952"
+  "packages/look/lib/look/apps.py:1956"
  ],
  "Alt+W / F4": [
   "packages/look/lib/look/apps2.py:950"
  ],
  "Alto contraste": [
-  "packages/look/lib/look/apps.py:1610"
+  "packages/look/lib/look/apps.py:1611"
+ ],
+ "Amanecer": [
+  "packages/look/lib/look/fondos.py:391"
+ ],
+ "Anterior": [
+  "packages/look/lib/look/fondos.py:668"
  ],
  "Apagar": [
-  "packages/look/lib/look/apps.py:2040",
-  "packages/look/lib/look/apps.py:2073"
+  "packages/look/lib/look/apps.py:2044",
+  "packages/look/lib/look/apps.py:2077"
  ],
  "Apariencia": [
   "packages/look/lib/look/apps.py:1503"
@@ -227,18 +239,18 @@
   "packages/look/lib/look/apps.py:1433",
   "packages/look/lib/look/apps.py:1387",
   "packages/look/lib/look/apps.py:1423",
-  "packages/look/lib/look/apps.py:2064",
+  "packages/look/lib/look/apps.py:2068",
   "packages/look/lib/look/apps2.py:962"
  ],
  "Aplicaciones de terceros": [
-  "packages/look/bin/look.py:178"
+  "packages/look/bin/look.py:179"
  ],
  "Aplicación": [
   "packages/look/lib/look/apps3.py:788",
   "packages/look/lib/look/apps3.py:941"
  ],
  "Apps": [
-  "packages/look/lib/look/apps.py:2099"
+  "packages/look/lib/look/apps.py:2103"
  ],
  "Arcade": [
   "packages/look/lib/look/games.py:410"
@@ -254,12 +266,12 @@
  ],
  "Archivos": [
   "packages/look/lib/look/apps.py:501",
-  "packages/look/lib/look/apps.py:2085",
-  "packages/look/lib/look/apps.py:2096",
+  "packages/look/lib/look/apps.py:2089",
+  "packages/look/lib/look/apps.py:2100",
   "packages/look/lib/look/apps.py:754",
   "packages/look/lib/look/apps.py:720",
   "packages/look/lib/look/apps.py:768",
-  "packages/look/lib/look/apps.py:2055",
+  "packages/look/lib/look/apps.py:2059",
   "packages/look/lib/look/apps.py:691",
   "packages/look/lib/look/apps.py:705",
   "packages/look/lib/look/apps.py:787",
@@ -271,14 +283,29 @@
  "Archivos: %s %s\nen %s": [
   "packages/look/lib/look/apps.py:774"
  ],
+ "Arena": [
+  "packages/look/lib/look/fondos.py:402"
+ ],
+ "Arena clara": [
+  "packages/look/lib/look/fondos.py:614"
+ ],
+ "Arranque": [
+  "packages/look/lib/look/fondos.py:558"
+ ],
  "Arrastrar título": [
   "packages/look/lib/look/apps2.py:951"
  ],
+ "Atardecer": [
+  "packages/look/lib/look/fondos.py:392"
+ ],
  "Atención": [
-  "packages/look/lib/look/apps.py:1569"
+  "packages/look/lib/look/apps.py:1570"
+ ],
+ "Aurora boreal": [
+  "packages/look/lib/look/fondos.py:478"
  ],
  "Automático": [
-  "packages/look/lib/look/apps.py:1549"
+  "packages/look/lib/look/apps.py:1550"
  ],
  "Aviso": [
   "packages/look/lib/look/apps3.py:439"
@@ -288,19 +315,25 @@
   "packages/look/lib/look/apps3.py:1091"
  ],
  "Avisos tranquilos": [
-  "packages/look/lib/look/apps.py:1630"
+  "packages/look/lib/look/apps.py:1631"
  ],
  "Avisos y mensajes con frases cortas y palabras sencillas.": [
-  "packages/look/lib/look/apps.py:1620"
+  "packages/look/lib/look/apps.py:1621"
  ],
  "Ayuda": [
-  "packages/look/lib/look/apps.py:2067"
+  "packages/look/lib/look/apps.py:2071"
  ],
  "Ayuda de PyOS LOOK": [
   "packages/look/lib/look/apps2.py:978"
  ],
  "Azul": [
   "packages/look/lib/look/core.py:20"
+ ],
+ "Azul marino": [
+  "packages/look/lib/look/fondos.py:611"
+ ],
+ "Años setenta": [
+  "packages/look/lib/look/fondos.py:542"
  ],
  "BMP comprimido (no soportado)": [
   "packages/look/lib/look/image.py:47"
@@ -311,6 +344,12 @@
  "BMP truncado": [
   "packages/look/lib/look/image.py:54"
  ],
+ "Bauhaus": [
+  "packages/look/lib/look/fondos.py:527"
+ ],
+ "Blanco roto": [
+  "packages/look/lib/look/fondos.py:615"
+ ],
  "Borrar": [
   "packages/look/lib/look/apps.py:729",
   "packages/look/lib/look/apps.py:832",
@@ -318,7 +357,17 @@
   "packages/look/lib/look/apps.py:729"
  ],
  "Bosque": [
-  "packages/look/lib/look/core.py:42"
+  "packages/look/lib/look/core.py:42",
+  "packages/look/lib/look/fondos.py:399"
+ ],
+ "Brasas": [
+  "packages/look/lib/look/fondos.py:593"
+ ],
+ "Bruma": [
+  "packages/look/lib/look/fondos.py:403"
+ ],
+ "Burdeos": [
+  "packages/look/lib/look/fondos.py:613"
  ],
  "Buscaminas": [
   "packages/look/lib/look/apps2.py:967",
@@ -344,33 +393,40 @@
   "packages/look/lib/look/apps2.py:242"
  ],
  "Calculadora": [
-  "packages/look/lib/look/apps.py:2106",
-  "packages/look/lib/look/apps.py:2061",
+  "packages/look/lib/look/apps.py:2110",
+  "packages/look/lib/look/apps.py:2065",
   "packages/look/lib/look/apps2.py:142"
  ],
  "Calendario": [
   "packages/look/lib/look/apps2.py:880"
  ],
  "Calma": [
-  "packages/look/lib/look/core.py:67"
+  "packages/look/lib/look/core.py:67",
+  "packages/look/lib/look/fondos.py:616"
  ],
  "Cambia el rojo y el verde por colores que se distinguen siempre.": [
-  "packages/look/lib/look/apps.py:1616"
+  "packages/look/lib/look/apps.py:1617"
  ],
  "Cambiar tema": [
-  "packages/look/lib/look/apps.py:2086"
+  "packages/look/lib/look/apps.py:2090"
+ ],
+ "Campo al amanecer": [
+  "packages/look/lib/look/fondos.py:482"
  ],
  "Cancelar": [
   "packages/look/lib/look/apps.py:729",
   "packages/look/lib/look/apps.py:947",
   "packages/look/lib/look/apps.py:1434",
-  "packages/look/lib/look/apps.py:1750",
-  "packages/look/lib/look/apps.py:2030",
-  "packages/look/lib/look/apps.py:2042",
-  "packages/look/lib/look/apps.py:2016",
+  "packages/look/lib/look/apps.py:1751",
+  "packages/look/lib/look/apps.py:2034",
+  "packages/look/lib/look/apps.py:2046",
+  "packages/look/lib/look/apps.py:2020",
   "packages/look/lib/look/apps2.py:310",
   "packages/look/lib/look/apps2.py:356",
   "packages/look/lib/look/core.py:637"
+ ],
+ "Caramelo": [
+  "packages/look/lib/look/fondos.py:506"
  ],
  "Carpeta vacía": [
   "packages/look/lib/look/apps.py:577"
@@ -381,15 +437,27 @@
  "Carpeta: %s\nContiene: %s (%s)": [
   "packages/look/lib/look/apps.py:803"
  ],
+ "Cerezo": [
+  "packages/look/lib/look/fondos.py:588"
+ ],
  "Cerrar": [
   "packages/look/lib/look/apps2.py:356",
   "packages/look/lib/look/apps3.py:331",
-  "packages/look/lib/look/core.py:1359"
+  "packages/look/lib/look/core.py:1369"
  ],
  "Cerrar sesión": [
-  "packages/look/lib/look/apps.py:2029",
-  "packages/look/lib/look/apps.py:2070",
-  "packages/look/lib/look/apps.py:2030"
+  "packages/look/lib/look/apps.py:2033",
+  "packages/look/lib/look/apps.py:2074",
+  "packages/look/lib/look/apps.py:2034"
+ ],
+ "Chevrones": [
+  "packages/look/lib/look/fondos.py:509"
+ ],
+ "Cian": [
+  "packages/look/lib/look/fondos.py:621"
+ ],
+ "Ciudad de noche": [
+  "packages/look/lib/look/fondos.py:459"
  ],
  "Clic derecho": [
   "packages/look/lib/look/apps2.py:953"
@@ -397,26 +465,38 @@
  "Clic en el reloj": [
   "packages/look/lib/look/apps2.py:954"
  ],
+ "Colinas": [
+  "packages/look/lib/look/fondos.py:433"
+ ],
  "Colores": [
-  "packages/look/lib/look/apps.py:1569"
+  "packages/look/lib/look/apps.py:1570"
  ],
  "Colores para daltonismo": [
-  "packages/look/lib/look/apps.py:1615"
+  "packages/look/lib/look/apps.py:1616"
  ],
  "Colores suaves": [
-  "packages/look/lib/look/apps.py:1612"
+  "packages/look/lib/look/apps.py:1613"
+ ],
+ "Confeti": [
+  "packages/look/lib/look/fondos.py:524"
+ ],
+ "Consola UEFI": [
+  "packages/look/lib/look/fondos.py:574"
+ ],
+ "Constelaciones": [
+  "packages/look/lib/look/fondos.py:600"
  ],
  "Contenido": [
-  "packages/look/lib/look/apps.py:1549"
+  "packages/look/lib/look/apps.py:1550"
  ],
  "Contiene: %s, %s": [
   "packages/look/lib/look/apps3.py:635"
  ],
  "Contorno": [
-  "packages/look/lib/look/apps.py:1549"
+  "packages/look/lib/look/apps.py:1550"
  ],
  "Contorno en pantallas reales, contenido en la emulada.": [
-  "packages/look/lib/look/apps.py:1773"
+  "packages/look/lib/look/apps.py:1774"
  ],
  "Contraste": [
   "packages/look/lib/look/core.py:54"
@@ -426,6 +506,9 @@
  ],
  "Cortar": [
   "packages/look/lib/look/apps.py:829"
+ ],
+ "Crepúsculo": [
+  "packages/look/lib/look/fondos.py:404"
  ],
  "Cronómetro": [
   "packages/look/usr/share/look/apps/reloj.py:80"
@@ -446,7 +529,10 @@
   "packages/look/lib/look/apps.py:1026"
  ],
  "Ctrl, Alt y Mayús se quedan pulsadas solas: pulsa una y después la otra tecla.": [
-  "packages/look/lib/look/apps.py:1640"
+  "packages/look/lib/look/apps.py:1641"
+ ],
+ "Cuaderno": [
+  "packages/look/lib/look/fondos.py:521"
  ],
  "Cubo": [
   "packages/look/lib/look/apps2.py:242"
@@ -455,14 +541,26 @@
   "packages/look/lib/look/apps3.py:196",
   "packages/look/lib/look/apps3.py:189"
  ],
+ "Cumbres nevadas": [
+  "packages/look/lib/look/fondos.py:413"
+ ],
+ "Código de barras": [
+  "packages/look/lib/look/fondos.py:543"
+ ],
  "Degradado": [
   "packages/look/lib/look/apps.py:1536"
+ ],
+ "Degradado del tema": [
+  "packages/look/lib/look/fondos.py:669"
  ],
  "Descartar": [
   "packages/look/lib/look/apps2.py:310"
  ],
  "Deshacer": [
   "packages/look/lib/look/apps2.py:275"
+ ],
+ "Desierto": [
+  "packages/look/lib/look/fondos.py:430"
  ],
  "Desinstalar": [
   "packages/look/lib/look/apps.py:1375",
@@ -473,23 +571,26 @@
   "packages/look/lib/look/apps3.py:389"
  ],
  "Detener": [
-  "packages/look/lib/look/apps.py:1586"
+  "packages/look/lib/look/apps.py:1587"
  ],
  "Diagnóstico": [
   "packages/look/lib/look/apps3.py:178",
   "packages/look/lib/look/apps3.py:1089"
  ],
+ "Diana": [
+  "packages/look/lib/look/fondos.py:512"
+ ],
  "Difícil": [
   "packages/look/lib/look/games.py:45"
  ],
  "Disco": [
-  "packages/look/lib/look/apps.py:1845"
+  "packages/look/lib/look/apps.py:1849"
  ],
  "Distribución cambiada a '%s'.": [
-  "packages/look/lib/look/apps.py:1797"
+  "packages/look/lib/look/apps.py:1801"
  ],
  "Distribución del teclado PS/2:": [
-  "packages/look/lib/look/apps.py:1579"
+  "packages/look/lib/look/apps.py:1580"
  ],
  "Do": [
   "packages/look/lib/look/apps2.py:840"
@@ -502,6 +603,9 @@
  ],
  "ESTADO": [
   "packages/look/lib/look/apps.py:1304"
+ ],
+ "Eco": [
+  "packages/look/lib/look/fondos.py:514"
  ],
  "Editar": [
   "packages/look/lib/look/apps2.py:658"
@@ -516,20 +620,20 @@
   "packages/look/lib/look/core.py:956"
  ],
  "El teclado se elige aparte, en la pestaña Teclado. En PyOS Term: orden 'idioma'.": [
-  "packages/look/lib/look/apps.py:1566"
+  "packages/look/lib/look/apps.py:1567"
  ],
  "Empezar": [
   "packages/look/usr/share/look/apps/reloj.py:55",
   "packages/look/usr/share/look/apps/reloj.py:35"
  ],
  "Encendido": [
-  "packages/look/lib/look/apps.py:1836"
+  "packages/look/lib/look/apps.py:1840"
  ],
  "Error al guardar: %s": [
   "packages/look/lib/look/apps2.py:335"
  ],
  "Error en una aplicación": [
-  "packages/look/lib/look/core.py:1913"
+  "packages/look/lib/look/core.py:1923"
  ],
  "Error: %s": [
   "packages/look/lib/look/apps2.py:177"
@@ -537,23 +641,29 @@
  "Es un cambio grande: tú decides cuándo instalarla.": [
   "packages/look/lib/look/apps3.py:299"
  ],
+ "Escala de grises": [
+  "packages/look/lib/look/fondos.py:618"
+ ],
  "Escritorio": [
   "packages/look/lib/look/apps2.py:947"
  ],
+ "Esmeralda": [
+  "packages/look/lib/look/fondos.py:623"
+ ],
  "Espaciado amplio": [
-  "packages/look/lib/look/apps.py:1621"
+  "packages/look/lib/look/apps.py:1622"
  ],
  "Español (España)": [
-  "packages/look/lib/look/apps.py:1950"
+  "packages/look/lib/look/apps.py:1954"
  ],
  "Español (Latinoamérica)": [
-  "packages/look/lib/look/apps.py:1950"
+  "packages/look/lib/look/apps.py:1954"
  ],
  "Esperar en segundo plano": [
   "packages/look/lib/look/apps3.py:327"
  ],
  "Explorador": [
-  "packages/look/lib/look/apps.py:2107",
+  "packages/look/lib/look/apps.py:2111",
   "packages/look/lib/look/apps3.py:1087"
  ],
  "Explorador - ": [
@@ -565,20 +675,45 @@
  "Fichero:": [
   "packages/look/lib/look/apps3.py:125"
  ],
+ "Firma": [
+  "packages/look/lib/look/fondos.py:573"
+ ],
  "Fondo de escritorio": [
-  "packages/look/lib/look/apps.py:1791"
+  "packages/look/lib/look/apps.py:1795"
  ],
  "Fondo de escritorio:": [
   "packages/look/lib/look/apps.py:1535"
  ],
+ "Fondo de escritorio: %d · %s": [
+  "packages/look/lib/look/fondos.py:723"
+ ],
+ "Fondo marino": [
+  "packages/look/lib/look/fondos.py:488"
+ ],
  "Fondo: %s": [
-  "packages/look/lib/look/apps.py:1765"
+  "packages/look/lib/look/apps.py:1766",
+  "packages/look/lib/look/fondos.py:734"
+ ],
+ "Fondos de PyOS": [
+  "packages/look/lib/look/fondos.py:649"
+ ],
+ "Fondos de PyOS...": [
+  "packages/look/lib/look/apps.py:1544"
  ],
  "Francés": [
-  "packages/look/lib/look/apps.py:1952"
+  "packages/look/lib/look/apps.py:1956"
+ ],
+ "Fuego": [
+  "packages/look/lib/look/fondos.py:396"
  ],
  "Fácil": [
   "packages/look/lib/look/games.py:45"
+ ],
+ "Galaxia": [
+  "packages/look/lib/look/fondos.py:494"
+ ],
+ "Glaciar": [
+  "packages/look/lib/look/fondos.py:603"
  ],
  "Goma": [
   "packages/look/lib/look/apps2.py:241"
@@ -587,7 +722,10 @@
   "packages/look/lib/look/core.py:31"
  ],
  "Grande": [
-  "packages/look/lib/look/apps.py:1605"
+  "packages/look/lib/look/apps.py:1606"
+ ],
+ "Gris carbón": [
+  "packages/look/lib/look/fondos.py:610"
  ],
  "Grosor": [
   "packages/look/lib/look/apps2.py:588"
@@ -621,7 +759,7 @@
   "packages/look/lib/look/apps3.py:125"
  ],
  "Guía de lectura": [
-  "packages/look/lib/look/apps.py:1624"
+  "packages/look/lib/look/apps.py:1625"
  ],
  "HTTP %s - %d bytes en %.1f s": [
   "packages/look/lib/look/web.py:385"
@@ -635,6 +773,12 @@
  "Hay una versión nueva de PyOS: %s": [
   "packages/look/lib/look/core.py:316"
  ],
+ "Hielo": [
+  "packages/look/lib/look/fondos.py:400"
+ ],
+ "Hipnosis": [
+  "packages/look/lib/look/fondos.py:513"
+ ],
  "Historial": [
   "packages/look/lib/look/apps3.py:207"
  ],
@@ -642,7 +786,7 @@
   "packages/look/lib/look/apps3.py:223"
  ],
  "Hora mostrada: %s (reloj del firmware %+d h)": [
-  "packages/look/lib/look/apps.py:1915"
+  "packages/look/lib/look/apps.py:1919"
  ],
  "Hoy": [
   "packages/look/lib/look/apps2.py:886",
@@ -655,13 +799,13 @@
   "packages/look/lib/look/apps.py:1503"
  ],
  "Idioma de PyOS:": [
-  "packages/look/lib/look/apps.py:1557"
+  "packages/look/lib/look/apps.py:1558"
  ],
  "Idioma: %s": [
-  "packages/look/lib/look/apps.py:1739"
+  "packages/look/lib/look/apps.py:1740"
  ],
  "Imagen BMP/PPM:": [
-  "packages/look/lib/look/apps.py:1791"
+  "packages/look/lib/look/apps.py:1795"
  ],
  "Imagen demasiado grande para editar (máx. 1 Mpx)": [
   "packages/look/lib/look/apps2.py:288"
@@ -673,8 +817,8 @@
   "packages/look/lib/look/apps3.py:215"
  ],
  "Imágenes": [
-  "packages/look/lib/look/apps.py:2105",
-  "packages/look/lib/look/apps.py:2060",
+  "packages/look/lib/look/apps.py:2109",
+  "packages/look/lib/look/apps.py:2064",
   "packages/look/lib/look/apps2.py:648",
   "packages/look/lib/look/apps2.py:966"
  ],
@@ -685,13 +829,13 @@
   "packages/look/lib/look/apps3.py:122"
  ],
  "Inglés (EE. UU.)": [
-  "packages/look/lib/look/apps.py:1951"
+  "packages/look/lib/look/apps.py:1955"
  ],
  "Inglés (Reino Unido)": [
-  "packages/look/lib/look/apps.py:1951"
+  "packages/look/lib/look/apps.py:1955"
  ],
  "Iniciar": [
-  "packages/look/lib/look/apps.py:1585"
+  "packages/look/lib/look/apps.py:1586"
  ],
  "Instalando": [
   "packages/look/lib/look/apps3.py:317"
@@ -703,82 +847,109 @@
   "packages/look/lib/look/apps.py:1375",
   "packages/look/lib/look/apps3.py:324"
  ],
+ "Invierno": [
+  "packages/look/lib/look/fondos.py:586"
+ ],
  "Ir": [
   "packages/look/lib/look/web.py:267"
  ],
  "Ir a": [
   "packages/look/lib/look/apps.py:794"
  ],
+ "Isla": [
+  "packages/look/lib/look/fondos.py:454"
+ ],
  "Italiano": [
-  "packages/look/lib/look/apps.py:1952"
+  "packages/look/lib/look/apps.py:1956"
  ],
  "Ju": [
   "packages/look/lib/look/apps2.py:840"
  ],
  "Juegos": [
-  "packages/look/lib/look/apps.py:2101",
-  "packages/look/lib/look/apps.py:2066",
+  "packages/look/lib/look/apps.py:2105",
+  "packages/look/lib/look/apps.py:2070",
   "packages/look/lib/look/games.py:398"
  ],
  "Kernel, ventanas y aplicaciones: 100% Python.": [
-  "packages/look/lib/look/apps.py:1970"
+  "packages/look/lib/look/apps.py:1974"
+ ],
+ "LOOK": [
+  "packages/look/lib/look/fondos.py:576"
  ],
  "LOOK  v": [
-  "packages/look/lib/look/core.py:1208"
+  "packages/look/lib/look/core.py:1218"
  ],
  "LOOK no recordará las ventanas al salir y entrar.": [
-  "packages/look/lib/look/apps.py:1784"
+  "packages/look/lib/look/apps.py:1785"
  ],
  "LOOK recordará las ventanas al salir y entrar.": [
-  "packages/look/lib/look/apps.py:1783"
+  "packages/look/lib/look/apps.py:1784"
  ],
  "LOOK se cierra y se vuelve a abrir en unos segundos.": [
-  "packages/look/lib/look/apps.py:1749"
+  "packages/look/lib/look/apps.py:1750"
  ],
  "La actualización no se confirmó: se volvió a la versión anterior": [
   "packages/look/lib/look/core.py:955"
  ],
  "La ventana se redibuja entera mientras se mueve.": [
-  "packages/look/lib/look/apps.py:1775"
+  "packages/look/lib/look/apps.py:1776"
  ],
  "La versión %s está lista.": [
   "packages/look/lib/look/apps3.py:306"
  ],
+ "Lago en calma": [
+  "packages/look/lib/look/fondos.py:437"
+ ],
  "Las ventanas que abras a partir de ahora ya salen en el idioma elegido. Para cambiar también lo que ya está abierto, vuelve a abrir LOOK (las ventanas que lo permiten se recuperan).": [
-  "packages/look/lib/look/apps.py:1560"
+  "packages/look/lib/look/apps.py:1561"
+ ],
+ "Lavanda": [
+  "packages/look/lib/look/fondos.py:394"
  ],
  "Lectura": [
-  "packages/look/lib/look/apps.py:1569"
+  "packages/look/lib/look/apps.py:1570"
  ],
  "Lectura fácil": [
-  "packages/look/lib/look/apps.py:1619"
+  "packages/look/lib/look/apps.py:1620"
  ],
  "Lento": [
-  "packages/look/lib/look/apps.py:1646"
+  "packages/look/lib/look/apps.py:1647"
  ],
  "Limpiar": [
   "packages/look/lib/look/apps3.py:417"
  ],
  "Linux": [
-  "packages/look/lib/look/apps.py:1872"
+  "packages/look/lib/look/apps.py:1876"
  ],
  "Lista para usar": [
   "packages/look/lib/look/apps3.py:318"
  ],
+ "Lluvia": [
+  "packages/look/lib/look/fondos.py:591"
+ ],
  "Lo hace todo más grande y nítido. El 200 % necesita una pantalla grande.": [
-  "packages/look/lib/look/apps.py:1602"
+  "packages/look/lib/look/apps.py:1603"
  ],
  "Los avisos no salen encima de lo que haces: se guardan y la barra dice cuántos hay.": [
-  "packages/look/lib/look/apps.py:1631"
+  "packages/look/lib/look/apps.py:1632"
  ],
  "Los avisos no se van solos": [
-  "packages/look/lib/look/apps.py:1633"
+  "packages/look/lib/look/apps.py:1634"
  ],
  "Los iconos del escritorio se abren con un clic.": [
-  "packages/look/lib/look/apps.py:1647"
+  "packages/look/lib/look/apps.py:1648"
  ],
  "Lu": [
   "packages/look/lib/look/apps2.py:840"
+ ],
+ "Luna llena": [
+  "packages/look/lib/look/fondos.py:423"
+ ],
+ "Lunares": [
+  "packages/look/lib/look/fondos.py:523"
+ ],
+ "Lunares azules": [
+  "packages/look/lib/look/fondos.py:526"
  ],
  "Lápiz": [
   "packages/look/lib/look/apps2.py:241"
@@ -798,71 +969,95 @@
  "Ma": [
   "packages/look/lib/look/apps2.py:840"
  ],
+ "Mantel de picnic": [
+  "packages/look/lib/look/fondos.py:516"
+ ],
+ "Mar abierto": [
+  "packages/look/lib/look/fondos.py:602"
+ ],
  "Marca del teclado muy visible": [
-  "packages/look/lib/look/apps.py:1606"
+  "packages/look/lib/look/apps.py:1607"
  ],
  "Matar": [
   "packages/look/lib/look/apps.py:1264"
  ],
  "Maximizar": [
-  "packages/look/lib/look/core.py:1352"
+  "packages/look/lib/look/core.py:1362"
  ],
  "Mayús": [
   "packages/look/lib/look/core.py:266"
  ],
+ "Medianoche": [
+  "packages/look/lib/look/fondos.py:397"
+ ],
  "Medio": [
   "packages/look/lib/look/games.py:45"
  ],
+ "Melocotón": [
+  "packages/look/lib/look/fondos.py:398"
+ ],
  "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": [
   "packages/look/lib/look/apps.py:1288"
+ ],
+ "Menta": [
+  "packages/look/lib/look/fondos.py:395"
+ ],
+ "Menta y nata": [
+  "packages/look/lib/look/fondos.py:508"
  ],
  "Mi": [
   "packages/look/lib/look/apps2.py:840"
  ],
  "Minimizar": [
-  "packages/look/lib/look/core.py:1349"
+  "packages/look/lib/look/core.py:1359"
  ],
  "Modo concentración": [
-  "packages/look/lib/look/apps.py:1636"
+  "packages/look/lib/look/apps.py:1637"
+ ],
+ "Mondrian": [
+  "packages/look/lib/look/fondos.py:531"
  ],
  "Monitor": [
-  "packages/look/lib/look/apps.py:2108",
+  "packages/look/lib/look/apps.py:2112",
   "packages/look/lib/look/apps3.py:13",
   "packages/look/lib/look/apps3.py:1088",
   "packages/look/lib/look/apps3.py:85",
   "packages/look/lib/look/apps3.py:90"
  ],
+ "Montañas al alba": [
+  "packages/look/lib/look/fondos.py:408"
+ ],
  "Mover al escritorio %d": [
-  "packages/look/lib/look/core.py:1357"
+  "packages/look/lib/look/core.py:1367"
  ],
  "Movilidad": [
-  "packages/look/lib/look/apps.py:1569"
+  "packages/look/lib/look/apps.py:1570"
  ],
  "Muy grande": [
-  "packages/look/lib/look/apps.py:1605"
+  "packages/look/lib/look/apps.py:1606"
  ],
  "Muy lento": [
-  "packages/look/lib/look/apps.py:1646"
+  "packages/look/lib/look/apps.py:1647"
  ],
  "Más espacio entre letras y entre líneas al leer textos largos (ayuda con la dislexia).": [
-  "packages/look/lib/look/apps.py:1622"
+  "packages/look/lib/look/apps.py:1623"
  ],
  "Más lento: tienes más tiempo entre los dos clics.": [
-  "packages/look/lib/look/apps.py:1645"
+  "packages/look/lib/look/apps.py:1646"
  ],
  "Más tarde": [
   "packages/look/lib/look/apps3.py:324",
   "packages/look/lib/look/apps3.py:329"
  ],
  "Nada cambia al pasar el ratón y las ventanas se mueven con un contorno.": [
-  "packages/look/lib/look/apps.py:1629"
+  "packages/look/lib/look/apps.py:1630"
  ],
  "Nada encontrado": [
   "packages/look/lib/look/apps3.py:862"
  ],
  "Navegador": [
-  "packages/look/lib/look/apps.py:2103",
-  "packages/look/lib/look/apps.py:2058",
+  "packages/look/lib/look/apps.py:2107",
+  "packages/look/lib/look/apps.py:2062",
   "packages/look/lib/look/apps2.py:964",
   "packages/look/lib/look/web.py:249"
  ],
@@ -872,15 +1067,30 @@
  "Navegador: página cargada\n%s": [
   "packages/look/lib/look/web.py:387"
  ],
+ "Negro": [
+  "packages/look/lib/look/fondos.py:609"
+ ],
  "Negro, blanco y amarillo, con bordes marcados.": [
-  "packages/look/lib/look/apps.py:1610"
+  "packages/look/lib/look/apps.py:1611"
+ ],
+ "Nevada": [
+  "packages/look/lib/look/fondos.py:474"
+ ],
+ "Neón": [
+  "packages/look/lib/look/fondos.py:548"
+ ],
+ "Neón rosa": [
+  "packages/look/lib/look/fondos.py:620"
+ ],
+ "Niebla": [
+  "packages/look/lib/look/fondos.py:592"
  ],
  "No": [
-  "packages/look/lib/look/apps.py:1598",
-  "packages/look/lib/look/apps.py:1554"
+  "packages/look/lib/look/apps.py:1599",
+  "packages/look/lib/look/apps.py:1555"
  ],
  "No arrancar": [
-  "packages/look/lib/look/apps.py:1588"
+  "packages/look/lib/look/apps.py:1589"
  ],
  "No existe %s:\n%s": [
   "packages/look/lib/look/apps.py:787"
@@ -889,10 +1099,10 @@
   "packages/look/lib/look/apps.py:947"
  ],
  "No hay teclado PS/2 que configurar (%s).": [
-  "packages/look/lib/look/apps.py:1799"
+  "packages/look/lib/look/apps.py:1803"
  ],
  "No hay teclado PS/2: se aplicará cuando lo haya.": [
-  "packages/look/lib/look/apps.py:1705"
+  "packages/look/lib/look/apps.py:1706"
  ],
  "No se ha podido instalar": [
   "packages/look/lib/look/apps3.py:318"
@@ -901,7 +1111,7 @@
   "packages/look/lib/look/apps3.py:310"
  ],
  "No se pudieron cargar:\n": [
-  "packages/look/bin/look.py:179"
+  "packages/look/bin/look.py:180"
  ],
  "No se pudo abrir %s: %s": [
   "packages/look/lib/look/apps2.py:285"
@@ -916,8 +1126,8 @@
   "packages/look/lib/look/apps3.py:124"
  ],
  "No se pudo guardar: %s": [
-  "packages/look/lib/look/apps.py:1733",
-  "packages/look/lib/look/apps.py:1697"
+  "packages/look/lib/look/apps.py:1734",
+  "packages/look/lib/look/apps.py:1698"
  ],
  "No se pudo pegar %s:\n%s": [
   "packages/look/lib/look/apps.py:768"
@@ -936,7 +1146,10 @@
   "packages/look/lib/look/apps3.py:85"
  ],
  "No se puede: %s": [
-  "packages/look/lib/look/apps.py:1717"
+  "packages/look/lib/look/apps.py:1718"
+ ],
+ "Noche estrellada": [
+  "packages/look/lib/look/fondos.py:427"
  ],
  "Nombre (o parte) a buscar en %s:": [
   "packages/look/lib/look/apps3.py:592"
@@ -945,14 +1158,14 @@
   "packages/look/lib/look/apps.py:693"
  ],
  "Normal": [
-  "packages/look/lib/look/apps.py:1646",
-  "packages/look/lib/look/apps.py:1605"
+  "packages/look/lib/look/apps.py:1647",
+  "packages/look/lib/look/apps.py:1606"
  ],
  "Notas": [
   "packages/look/lib/look/apps.py:849",
   "packages/look/lib/look/apps.py:946",
-  "packages/look/lib/look/apps.py:2097",
-  "packages/look/lib/look/apps.py:2056"
+  "packages/look/lib/look/apps.py:2101",
+  "packages/look/lib/look/apps.py:2060"
  ],
  "Notas - %s%s": [
   "packages/look/lib/look/apps.py:868"
@@ -963,7 +1176,7 @@
   "packages/look/lib/look/apps.py:818"
  ],
  "Nueva terminal": [
-  "packages/look/lib/look/apps.py:2084"
+  "packages/look/lib/look/apps.py:2088"
  ],
  "Nuevo": [
   "packages/look/lib/look/apps.py:860",
@@ -972,14 +1185,32 @@
  "Nuevo nombre para %s:": [
   "packages/look/lib/look/apps.py:707"
  ],
+ "Núcleo": [
+  "packages/look/lib/look/fondos.py:560"
+ ],
  "ORDEN": [
   "packages/look/lib/look/apps.py:1304"
+ ],
+ "Océano": [
+  "packages/look/lib/look/fondos.py:393"
+ ],
+ "Ondas": [
+  "packages/look/lib/look/fondos.py:511"
  ],
  "Orden": [
   "packages/look/lib/look/apps3.py:788"
  ],
+ "Orgullo LGTBIQ+ y trans": [
+  "packages/look/lib/look/fondos.py:629"
+ ],
+ "Orgullo femboy": [
+  "packages/look/lib/look/fondos.py:633"
+ ],
+ "Otoño": [
+  "packages/look/lib/look/fondos.py:584"
+ ],
  "Otra...": [
-  "packages/look/lib/look/apps.py:1544"
+  "packages/look/lib/look/apps.py:1545"
  ],
  "PNM truncado": [
   "packages/look/lib/look/image.py:121",
@@ -988,9 +1219,12 @@
  "PROBLEMAS": [
   "packages/look/lib/look/apps3.py:137"
  ],
+ "Paginación": [
+  "packages/look/lib/look/fondos.py:562"
+ ],
  "Paint": [
-  "packages/look/lib/look/apps.py:2104",
-  "packages/look/lib/look/apps.py:2059",
+  "packages/look/lib/look/apps.py:2108",
+  "packages/look/lib/look/apps.py:2063",
   "packages/look/lib/look/apps2.py:259",
   "packages/look/lib/look/apps2.py:306",
   "packages/look/lib/look/apps2.py:310",
@@ -1005,16 +1239,22 @@
   "packages/look/lib/look/apps2.py:333"
  ],
  "Pantalla ": [
-  "packages/look/lib/look/apps.py:1863"
+  "packages/look/lib/look/apps.py:1867"
  ],
  "Pantalla: framebuffer real del adaptador de vídeo,": [
-  "packages/look/lib/look/apps.py:1971"
+  "packages/look/lib/look/apps.py:1975"
  ],
  "Paquete .ucb:": [
   "packages/look/lib/look/apps3.py:215"
  ],
+ "Paquetes de red": [
+  "packages/look/lib/look/fondos.py:564"
+ ],
  "Parar": [
   "packages/look/usr/share/look/apps/reloj.py:49"
+ ],
+ "Pastel": [
+  "packages/look/lib/look/fondos.py:547"
  ],
  "Pegar": [
   "packages/look/lib/look/apps.py:816"
@@ -1022,21 +1262,39 @@
  "Pestaña": [
   "packages/look/lib/look/apps3.py:538"
  ],
+ "Pinar": [
+  "packages/look/lib/look/fondos.py:446"
+ ],
+ "Planeta": [
+  "packages/look/lib/look/fondos.py:498"
+ ],
+ "Plano": [
+  "packages/look/lib/look/fondos.py:519"
+ ],
+ "Playa": [
+  "packages/look/lib/look/fondos.py:470"
+ ],
  "Poner a 0": [
   "packages/look/usr/share/look/apps/reloj.py:36"
  ],
  "Portugués (Brasil)": [
-  "packages/look/lib/look/apps.py:1953"
+  "packages/look/lib/look/apps.py:1957"
  ],
  "Portugués (Portugal)": [
-  "packages/look/lib/look/apps.py:1953"
+  "packages/look/lib/look/apps.py:1957"
+ ],
+ "Precaución": [
+  "packages/look/lib/look/fondos.py:507"
+ ],
+ "Primavera": [
+  "packages/look/lib/look/fondos.py:580"
  ],
  "Procesos": [
   "packages/look/lib/look/apps.py:1258",
-  "packages/look/lib/look/apps.py:2098",
+  "packages/look/lib/look/apps.py:2102",
   "packages/look/lib/look/apps.py:1347",
   "packages/look/lib/look/apps.py:1352",
-  "packages/look/lib/look/apps.py:2057"
+  "packages/look/lib/look/apps.py:2061"
  ],
  "Propiedades": [
   "packages/look/lib/look/apps.py:806",
@@ -1048,8 +1306,11 @@
  "Puedes seguir usando el ordenador mientras tanto.": [
   "packages/look/lib/look/apps3.py:304"
  ],
+ "Puesta de sol en el mar": [
+  "packages/look/lib/look/fondos.py:417"
+ ],
  "Puntero del ratón": [
-  "packages/look/lib/look/apps.py:1604"
+  "packages/look/lib/look/apps.py:1605"
  ],
  "Puntos: %d   Récord: %d": [
   "packages/look/lib/look/games.py:378"
@@ -1061,7 +1322,16 @@
   "packages/look/lib/look/apps.py:1347"
  ],
  "PyOS LOOK ": [
-  "packages/look/lib/look/apps.py:1967"
+  "packages/look/lib/look/apps.py:1971"
+ ],
+ "PyOS azul": [
+  "packages/look/lib/look/fondos.py:556"
+ ],
+ "PyOS grafito": [
+  "packages/look/lib/look/fondos.py:557"
+ ],
+ "Píxeles": [
+  "packages/look/lib/look/fondos.py:552"
  ],
  "Qué trae": [
   "packages/look/lib/look/apps3.py:325"
@@ -1070,26 +1340,32 @@
   "packages/look/lib/look/apps3.py:382",
   "packages/look/lib/look/apps3.py:385"
  ],
+ "Rayas diagonales": [
+  "packages/look/lib/look/fondos.py:505"
+ ],
  "Recordar las ventanas de cada escritorio al volver:": [
-  "packages/look/lib/look/apps.py:1551"
+  "packages/look/lib/look/apps.py:1552"
  ],
  "Rect": [
   "packages/look/lib/look/apps2.py:241"
  ],
  "Red": [
-  "packages/look/lib/look/apps.py:1851",
-  "packages/look/lib/look/apps.py:1853",
-  "packages/look/lib/look/apps.py:1856"
+  "packages/look/lib/look/apps.py:1855",
+  "packages/look/lib/look/apps.py:1857",
+  "packages/look/lib/look/apps.py:1860"
  ],
  "Reducir movimiento": [
-  "packages/look/lib/look/apps.py:1628"
+  "packages/look/lib/look/apps.py:1629"
  ],
  "Reiniciar": [
-  "packages/look/lib/look/apps.py:2040",
-  "packages/look/lib/look/apps.py:2072"
+  "packages/look/lib/look/apps.py:2044",
+  "packages/look/lib/look/apps.py:2076"
  ],
  "Reiniciar ahora": [
   "packages/look/lib/look/apps3.py:329"
+ ],
+ "Rejilla": [
+  "packages/look/lib/look/fondos.py:518"
  ],
  "Reloj": [
   "packages/look/lib/look/apps.py:1504",
@@ -1108,13 +1384,13 @@
   "packages/look/lib/look/apps.py:1458"
  ],
  "Resalta la línea que estás leyendo en Notas, Ayuda e informes.": [
-  "packages/look/lib/look/apps.py:1625"
+  "packages/look/lib/look/apps.py:1626"
  ],
  "Restaurar": [
-  "packages/look/lib/look/core.py:1349"
+  "packages/look/lib/look/core.py:1359"
  ],
  "Restaurar tamaño": [
-  "packages/look/lib/look/core.py:1352"
+  "packages/look/lib/look/core.py:1362"
  ],
  "Ruta del BMP/PPM/PGM:": [
   "packages/look/lib/look/apps2.py:762"
@@ -1132,22 +1408,22 @@
   "packages/look/lib/look/games.py:416"
  ],
  "Salir": [
-  "packages/look/lib/look/apps.py:2016"
+  "packages/look/lib/look/apps.py:2020"
  ],
  "Salir a PyOS Term": [
-  "packages/look/lib/look/apps.py:2071"
+  "packages/look/lib/look/apps.py:2075"
  ],
  "Salir de LOOK": [
-  "packages/look/lib/look/apps.py:2016"
+  "packages/look/lib/look/apps.py:2020"
  ],
  "Se empieza a usar cuando reinicias el ordenador.": [
   "packages/look/lib/look/apps3.py:307"
  ],
  "Se mueve un contorno; la ventana se coloca al soltar (rápido).": [
-  "packages/look/lib/look/apps.py:1774"
+  "packages/look/lib/look/apps.py:1775"
  ],
  "Se quedan hasta que los cierras con un clic: tienes todo el tiempo para leerlos.": [
-  "packages/look/lib/look/apps.py:1634"
+  "packages/look/lib/look/apps.py:1635"
  ],
  "Seguir": [
   "packages/look/usr/share/look/apps/reloj.py:45"
@@ -1155,6 +1431,12 @@
  "Seguridad": [
   "packages/look/lib/look/apps3.py:186",
   "packages/look/lib/look/apps3.py:1093"
+ ],
+ "Selva": [
+  "packages/look/lib/look/fondos.py:595"
+ ],
+ "Sepia": [
+  "packages/look/lib/look/fondos.py:617"
  ],
  "Serpiente": [
   "packages/look/lib/look/games.py:285",
@@ -1167,18 +1449,24 @@
   "packages/look/lib/look/apps.py:1504",
   "packages/look/lib/look/apps3.py:438"
  ],
+ "Siguiente": [
+  "packages/look/lib/look/fondos.py:668"
+ ],
  "Sin avisos": [
   "packages/look/lib/look/apps3.py:450"
  ],
+ "Sintetizador": [
+  "packages/look/lib/look/fondos.py:537"
+ ],
  "Sistema": [
   "packages/look/lib/look/apps.py:1504",
-  "packages/look/lib/look/apps.py:1835"
+  "packages/look/lib/look/apps.py:1839"
  ],
  "Sistema...": [
   "packages/look/lib/look/apps3.py:1102"
  ],
  "Solo se ve la ventana que usas; el escritorio queda limpio.": [
-  "packages/look/lib/look/apps.py:1637"
+  "packages/look/lib/look/apps.py:1638"
  ],
  "Subir": [
   "packages/look/lib/look/apps.py:508"
@@ -1199,12 +1487,15 @@
   "packages/look/lib/look/apps2.py:840"
  ],
  "Sí": [
-  "packages/look/lib/look/apps.py:1598",
-  "packages/look/lib/look/apps.py:2042",
-  "packages/look/lib/look/apps.py:1553"
+  "packages/look/lib/look/apps.py:1599",
+  "packages/look/lib/look/apps.py:2046",
+  "packages/look/lib/look/apps.py:1554"
+ ],
+ "Tablero": [
+  "packages/look/lib/look/fondos.py:515"
  ],
  "Tamaño de todo (texto, botones, iconos)": [
-  "packages/look/lib/look/apps.py:1601"
+  "packages/look/lib/look/apps.py:1602"
  ],
  "Tamaño: %s (%d bytes)": [
   "packages/look/lib/look/apps3.py:637"
@@ -1213,19 +1504,20 @@
   "packages/look/lib/look/apps.py:1503"
  ],
  "Teclado lento": [
-  "packages/look/lib/look/apps.py:1642"
+  "packages/look/lib/look/apps.py:1643"
  ],
  "Teclas fijas": [
-  "packages/look/lib/look/apps.py:1639"
+  "packages/look/lib/look/apps.py:1640"
  ],
  "Tema (se aplica al pulsarlo):": [
   "packages/look/lib/look/apps.py:1527"
  ],
  "Terminal": [
-  "packages/look/lib/look/apps.py:2095",
+  "packages/look/lib/look/apps.py:2099",
   "packages/look/lib/look/apps.py:97",
-  "packages/look/lib/look/apps.py:2054",
-  "packages/look/lib/look/apps2.py:960"
+  "packages/look/lib/look/apps.py:2058",
+  "packages/look/lib/look/apps2.py:960",
+  "packages/look/lib/look/fondos.py:550"
  ],
  "Terminal aquí": [
   "packages/look/lib/look/apps.py:510",
@@ -1244,8 +1536,14 @@
  "Tipo: ": [
   "packages/look/lib/look/apps3.py:632"
  ],
+ "Todos son opcionales. Página %d de %d": [
+  "packages/look/lib/look/fondos.py:696"
+ ],
  "Tonos tranquilos, sin blanco que deslumbre. Para quien se cansa con colores fuertes.": [
-  "packages/look/lib/look/apps.py:1613"
+  "packages/look/lib/look/apps.py:1614"
+ ],
+ "Tormenta": [
+  "packages/look/lib/look/fondos.py:485"
  ],
  "Trae arreglos de fallos.": [
   "packages/look/lib/look/apps3.py:292"
@@ -1263,16 +1561,22 @@
   "packages/look/lib/look/apps3.py:300"
  ],
  "Un marco grueso, amarillo y negro, en el botón que se pulsa con Intro.": [
-  "packages/look/lib/look/apps.py:1607"
+  "packages/look/lib/look/apps.py:1608"
  ],
  "Un puntero más grande se encuentra antes.": [
-  "packages/look/lib/look/apps.py:1604"
+  "packages/look/lib/look/apps.py:1605"
  ],
  "Una tecla mantenida tarda más en repetirse y se ignoran las pulsaciones dobles sin querer.": [
-  "packages/look/lib/look/apps.py:1643"
+  "packages/look/lib/look/apps.py:1644"
+ ],
+ "Uva": [
+  "packages/look/lib/look/fondos.py:401"
+ ],
+ "Vaporwave": [
+  "packages/look/lib/look/fondos.py:619"
  ],
  "Velocidad del doble clic": [
-  "packages/look/lib/look/apps.py:1645"
+  "packages/look/lib/look/apps.py:1646"
  ],
  "Ver detalles": [
   "packages/look/lib/look/apps3.py:331"
@@ -1281,7 +1585,13 @@
   "packages/look/lib/look/apps3.py:419"
  ],
  "Ver mejor": [
-  "packages/look/lib/look/apps.py:1569"
+  "packages/look/lib/look/apps.py:1570"
+ ],
+ "Verano": [
+  "packages/look/lib/look/fondos.py:582"
+ ],
+ "Verde oscuro": [
+  "packages/look/lib/look/fondos.py:612"
  ],
  "Versión nueva: %s": [
   "packages/look/lib/look/apps3.py:289"
@@ -1290,7 +1600,10 @@
   "packages/look/lib/look/apps2.py:840"
  ],
  "VirtualBox y QEMU dan la hora local del host al firmware.": [
-  "packages/look/lib/look/apps.py:1917"
+  "packages/look/lib/look/apps.py:1921"
+ ],
+ "Volcán": [
+  "packages/look/lib/look/fondos.py:442"
  ],
  "Volumen: %s%s": [
   "packages/look/lib/look/apps3.py:639"
@@ -1300,27 +1613,30 @@
   "packages/look/lib/look/apps3.py:206"
  ],
  "Volver a abrir": [
-  "packages/look/lib/look/apps.py:1750"
+  "packages/look/lib/look/apps.py:1751"
  ],
  "Volver a abrir LOOK": [
-  "packages/look/lib/look/apps.py:1748",
-  "packages/look/lib/look/apps.py:1564",
-  "packages/look/lib/look/apps.py:1563"
+  "packages/look/lib/look/apps.py:1749",
+  "packages/look/lib/look/apps.py:1565",
+  "packages/look/lib/look/apps.py:1564"
  ],
  "Ya está descargada.": [
   "packages/look/lib/look/apps3.py:297"
  ],
  "Your machine. Your system. Your rules.": [
-  "packages/look/lib/look/apps.py:1976"
+  "packages/look/lib/look/apps.py:1980"
+ ],
+ "Zigzag retro": [
+  "packages/look/lib/look/fondos.py:510"
  ],
  "abre el menú PyOS (luego flechas, una letra salta a esa opción)": [
   "packages/look/lib/look/apps2.py:948"
  ],
  "al abrirse": [
-  "packages/look/lib/look/apps.py:1996"
+  "packages/look/lib/look/apps.py:2000"
  ],
  "al atender el ratón o el teclado": [
-  "packages/look/lib/look/core.py:1890"
+  "packages/look/lib/look/core.py:1900"
  ],
  "al borde izq./der.: media pantalla; arriba: maximizar": [
   "packages/look/lib/look/apps2.py:951"
@@ -1359,7 +1675,8 @@
   "packages/look/lib/look/apps.py:776"
  ],
  "degradado del tema": [
-  "packages/look/lib/look/apps.py:1765"
+  "packages/look/lib/look/apps.py:1766",
+  "packages/look/lib/look/fondos.py:734"
  ],
  "demasiadas ventanas": [
   "packages/look/lib/look/apps3.py:1052"
@@ -1377,16 +1694,16 @@
   "packages/look/lib/look/web.py:389"
  ],
  "en el servidor de ventanas": [
-  "packages/look/lib/look/core.py:1842"
+  "packages/look/lib/look/core.py:1852"
  ],
  "en segundo plano": [
-  "packages/look/lib/look/core.py:1836"
+  "packages/look/lib/look/core.py:1846"
  ],
  "encontrado en la línea %d": [
   "packages/look/lib/look/apps.py:1096"
  ],
  "entorno gráfico de PyOS": [
-  "packages/look/lib/look/apps.py:1968"
+  "packages/look/lib/look/apps.py:1972"
  ],
  "error al guardar: %s": [
   "packages/look/lib/look/apps.py:913"
@@ -1415,7 +1732,8 @@
   "packages/look/lib/look/apps2.py:966"
  ],
  "fondo de escritorio: %s": [
-  "packages/look/lib/look/core.py:1176"
+  "packages/look/lib/look/core.py:1176",
+  "packages/look/lib/look/core.py:1186"
  ],
  "formato no reconocido (BMP, PPM o PGM)": [
   "packages/look/lib/look/image.py:131"
@@ -1440,7 +1758,7 @@
   "packages/look/lib/look/apps.py:946"
  ],
  "look: no se puede usar la pantalla gráfica: %s": [
-  "packages/look/bin/look.py:135"
+  "packages/look/bin/look.py:136"
  ],
  "maximiza / restaura": [
   "packages/look/lib/look/apps2.py:952"
@@ -1455,7 +1773,7 @@
   "packages/look/lib/look/apps.py:775"
  ],
  "no disponible (arranque nativo)": [
-  "packages/look/lib/look/apps.py:1873"
+  "packages/look/lib/look/apps.py:1877"
  ],
  "no es un BMP": [
   "packages/look/lib/look/image.py:39"
@@ -1494,7 +1812,7 @@
   "packages/look/lib/look/web.py:288"
  ],
  "ratón y teclado PS/2 manejados por el kernel PyOS.": [
-  "packages/look/lib/look/apps.py:1972"
+  "packages/look/lib/look/apps.py:1976"
  ],
  "relleno en %d ms": [
   "packages/look/lib/look/apps2.py:525"
@@ -1512,16 +1830,16 @@
   "packages/look/lib/look/apps2.py:957"
  ],
  "sin configurar (DHCP: %s)": [
-  "packages/look/lib/look/apps.py:1856"
+  "packages/look/lib/look/apps.py:1860"
  ],
  "sin guardar": [
   "packages/look/lib/look/apps2.py:634"
  ],
  "sin ratón: Super/F1 menú, flechas e Intro": [
-  "packages/look/bin/look.py:181"
+  "packages/look/bin/look.py:182"
  ],
  "sin teclado PS/2": [
-  "packages/look/lib/look/apps.py:1580"
+  "packages/look/lib/look/apps.py:1581"
  ],
  "sin título": [
   "packages/look/lib/look/apps.py:868"
@@ -1530,7 +1848,7 @@
   "packages/look/lib/look/apps2.py:59"
  ],
  "solo 127.0.0.1 (%s)": [
-  "packages/look/lib/look/apps.py:1851"
+  "packages/look/lib/look/apps.py:1855"
  ],
  "solo 8 bits por canal": [
   "packages/look/lib/look/image.py:109"
@@ -1545,7 +1863,7 @@
   "packages/look/lib/look/games.py:184"
  ],
  "¿Apagar el equipo?%s": [
-  "packages/look/lib/look/apps.py:2041"
+  "packages/look/lib/look/apps.py:2045"
  ],
  "¿Borrar el archivo \"%s\"?": [
   "packages/look/lib/look/apps.py:727"
@@ -1554,7 +1872,7 @@
   "packages/look/lib/look/apps.py:724"
  ],
  "¿Cerrar la sesión?%s": [
-  "packages/look/lib/look/apps.py:2029"
+  "packages/look/lib/look/apps.py:2033"
  ],
  "¿Descartar el dibujo actual?": [
   "packages/look/lib/look/apps2.py:310"
@@ -1566,10 +1884,13 @@
   "packages/look/lib/look/apps.py:946"
  ],
  "¿Reiniciar el equipo?%s": [
-  "packages/look/lib/look/apps.py:2041"
+  "packages/look/lib/look/apps.py:2045"
  ],
  "¿Salir a PyOS Term?": [
-  "packages/look/lib/look/apps.py:2016"
+  "packages/look/lib/look/apps.py:2020"
+ ],
+ "Ámbar": [
+  "packages/look/lib/look/fondos.py:622"
  ],
  "órdenes de dibujo no válidas": [
   "packages/look/lib/look/apps3.py:1071"
