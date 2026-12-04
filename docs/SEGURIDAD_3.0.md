@@ -42,7 +42,9 @@ Las decisiones de fondo están en el ADR (D18–D20, E12–E14) y en `docs/DECIS
   700).
 - **Invitado:** desactivado por defecto (`sesion.invitado = si` en `/etc/pyos.conf` lo activa).
   El invitado entra con el usuario `invitado` y sin contraseña. Usa una carpeta temporal con un
-  uid ≥ 60000 que se borra al cerrar la sesión.
+  uid ≥ 60000 que se borra al cerrar la sesión. 3.1.0: activado, la pantalla de inicio lo ofrece
+  también con **F2** («F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)»); desactivado, F2 no hace
+  nada.
 - **Entrada automática:** si `/etc/pyos/autologin` (uid 0, sin escritura para otros) nombra una
   cuenta, login entra en ella sin pedir contraseña. Es el modo de un solo usuario: al salir de
   la sesión, el equipo se apaga, como en la 2.x. Elevar sigue pidiendo la contraseña. Las

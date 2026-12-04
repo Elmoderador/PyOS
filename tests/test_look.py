@@ -700,3 +700,42 @@ def test_fuzz_corto_sin_excepciones(image):
     assert not S.errors, S.errors
     assert "has salido de PyOS LOOK" in t
     assert "No such file" in log, log
+
+
+def test_galeria_de_fondos(image):
+    """3.1.0: Ajustes > Apariencia > «Fondos de PyOS...»: galería con teclado, el 101 y el 100."""
+    S = LookSession(image)
+    sx, sy = (W - 720) // 2 - 60 + 1, (H - 34 - 480) // 2 - 60 + 26          # Ajustes (720x480)
+    px = lambda frame, x, y: frame[(y * W + x) * 4 + 2] << 16 | frame[(y * W + x) * 4 + 1] << 8 | frame[(y * W + x) * 4]  # noqa
+
+    def script(s):
+        s.click(*ICON(5), double=True)                  # Ajustes > Apariencia
+        time.sleep(0.6)
+        # fila de fondos: Degradado (96) paisaje (80) serpiente (96) y «Fondos de PyOS...»
+        s.click(sx + 170 + 96 + 6 + 80 + 6 + 96 + 6 + 40, sy + 208 + 15)
+        time.sleep(2.0)
+        s.shot("galeria")
+        s.keys(b"\x1b[F", 1.5)                          # Fin: el 101 (última página)
+        s.shot("galeria_fin")
+        s.keys(b"\r", 2.0)                              # Intro: se pone de fondo
+        s.shot("galeria_101")
+        s.keys(b"\x1b[D", 0.6)                          # flecha izquierda: el 100
+        s.keys(b"\r", 2.0)
+        s.keys(b"\x1bw", 0.6)                           # cierra la galería
+        s.keys(b"\x1bw", 0.6)                           # y Ajustes
+        s.shot("fondo_100")
+        exit_look(s)
+    S.after = ["cat /root/.look.conf", "cat /root/.look.log", "halt"]
+    t = S.run(script)
+    assert not S.errors, S.errors
+    for n in S.shots:
+        save(S, n)
+    tail = t.split("has salido de PyOS LOOK")[1]
+    assert "wallpaper=fondo:100" in tail
+    assert "No such file" in tail.split("cat /root/.look.log")[1].split("prueba@pyos:")[0]   # ningún fallo
+    assert S.shots["galeria"] != S.shots["galeria_fin"]
+    f = S.shots["fondo_100"]
+    assert px(f, 3, 3) == 0xE40303                      # franja roja del arcoíris, arriba a la izquierda
+    assert px(f, W - 4, H - 34 - 4) == 0x750787         # franja violeta, abajo a la derecha
+    colores_centro = {px(f, W // 2, y) for y in range(200, 560, 4)}
+    assert {0x5BCEFA, 0xF5A9B8, 0xFFFFFF} <= colores_centro   # el corazón con la bandera trans

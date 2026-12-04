@@ -10,7 +10,7 @@ DESKS = 4
 ICON_GRID = 88
 DOUBLE_MS = 450
 CONF = "/etc/look.conf"
-VERSION = "3.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
+VERSION = "3.1.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
 # Versión de la API para aplicaciones de terceros (Window, LOOK_APPS, órdenes de dibujo,
 # eventos). Sube solo cuando un cambio rompe plugins existentes; ver CHANGELOG.md.
 LOOK_API = 2
@@ -1169,6 +1169,16 @@ class WM:
         self.wall = None
         p = SETTINGS.get("wallpaper", "")
         if not p:
+            return
+        if p.startswith("fondo:"):                 # 3.1.0: uno de los fondos incluidos
+            n = fondo_de_ajuste(p)
+            if not n:
+                self.notice = tr("fondo de escritorio: %s") % p
+                return
+            H = self.H - TASK_H
+            r = FONDOS_RES
+            w, h, px = fondo_render(n, -(-self.W // r), -(-H // r))
+            self.wall = (0, 0, w, h, bytes(px), r)
             return
         try:
             w, h, px = load(p)

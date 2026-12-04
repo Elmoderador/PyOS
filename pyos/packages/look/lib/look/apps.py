@@ -1541,6 +1541,7 @@ class Settings(Window):
                 pass
             cur = SETTINGS.get("wallpaper", "")
             items = [(label, self._wall(path), cur == path) for label, path in walls]
+            items.append((tr("Fondos de PyOS..."), self._galeria, cur.startswith("fondo:")))
             items.append((tr("Otra..."), self._wall_other))
             y = self.button_row(bx, y + FH + 6, items, maxw=avail) + 14
             y = self.para(bx, y, tr("Al mover y redimensionar ventanas:"), avail, "text") - FH
@@ -1783,6 +1784,9 @@ class Settings(Window):
             self.msg = (tr("LOOK recordará las ventanas al salir y entrar.") if v == "si"
                         else tr("LOOK no recordará las ventanas al salir y entrar."))
         return f
+
+    def _galeria(self):
+        self.wm.add(FondosGaleria())
 
     def _wall_other(self):
         def done(v):

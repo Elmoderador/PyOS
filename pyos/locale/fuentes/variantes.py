@@ -27,6 +27,9 @@ V["en-GB"] = {
             "Calm tones, without dazzling white. For people who get tired with strong colours.",
         "formato no reconocido (BMP, PPM o PGM)": "format not recognised (BMP, PPM or PGM)",
         "Pantalla: framebuffer real del adaptador de vídeo,": "Screen: the real framebuffer of the video adaptor,",
+        # 3.1.0: fondos de PyOS
+        "Escala de grises": "Greyscale",
+        "Gris carbón": "Charcoal grey",
     },
     "sistema": {
         "Necesita un adaptador VBE (QEMU std-VGA, VirtualBox VBoxSVGA/VBoxVGA) y ratón PS/2.":
@@ -37,6 +40,21 @@ V["en-GB"] = {
 # ---------------------------------------------------------------- pt-BR (sobre pt)
 _PT_BR = {
     "look": {
+        # 3.1.0: fondos de PyOS
+        "Fondos de PyOS": "Papéis de parede do PyOS",
+        "Fondos de PyOS...": "Papéis de parede do PyOS...",
+        "Fondo de escritorio: %d · %s": "Papel de parede: %d · %s",
+        "Escala de grises": "Escala de cinza",
+        "Gris carbón": "Cinza-carvão",
+        "Caramelo": "Bala",
+        "Nevada": "Nevasca",
+        "Píxeles": "Pixels",
+        "Neón": "Neon",
+        "Neón rosa": "Neon rosa",
+        "Rejilla": "Grade",
+        "Arranque": "Inicialização",
+        "Consola UEFI": "Console UEFI",
+        "Blanco roto": "Branco gelo",
         "\n\nHay cambios sin guardar en:\n": "\n\nHá alterações não salvas em:\n",
         "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.":
             "\n\nA janela foi fechada. O resto da área de trabalho continua funcionando.",
@@ -161,6 +179,13 @@ _PT_BR = {
         "Contorno en pantallas reales, contenido en la emulada.": "Contorno em telas reais, conteúdo na emulada.",
     },
     "sistema": {
+        # 3.1.0: pantalla de inicio de sesión
+        "F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)": "F2 · ENTRAR COMO CONVIDADO (NADA É SALVO)",
+        "Contraseña": "Senha",
+        "Usuario": "Usuário",
+        "Usuario «%s» sin contraseña: sesión de invitado (se borra al salir).":
+            "Usuário «%s» sem senha: sessão de convidado (apagada ao sair).",
+        "PyOS · Iniciar sesión": "PyOS · Entrar",
         "\n%d directorios, %d ficheros": "\n%d pastas, %d arquivos",
         "      (prueba también: python)": "      (experimente também: python)",
         "      Arrancando PyOS Term. Instálalo con: pkg install look": "      Iniciando o PyOS Term. Para instalá-lo: pkg install look",
@@ -222,6 +247,7 @@ V["pt-BR"] = _PT_BR
 # ---------------------------------------------------------------- es-419 (sobre es-ES)
 V["es-419"] = {
     "look": {
+        "Melocotón": "Durazno",
         "Abrir con un solo clic": "Abrir con un solo clic",
         "Archivo: %s\nTamaño: %s (%d bytes)": "Archivo: %s\nTamaño: %s (%d bytes)",
         "Ctrl, Alt y Mayús se quedan pulsadas solas: pulsa una y después la otra tecla.":

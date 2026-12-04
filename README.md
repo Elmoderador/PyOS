@@ -38,7 +38,7 @@ isolate it, and give it a real `fork()`. On top of that there is a disk file sys
 real (virtual) hardware, a TCP/IP stack, a graphical desktop, user accounts with permissions,
 and signed A/B updates — all in Python.
 
-> **Status:** experimental and educational. Version **3.0.0** is the current release. PyOS runs
+> **Status:** experimental and educational. Version **3.1.0** is the current release. PyOS runs
 > in virtual machines; it has not been tested on physical hardware. Limitations are documented,
 > not hidden: see [what works and what doesn't](#what-works-today).
 
@@ -88,7 +88,7 @@ and signed A/B updates — all in Python.
 ## Try it in 3 steps
 
 1. **Download** the disk image for your hypervisor from the
-   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v3.0.0.vdi`,
+   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v3.1.0.vdi`,
    `.vhdx`, `.vmdk` or `.img.gz`) and check it against `SHA256SUMS`.
 2. **Create a UEFI virtual machine** with **Secure Boot off** and attach the image as its disk
    (VirtualBox: EFI enabled and **1 CPU**).
@@ -101,9 +101,9 @@ Step-by-step instructions for each hypervisor, first commands and updating:
 QEMU, for example:
 
 ```bash
-gunzip pyos-v3.0.0.img.gz
+gunzip pyos-v3.1.0.img.gz
 qemu-system-x86_64 -m 512 -bios /usr/share/ovmf/OVMF.fd \
-    -drive file=pyos-v3.0.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
+    -drive file=pyos-v3.1.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
 ```
 
 ## Requirements and compatibility
