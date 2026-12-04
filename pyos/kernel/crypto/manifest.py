@@ -16,7 +16,26 @@ MAX_COMPONENTS = 32
 KNOWN_COMPONENTS = ("kernel", "system", "bootloader")
 CHANNELS = ("stable", "beta", "sandbox")
 CHANGES = ("U", "P", "S", "none")
+KINDS = ("U", "P", "S")                    # orden canónico cuando hay varios
 _RANK = {"none": 0, "S": 1, "P": 2, "U": 3}
+
+
+def parse_kinds(text, allow_none=False):
+    """3.0: un tipo de cambio puede ser varios a la vez: "P+S", "U+S"... en el orden canónico
+    U, P, S, sin repetir. Una sola letra se escribe igual que en la 2.x (así un manifiesto de un
+    solo tipo es idéntico byte a byte y lo leen los analizadores anteriores). Un analizador 2.x
+    rechaza "P+S" (falla cerrado, nunca lo lee mal). Devuelve la tupla de letras; "none" -> ()."""
+    if allow_none and text == "none":
+        return ()
+    parts = text.split("+")
+    if not parts or any(p not in KINDS for p in parts) or len(set(parts)) != len(parts) \
+            or parts != sorted(parts, key=KINDS.index):
+        raise ManifestError("tipo de cambio no válido '%s' (U, P, S o varios con +: P+S)" % text)
+    return tuple(parts)
+
+
+def kinds_text(kinds):
+    return "+".join(k for k in KINDS if k in kinds)
 
 _VER3 = re.compile(r"\A(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\Z")
 _VER4 = re.compile(r"\A(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})"
@@ -111,8 +130,7 @@ def parse_manifest(data):
     for k in ("version", "min_from") + (("uc",) if "uc" in f else ()):
         if not ver_re.match(f[k]):
             raise ManifestError("'%s' no es una versión válida para el canal %s" % (k, channel))
-    if f["type"] not in CHANGES[:3]:
-        raise ManifestError("type debe ser U, P o S")
+    type_kinds = parse_kinds(f["type"])
     for k in ("released", "expires"):
         if not _DATE.match(f[k]):
             raise ManifestError("'%s' no es una fecha AAAA-MM-DDThh:mm:ssZ" % k)
@@ -139,7 +157,9 @@ def parse_manifest(data):
             raise ManifestError("versión no válida del componente '%s'" % name)
         a = _attrs(rest, ("change", "rollback", "size", "sha256", "verity", "parts", "asset"),
                    ("verity", "parts"), n)
-        if a["change"] not in CHANGES:
+        try:
+            ckinds = parse_kinds(a["change"], allow_none=True)
+        except ManifestError:
             raise ManifestError("change no válido en '%s'" % name)
         for k in ("rollback", "size") + (("parts",) if "parts" in a else ()):
             if not _INT.match(a[k]):
@@ -154,12 +174,23 @@ def parse_manifest(data):
         parts_n = int(a.get("parts", "1"))
         if not 1 <= parts_n <= 64:
             raise ManifestError("parts fuera de rango en '%s'" % name)
-        components[name] = {"version": cver, "change": a["change"], "rollback": int(a["rollback"]),
+        components[name] = {"version": cver, "change": a["change"], "kinds": list(ckinds),
+                            "rollback": int(a["rollback"]),
                             "size": int(a["size"]), "sha256": a["sha256"],
                             "verity": a.get("verity"), "parts": parts_n, "asset": a["asset"]}
-    top = max(_RANK[c["change"]] for c in components.values())
-    if _RANK[f["type"]] != max(top, 1) or top == 0:            # UC-7
-        raise ManifestError("type debe ser el máximo de los change de los componentes")
+    # UC-7 (3.0): type = la unión de los change de los componentes. Compatibilidad: un manifiesto
+    # anterior con una sola letra que era el MÁXIMO (rango U > P > S) de los componentes sigue
+    # valiendo, pero sus tipos son la unión real: un componente S no queda oculto tras "type: P".
+    union = [k for k in KINDS if any(k in c["kinds"] for c in components.values())]
+    if not union:
+        raise ManifestError("ningún componente cambia (todos son none)")
+    legacy = False
+    if set(type_kinds) != set(union):
+        if len(type_kinds) == 1 and _RANK[type_kinds[0]] == max(_RANK[k] for k in union):
+            legacy = True
+        else:
+            raise ManifestError("type debe ser la unión de los change de los componentes (%s)"
+                                % kinds_text(union))
     boot_set = f["set"].split(" ")
     if len(set(boot_set)) != len(boot_set) or any(c not in components for c in boot_set):
         raise ManifestError("set debe listar componentes del manifiesto, sin repetir")
@@ -168,6 +199,7 @@ def parse_manifest(data):
             or not _HEX64.match(ch[0][7:]) or not _ASSET.match(ch[1][6:]):
         raise ManifestError("changelog debe ser 'sha256=<hex> asset=<nombre>'")
     return {"version": f["version"], "channel": channel, "type": f["type"],
+            "kinds": union, "type_legacy": legacy,
             "released": f["released"], "expires": f["expires"], "min_from": f["min_from"],
             "key_id": f["key_id"], "set": boot_set, "boot_abi": int(f["boot_abi"]),
             "uc": f.get("uc"), "components": components,

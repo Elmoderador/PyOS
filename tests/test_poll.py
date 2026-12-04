@@ -6,6 +6,7 @@ import re
 from tests.secbench import _image, a_httpd_latencia
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
+from pyos.hal.emulated import elevated  # noqa: E402
 
 POLLT = b'''
 def main(argv):
@@ -63,5 +64,5 @@ def test_httpd_atiende_con_slowloris_de_40_conexiones():
 def test_httpd_sigue_cortando_a_los_que_no_envian():
     img = _image()
     add_files(img, {"/bin/slow1.py": b'def main(argv):\n    s = socket("tcp")\n    connect(s, "127.0.0.1", 80)\n    print("slow1: r=%r" % (read(s, 10),))\n'})
-    out = boot(img, ["svc start httpd", "sleep 0.5", "slow1", "cat /var/log/messages", "halt"], timeout=60)
+    out = boot(img, [*elevated("svc start httpd"), "sleep 0.5", "slow1", "cat /var/log/messages", "halt"], timeout=60)
     assert "slow1: r=b''" in out                 # cerrada por el servidor tras su plazo

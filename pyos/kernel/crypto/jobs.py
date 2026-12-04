@@ -18,6 +18,30 @@ from . import chacha, ecdsa, rsa, x25519
 STEP_BUDGET_S = 0.010
 RECORD_MAX = 16 * 1024 + 256          # un registro TLS 1.3 (cifrado) como mucho
 HASHES = ("sha256", "sha384", "sha512")
+PBKDF2_MIN, PBKDF2_MAX = 1000, 1000000
+PBKDF2_CHUNK = 200                    # iteraciones por paso
+
+
+def pbkdf2_steps(pw, salt, iterations, out):
+    """PBKDF2-HMAC-SHA256 de 32 bytes (un bloque), por pasos (3.0: contraseñas de las cuentas).
+    Da lo mismo que hashlib.pbkdf2_hmac("sha256", pw, salt, iterations, 32)."""
+    mac = hmac.new(pw, None, hashlib.sha256)
+
+    def prf(data):
+        m = mac.copy()
+        m.update(data)
+        return m.digest()
+    u = prf(salt + b"\x00\x00\x00\x01")
+    acc = int.from_bytes(u, "big")
+    done = 1
+    while done < iterations:
+        n = min(PBKDF2_CHUNK, iterations - done)
+        for _ in range(n):
+            u = prf(u)
+            acc ^= int.from_bytes(u, "big")
+        done += n
+        yield
+    out.append(acc.to_bytes(32, "big"))
 
 
 def _b(v, maxlen, name):
@@ -103,6 +127,13 @@ class CryptoJobs(object):
             if alg not in HASHES or pad not in ("pkcs1", "pss"):
                 raise KError(EINVAL, "algoritmo no admitido")
             return (rsa.verify_pkcs1 if pad == "pkcs1" else rsa.verify_pss)(n, e, sig, dig, alg)
+        if op == "pbkdf2":
+            pw, salt = _b(a[0], 1024, "contraseña"), _b(a[1], 64, "sal")
+            it = a[2]
+            if type(it) is not int or not PBKDF2_MIN <= it <= PBKDF2_MAX:
+                raise KError(EINVAL, "iteraciones fuera de rango")
+            return self._run(p, ("pbkdf2", hash(pw), salt, it),
+                             lambda out: pbkdf2_steps(pw, salt, it, out))
         if op == "hash":
             if a[0] not in HASHES:
                 raise KError(EINVAL)

@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nUngespeicherte Änderungen in:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nDas Fenster wurde geschlossen. Der Rest des Desktops läuft weiter.",
- "\n(registro: /var/log/look.log)": "\n(Protokoll: /var/log/look.log)",
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[Prozess beendet: %s] Enter schließt das Fenster\n",
  "   (%d pestañas)": "   (%d Tabs)",
  "  Nuevo récord.": "  Neuer Rekord.",
@@ -235,7 +234,9 @@
  "Marca del teclado muy visible": "Gut sichtbare Tastaturmarkierung",
  "Matar": "Sofort beenden",
  "Maximizar": "Maximieren",
+ "Mayús": "Umschalt",
  "Medio": "Mittel",
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": "Speicher: gesamt %d kB, frei %d kB, belegt %d kB, Cache %d kB",
  "Mi": "Mi",
  "Minimizar": "Minimieren",
  "Modo concentración": "Konzentrationsmodus",

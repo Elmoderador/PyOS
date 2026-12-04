@@ -428,6 +428,8 @@ class Gfx(object):
         self.last_error = ""
         self.zoom = (1, 1)              # escala de la interfaz (ZOOMS)
         self.cur_scale = 1              # tamaño del cursor (1 normal, 2 grande, 3 muy grande)
+        self.secure_pid = None          # 3.0: authd dibuja encima del dueño (petición de confianza)
+        self.expose = False             # al acabar, el dueño debe redibujarlo todo
         self._cursor_shape(1)
 
     def _cursor_shape(self, k):
@@ -446,8 +448,31 @@ class Gfx(object):
 
     # ------------------------------------------------------------ propiedad
     def _check_owner(self, p):
+        if self.secure_pid is not None:
+            if p.pid == self.secure_pid:
+                return
+            if p.pid == self.owner:             # LOOK espera mientras authd pregunta
+                raise Block(self.k.sleep_wq, self.k.clock() + 0.05)
         if self.owner != p.pid:
             raise KError(EPERM, "este proceso no tiene la pantalla (gfx_open)")
+
+    def secure_begin(self, p):
+        """3.0: authd toma la pantalla encima del dueño (LOOK), que queda en espera."""
+        if self.owner is None or self.fb is None or self.owner not in self.k.procs:
+            raise KError(ENODEV, "no hay pantalla gráfica en uso")
+        if self.secure_pid is not None and self.secure_pid != p.pid:
+            raise KError(EBUSY, "hay otra petición de confianza abierta")
+        self.secure_pid = p.pid
+        self.mevents = []
+        return self.info()
+
+    def secure_end(self, pid):
+        if self.secure_pid != pid:
+            return False
+        self.secure_pid = None
+        self.expose = True
+        self.mevents = []
+        return True
 
     def configure(self, opts):
         """Opciones de accesibilidad: {"zoom": "1"|"1.5"|"2", "cursor": 1|2|3}."""
@@ -534,6 +559,9 @@ class Gfx(object):
         return d
 
     def close(self, pid):
+        if self.secure_pid == pid:
+            self.secure_end(pid)
+            return
         if self.owner != pid:
             return
         try:
@@ -551,6 +579,8 @@ class Gfx(object):
             if mouse is not None and self.mouse_ok:
                 mouse.mouse_disable(self.m.clock)
             self.owner = None
+            self.secure_pid = None
+            self.expose = False
             self.waiter = None
             restore = getattr(self.m, "text_console_restore", None)
             if restore is not None:
@@ -558,6 +588,8 @@ class Gfx(object):
             self.k.log("gfx: pantalla devuelta a la consola de texto")
 
     def release(self, pid):
+        if self.secure_pid == pid:
+            self.secure_end(pid)
         if self.owner == pid:
             self.close(pid)
 
@@ -850,6 +882,11 @@ class Gfx(object):
     def poll(self, p, timeout_ms):
         self._check_owner(p)
         tty = self.k.tty
+        if self.expose and p.pid == self.owner and self.secure_pid is None:
+            self.expose = False                 # 3.0: authd pintó encima: hay que redibujar
+            p.deadline = None
+            return {"mouse": [], "keys": b"", "expose": True,
+                    "pos": (self.L(self.mx), self.L(self.my), self.buttons)}
         keys = tty.read_nowait(4096) if tty.raw_owner == p.pid else b""
         if self.mevents or keys or timeout_ms <= 0:
             p.deadline = None

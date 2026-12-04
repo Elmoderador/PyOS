@@ -424,12 +424,19 @@ def verify(name, db, idx):
 
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
-        print(tr("uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P"))
+        print(tr("uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P | recuperar"))
         print(tr("     (repositorio local en %s; PyOS no tiene red)") % REPO)
         return 0
     cmd = argv[1]
     arg = argv[2] if len(argv) > 2 else None
-    tx_recover()
+    # 3.0: /var/pkg es del sistema. Una operación cortada la termina init al arrancar
+    # (pkg recuperar) o cualquier pkg con permisos; uno sin permisos solo avisa.
+    if syscall(114) == 0 or "fs.admin" in _check(syscall(99, 0)):
+        tx_recover()
+    elif exists(JOURNAL) or exists(JOURNAL + ".tmp"):
+        print(tr("pkg: hay una operación a medias; se completa al arrancar o con: elevar pkg recuperar"))
+    if cmd == "recuperar":
+        return 0
     db = installed()
     try:
         if cmd == "list":

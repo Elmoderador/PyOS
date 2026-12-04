@@ -27,6 +27,11 @@ from . import mkimage
 
 PKG = Path(__file__).resolve().parent.parent
 EDK2_TAG = "edk2-stable202505"
+# 3.0 (reproducible): edk2-libc no tiene etiquetas y antes se clonaba su HEAD del día. Este es el
+# commit con el que se compilaron y probaron los Python.efi de la 3.0.0 (los parches se aplican
+# sobre él). Cambiarlo es cambiar Python.efi: hay que volver a probar en QEMU.
+EDK2_LIBC_URL = "https://github.com/tianocore/edk2-libc.git"
+EDK2_LIBC_COMMIT = "b772bf0a7b2c3386f05c0e9c89c95cf69c65ecd9"
 ESP_MB = 160
 PYOS_DISK_MB = 48                    # volumen de datos (disk.img: + 4 MiB + 2 x 16 MiB de sistema)
 STDLIB_PRUNE = ["test", "idlelib", "tkinter", "turtledemo", "ensurepip", "lib2to3",
@@ -67,12 +72,48 @@ def patches_id():
     return h.hexdigest()
 
 
+def patched_paths(patches):
+    out = []
+    for p in patches:
+        for line in p.read_text(errors="replace").splitlines():
+            if line.startswith("+++ b/"):
+                path = line[6:].strip()
+                if path not in out:
+                    out.append(path)
+    return out
+
+
 def apply_patches(libc):
-    for p in sorted(PATCHES.glob("*.patch")):
-        done = subprocess.run(["git", "-C", str(libc), "apply", "--reverse", "--check", str(p)],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-        if not done:
-            sh("git", "-C", libc, "apply", p)
+    """3.0: los ficheros que tocan los parches vuelven a su versión de edk2-libc y se aplican
+    todos en orden. Antes se miraba si cada parche ya estaba aplicado por separado, y con dos
+    parches sobre el mismo fichero el primero dejaba de «revertirse» limpio y se aplicaba otra vez."""
+    patches = sorted(PATCHES.glob("*.patch"))
+    paths = patched_paths(patches)
+    if paths:
+        sh("git", "-C", libc, "checkout", "--", *paths)
+    for p in patches:
+        sh("git", "-C", libc, "apply", p)
+
+
+def libc_commit(libc):
+    return subprocess.run(["git", "-C", str(libc), "rev-parse", "HEAD"], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL).stdout.decode().strip()
+
+
+def check_libc_commit(libc):
+    got = libc_commit(libc)
+    if got != EDK2_LIBC_COMMIT:
+        raise SystemExit("edk2-libc en %s está en %s y la 3.0.0 se compila con %s: borra esa "
+                         "carpeta (se volverá a bajar) o cámbiala de commit" % (libc, got or "?",
+                                                                               EDK2_LIBC_COMMIT))
+
+
+def source_date_epoch(libc):
+    out = subprocess.run(["git", "-C", str(libc), "log", "-1", "--format=%ct"],
+                         stdout=subprocess.PIPE, check=True).stdout.decode().strip()
+    if not out.isdigit():
+        raise SystemExit("no sé la fecha del commit de edk2-libc (%r)" % out)
+    return out
 
 
 def build_python_efi(work):
@@ -84,12 +125,19 @@ def build_python_efi(work):
            "https://github.com/tianocore/edk2.git", edk2)
         sh("git", "-C", edk2, "submodule", "update", "--init", "--depth", "1")
     if not libc.exists():
-        sh("git", "clone", "-q", "--depth", "1", "https://github.com/tianocore/edk2-libc.git", libc)
+        sh("git", "init", "-q", libc)
+        sh("git", "-C", libc, "fetch", "-q", "--depth", "1", EDK2_LIBC_URL, EDK2_LIBC_COMMIT)
+        sh("git", "-C", libc, "checkout", "-q", "FETCH_HEAD")
+    check_libc_commit(libc)
     py = libc / "AppPkg/Applications/Python/Python-3.6.8"
     sh(sys.executable, "srcprep.py", cwd=py, stdout=subprocess.DEVNULL)
     apply_patches(libc)
     sh("make", "-C", edk2 / "BaseTools", "-j2", stdout=subprocess.DEVNULL)
     env = dict(os.environ, PACKAGES_PATH="%s:%s" % (edk2, libc), EDK2_LIBC_PATH=str(libc))
+    # 3.0 (reproducible): CPython mete __DATE__/__TIME__ en sys.version y era lo único que
+    # cambiaba entre dos compilaciones. GCC (>= 7) los toma de SOURCE_DATE_EPOCH: la fecha del
+    # commit de edk2-libc, que depende solo de las fuentes.
+    env.setdefault("SOURCE_DATE_EPOCH", source_date_epoch(libc))
     script = ("source edksetup.sh >/dev/null && "
               "build -a X64 -b RELEASE -t GCC -p AppPkg/AppPkg.dsc -D BUILD_PYTHON368 -n 2 && "
               "build -a X64 -b RELEASE -t GCC -p ShellPkg/ShellPkg.dsc -n 2")
@@ -111,6 +159,8 @@ def locate(work):
     mark = work / ".pyos-patches"
     if not mark.exists() or mark.read_text().strip() != patches_id():
         return None                      # compilado sin los parches actuales: recompilar
+    if libc_commit(libc) != EDK2_LIBC_COMMIT:
+        return None                      # otro edk2-libc: build_python_efi lo explica y para
     return out
 
 
@@ -179,6 +229,9 @@ def build_disk(out_dir, work=None, cmdline=mkimage.DEFAULT_CMDLINE, formats=("vd
     if release and (keys is None or keys.build != "publicación"):
         raise SystemExit("mkuefi --release: faltan las claves del propietario "
                          "(python -m pyos.tools.release image ...); no se construye nada")
+    if release and mkimage.TEST_ACCOUNT:
+        raise SystemExit("mkuefi --release: hay una cuenta de pruebas configurada "
+                         "(mkimage.TEST_ACCOUNT); una imagen publicada nunca la lleva")
     out_dir = Path(out_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     work = Path(work or out_dir / "work").resolve()

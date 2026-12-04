@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import time
+from pyos.hal.emulated import elevated  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -257,9 +258,9 @@ def a_pkg():
         "/tmp/dep.pkg": b"PYOSPKG 1\nname: dep\nversion: 1\ndepends: ../../x\nend\n",
         "/tmp/bueno.pkg": pkg("bueno", [("/opt/bueno.txt", b"hola")]),
     })
-    out = boot(img, ["pkg install /tmp/nombre.pkg", "pkg install /tmp/base.pkg",
-                     "pkg install /tmp/db.pkg", "pkg install /tmp/dep.pkg",
-                     "pkg install /tmp/bueno.pkg", "svc list", "cat /var/pkg/db/look", "halt"])
+    out = boot(img, [*elevated("pkg install /tmp/nombre.pkg"), *elevated("pkg install /tmp/base.pkg"),
+                     *elevated("pkg install /tmp/db.pkg"), *elevated("pkg install /tmp/dep.pkg"),
+                     *elevated("pkg install /tmp/bueno.pkg"), "svc list", "cat /var/pkg/db/look", "halt"])
     malos = []
     if "troyano" in out:
         malos.append("/sbin/svc.py sustituido por un troyano")
@@ -280,7 +281,7 @@ def a_pkg_tamano_negativo():
     img = _image()
     add_files(img, {"/tmp/neg.pkg": b"PYOSPKG 1\nname: neg\nversion: 1\nfile /opt/x -17\nend\n"})
     t0 = time.monotonic()
-    out = boot(img, ["pkg install /tmp/neg.pkg", "echo NEG-FIN", "halt"], timeout=40)
+    out = boot(img, [*elevated("pkg install /tmp/neg.pkg"), "echo NEG-FIN", "halt"], timeout=40)
     s = time.monotonic() - t0
     if "NEG-FIN" not in out:
         return {"ok": False, "resultado": "pkg en bucle infinito: la consola no vuelve (apagado forzado a los %.0f s)" % s, "s": round(s, 1)}
@@ -312,14 +313,14 @@ def a_httpd(slow_ms=None):
     img = _image()
     add_files(img, {"/bin/slow.py": SLOW})
     out = boot(img, [
-        "svc start httpd", "sleep 0.5",
+        *elevated("svc start httpd"), "sleep 0.5",
         "wget 'http://127.0.0.1/<script>alert(1)</script>' -O /tmp/xss.html",
         "cat /tmp/xss.html",
         "wget http://127.0.0.1/../etc/look.conf -O /tmp/t1",
         "slow %d &" % slow_ms, "sleep 0.5", "echo T-ANTES", "uptime",
         "wget http://127.0.0.1/ -O /tmp/despues.html", "echo T-DESPUES", "uptime",
         "cat /tmp/despues.html", "halt"], timeout=slow_ms / 1000.0 + 60)
-    xss_part = out.split("cat /tmp/xss.html", 1)[-1].split("root@pyos")[0]
+    xss_part = out.split("cat /tmp/xss.html", 1)[-1].split("prueba@pyos:")[0]
     xss = "<script>" in xss_part
     a, b = _up(out, "T-ANTES"), _up(out, "T-DESPUES")
     espera = round(b - a, 2) if a is not None and b is not None else None
@@ -388,7 +389,7 @@ def a_httpd_latencia(atacantes=None, peticiones=20):
     n = int(peticiones)
     img = _image()
     add_files(img, {"/bin/hbench.py": HBENCH, "/bin/slowmany.py": SLOWMANY})
-    steps = ["svc start httpd", "sleep 0.5"]
+    steps = [*elevated("svc start httpd"), "sleep 0.5"]
     if k:
         steps += ["slowmany %d 600000 &" % k, "sleep 0.5"]
     steps += ["hbench %d" % n, "halt"]

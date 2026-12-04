@@ -3,7 +3,9 @@
 #   {"op": "list", "prefix": p}       -> {"values": {...}}
 #   {"op": "set", "key": k, "value": v} -> {} o {"error": ...}; publica sys.config.changed
 #   {"op": "unset", "key": k}         -> vuelve al valor por defecto
-# Quién puede cambiar cada clave depende de la decisión D2 (capacidades); hoy, cualquiera.
+# 3.0 (P2): leer, cualquiera. Cambiar, solo con la capacidad `config` (se pide con `elevar`),
+# salvo las preferencias de la persona sentada delante (USER_KEYS: idioma y accesibilidad), que
+# puede cambiar cualquier sesión. La identidad del que pide la sella el kernel al conectar.
 include("/lib/conf.py")
 include("/lib/events.py")
 
@@ -23,7 +25,14 @@ def publish(bus, key, value, pid):
         bus[0] = None
 
 
-def handle(msg, state, bus, pid):
+USER_KEYS = ("sys.idioma", "acc.")
+
+
+def may_set(key, caps):
+    return "config" in caps or any(key == k or (k.endswith(".") and key.startswith(k)) for k in USER_KEYS)
+
+
+def handle(msg, state, bus, pid, caps=()):
     if type(msg) is not dict:
         return {"error": tr("petición no válida")}
     op = msg.get("op")
@@ -39,6 +48,8 @@ def handle(msg, state, bus, pid):
         key = msg.get("key")
         if not conf_valid_key(key):
             return {"error": tr("clave no válida")}
+        if not may_set(key, caps):
+            return {"error": tr("cambiar %s necesita la capacidad config (usa: elevar conf ...)") % key}
         if op == "set":
             value = msg.get("value")
             if not conf_valid_value(value):
@@ -54,6 +65,11 @@ def handle(msg, state, bus, pid):
 
 
 def main(argv):
+    try:
+        if conf_recover():
+            print(tr("confd: se terminó de guardar una configuración que un corte dejó a medias"))
+    except OSError as e:
+        print(tr("confd: no se pudo recuperar la configuración a medias: %s") % e)
     lst = chan_listen("config")
     state = list(conf_load())
     bus = [None]
@@ -63,7 +79,8 @@ def main(argv):
         if lst in r:
             try:
                 fd, pid = chan_accept(lst)
-                conns[fd] = pid
+                info = chan_info(fd)
+                conns[fd] = (pid, info.get("peer_caps") or [])
             except OSError:
                 pass
         for fd in r:
@@ -76,6 +93,6 @@ def main(argv):
                 del conns[fd]
                 continue
             try:
-                chan_send(fd, handle(msg, state, bus, conns[fd]))
+                chan_send(fd, handle(msg, state, bus, conns[fd][0], conns[fd][1]))
             except OSError:
                 pass

@@ -32,8 +32,8 @@ class SubFS(object):
     def _p(self, parts):
         return self.prefix + list(parts)
 
-    def open(self, parts, flags):
-        return self.fs.open(self._p(parts), flags)
+    def open(self, parts, flags, owner=None):
+        return self.fs.open(self._p(parts), flags, owner)
 
     def stat(self, parts):
         return self.fs.stat(self._p(parts))
@@ -41,8 +41,15 @@ class SubFS(object):
     def readdir(self, parts):
         return self.fs.readdir(self._p(parts))
 
-    def mkdir(self, parts):
-        return self.fs.mkdir(self._p(parts))
+    def mkdir(self, parts, owner=None):
+        return self.fs.mkdir(self._p(parts), owner)
+
+    def meta_chain(self, parts):
+        """3.0: como PyFS.meta_chain pero sin los componentes del prefijo."""
+        return self.fs.meta_chain(self._p(parts))[len(self.prefix):]
+
+    def set_owner(self, parts, uid=None, perm=None, gid=None):
+        return self.fs.set_owner(self._p(parts), uid, perm, gid)
 
     def rmdir(self, parts):
         return self.fs.rmdir(self._p(parts))

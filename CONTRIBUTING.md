@@ -39,9 +39,10 @@ Everything in Python. **If it can be imported from Python, it is allowed**; no C
 assembly is written directly. A driver has to do the real thing (nothing simulated to look good),
 and its limits are documented in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-The one exception is the small patch PyOS applies to `edk2-libc`'s `edk2module.c` (the module that
-gives Python access to the hardware), in [`pyos/uefi/patches`](pyos/uefi/patches): it only exists to
-give Python something it cannot get any other way, with no logic of its own.
+The one exception is the two small patches PyOS applies to `edk2-libc`'s `edk2module.c` (the module
+that gives Python access to the hardware), in [`pyos/uefi/patches`](pyos/uefi/patches): `0001` fixes
+size types and `0002` exposes hardware entropy (RDRAND and `EFI_RNG_PROTOCOL`). They only exist to
+give Python something it cannot get any other way, with no logic of their own.
 
 ## Guidelines
 
@@ -100,9 +101,11 @@ Todo en Python. **Si se puede importar desde Python, está permitido**; no se es
 Rust ni ensamblador directamente. Lo que haga un driver tiene que ser real (nada simulado para
 aparentar), y sus límites se documentan en [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
-La única excepción es el parche pequeño que PyOS aplica a `edk2module.c` de `edk2-libc` (el módulo
-que da a Python acceso al hardware), en [`pyos/uefi/patches`](pyos/uefi/patches): solo existe para
-dar a Python algo que no puede conseguir de otra forma, sin lógica propia.
+La única excepción son los dos parches pequeños que PyOS aplica a `edk2module.c` de `edk2-libc` (el
+módulo que da a Python acceso al hardware), en [`pyos/uefi/patches`](pyos/uefi/patches): `0001`
+corrige tipos de tamaño y `0002` da acceso a la entropía de hardware (RDRAND y
+`EFI_RNG_PROTOCOL`). Solo existen para dar a Python algo que no puede conseguir de otra forma, sin
+lógica propia.
 
 ## Pautas
 

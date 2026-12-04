@@ -3,6 +3,7 @@
 from tests.secbench import _image
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
+from pyos.hal.emulated import elevated  # noqa: E402
 
 
 def svc(name, exec_, extra=""):
@@ -35,7 +36,7 @@ FILES = {
 
 def _list(out, after):
     """Estado de cada servicio en el primer 'svc list' tras `after`."""
-    block = out.split(after, 1)[1].split("SERVICIO", 1)[1].split("root@pyos", 1)[0]
+    block = out.split(after, 1)[1].split("SERVICIO", 1)[1].split("prueba@pyos:", 1)[0]
     rows = {}
     for line in block.splitlines()[1:]:
         f = line.split()
@@ -47,8 +48,8 @@ def _list(out, after):
 def test_reinicio_con_espera_creciente_y_sin_reinicio_si_acaba_bien():
     img = _image()
     add_files(img, FILES)
-    out = boot(img, ["svc start falla", "svc start acaba", "sleep 3.6", "svc list",
-                     "svc stop falla", "sleep 2.5", "svc list", "halt"], timeout=120)
+    out = boot(img, [*elevated("svc start falla"), *elevated("svc start acaba"), "sleep 3.6", "svc list",
+                     *elevated("svc stop falla"), "sleep 2.5", "svc list", "halt"], timeout=120)
     first = _list(out, "sleep 3.6")
     # falla sale con 3 a los ~50 ms; se reinicia a 1 s y a 3 s (espera 1 s, luego 2 s)
     assert first["falla"][1] == "2/on-failure", first
@@ -60,7 +61,7 @@ def test_reinicio_con_espera_creciente_y_sin_reinicio_si_acaba_bien():
 def test_dependencias_listas_antes_de_arrancar():
     img = _image()
     add_files(img, FILES)
-    out = boot(img, ["svc start cliente", "svc list", "cat /var/log/cliente.log", "halt"],
+    out = boot(img, [*elevated("svc start cliente"), "svc list", "cat /var/log/cliente.log", "halt"],
                timeout=120)
     i_ev, i_cl = out.index("svc: eventd arrancado"), out.index("svc: cliente arrancado")
     assert i_ev < i_cl
@@ -72,8 +73,8 @@ def test_dependencias_listas_antes_de_arrancar():
 def test_limite_de_memoria_parada_forzosa_y_eventos():
     img = _image()
     add_files(img, FILES)
-    out = boot(img, ["svc start glot", "sleep 1.5", "svc start terco", "svc stop terco",
-                     "sleep 3.6", "svc list", "svc start eventd", "mira", "svc start roto",
+    out = boot(img, [*elevated("svc start glot"), "sleep 1.5", *elevated("svc start terco"), *elevated("svc stop terco"),
+                     "sleep 3.6", "svc list", *elevated("svc start eventd"), *elevated("-c svc.admin mira"), *elevated("svc start roto"),
                      "cat /var/log/glot.log", "halt"], timeout=120)
     assert "cuota de memoria del proceso agotada (8 MB)" in out    # mem: 8 aplicado
     rows = _list(out, "sleep 3.6")

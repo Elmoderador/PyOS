@@ -10,6 +10,11 @@ include("/lib/chan.py")
 
 CONF_DEFAULTS = "/usr/share/pyos/defaults.conf"
 CONF_FILE = "/etc/pyos.conf"
+# 3.0: confd corre con su usuario y es dueño de /etc/pyos.conf, no de /etc, así que lo reescribe
+# en el sitio. Para que un corte a medias no lo deje cortado, antes deja el texto entero en
+# CONF_REDO (terminado en CONF_END); confd lo vuelve a aplicar al arrancar si quedó ahí.
+CONF_REDO = "/var/lib/confd/pyos.conf.nuevo"
+CONF_END = "# fin de pyos.conf\n"
 CONF_KEY_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
 
@@ -75,9 +80,31 @@ def conf_load():
 
 
 def conf_write(user):
-    tmp = CONF_FILE + ".tmp"
-    write_file(tmp, conf_dump(user))
-    rename(tmp, CONF_FILE)
+    text = conf_dump(user) + CONF_END
+    try:
+        write_file(CONF_REDO, text)
+        sync()
+        redo = True
+    except OSError:
+        redo = False                    # sin /var/lib/confd (2.x a medio migrar): sin red de seguridad
+    write_file(CONF_FILE, text)
+    if redo:
+        sync()
+        unlink(CONF_REDO)
+
+
+def conf_recover():
+    """Al arrancar confd: termina una escritura que un corte dejó a medias."""
+    try:
+        text = read_file(CONF_REDO).decode("utf-8", "replace")
+    except OSError:
+        return False
+    done = text.endswith(CONF_END)
+    if done:
+        write_file(CONF_FILE, text)
+        sync()
+    unlink(CONF_REDO)
+    return done
 
 
 def _conf_ask(msg):

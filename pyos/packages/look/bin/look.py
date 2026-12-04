@@ -1,7 +1,7 @@
 # /bin/look — PyOS LOOK, el entorno gráfico de PyOS (Desktop 2.0, LOOK_API 2).
 # Códigos de salida: 0 normal, 2 volver a PyOS Term, 3 apagar, 4 reiniciar, 5 volver a abrir
 # LOOK (cambio de idioma), 1 error.
-WORKSPACE = "/etc/look.workspace"
+WORKSPACE = "/etc/look.workspace"           # 2.x; en 3.0, ~/.look.workspace (workspace_path)
 REOPEN = "/tmp/look.reabrir"
 NOTE_TOPICS = ["notify.", "uc.", "sys.service.failed"]
 
@@ -24,14 +24,14 @@ def workspace_save(wm):
                         arg = ""
                 lines.append("%d %s %d %d %d %d %s" % (d, name, w.x, w.y, w.w, w.h, arg or "-"))
     try:
-        write_file(WORKSPACE, "\n".join(lines) + "\n")
+        write_file(workspace_path(), "\n".join(lines) + "\n")
     except OSError:
         pass
 
 
 def workspace_restore(wm):
     try:
-        lines = read_file(WORKSPACE).decode().splitlines()
+        lines = read_file(workspace_path()).decode().splitlines()
     except OSError:
         return
     for l in lines[:24]:
@@ -75,12 +75,26 @@ def pending_update():
             return None                         # ya instalada (o esperando reinicio)
     data = {"version": ver, "tag": tag, "actual": info.get("version")}
     try:
+        kinds = []
         for l in read_file("/var/lib/uc/cache/%s/manifest" % tag).decode().splitlines():
             if l.startswith("type: "):
-                data["tipo"] = l[6:].strip()
+                kinds += l[6:].strip().split("+")
+            elif l.startswith("component: "):
+                # 3.0: los tipos reales de cada componente (un manifiesto antiguo con
+                # "type: P" y un componente change=S trae seguridad: que se vea)
+                for a in l.split():
+                    if a.startswith("change=") and a != "change=none":
+                        kinds += a[7:].split("+")
+        if kinds:
+            data["tipo"] = "+".join(k for k in ("U", "P", "S") if k in kinds)
     except OSError:
         pass
     return data
+
+
+def workspace_path():
+    """3.0: las ventanas abiertas se recuerdan por cuenta."""
+    return home_dir() + "/.look.workspace"
 
 
 def load_plugins():
@@ -155,8 +169,7 @@ def main(argv):
         upd = pending_update()
         if upd is not None:
             wm.update_data = upd
-            wm.notes.append(("uc.update.available",
-                             tr("Hay una versión nueva de PyOS: %s") % upd.get("version", "?")))
+            wm.notes.append(("uc.update.available", update_note(upd)))
             if acc("avisos_tranquilos"):
                 wm.unread += 1
             else:

@@ -8,6 +8,7 @@ from pyos.__main__ import run_machine
 from pyos.boot import firmware
 from pyos.hal.emulated import Raw, ScriptConsole
 from pyos.tools import mkimage
+from pyos.hal.emulated import elevated  # noqa: E402
 
 MEM = 16 << 20
 
@@ -28,7 +29,7 @@ def boot(image, steps, mode="term", linux=False, timeout=30):
 def test_modo_term_y_look_sin_instalar(image):
     rc, out = boot(image, ["cat /proc/cmdline", "halt"])
     assert "mode=term" in out and "PyOS Term — 'help'" in out
-    rc, out = boot(image, ["pyos look", "pkg remove look", "pyos look", "halt"])
+    rc, out = boot(image, ["pyos look", *elevated("pkg remove look"), "pyos look", "halt"])
     assert "PyOS LOOK instalado: ejecuta 'look'" in out
     # 2.0: LOOK es parte del volumen de sistema (se actualiza con UC), pkg no lo quita
     assert "look es parte del sistema y no se puede quitar" in out
@@ -46,11 +47,11 @@ def test_formato_de_paquete():
 
 def test_pkg_instala_dependencias_usa_y_desinstala(image):
     rc, out = boot(image, [
-        "pkg avail", "pkg install juegos", "pkg list",
+        "pkg avail", *elevated("pkg install juegos"), "pkg list",
         "echo b > /tmp/l", "echo a >> /tmp/l", "echo b >> /tmp/l",
         "sort /tmp/l | uniq -c", "tree /etc", "find / -name *.svc",
-        "pkg verify extras", "pkg remove extras", "pkg remove juegos", "pkg remove extras",
-        "sort /tmp/l", "pkg install /tmp/nada.pkg", "halt"])
+        "pkg verify extras", *elevated("pkg remove extras"), *elevated("pkg remove juegos"), *elevated("pkg remove extras"),
+        "sort /tmp/l", *elevated("pkg install /tmp/nada.pkg"), "halt"])
     assert "instalando dependencia extras" in out
     # 2.0: los paquetes del repositorio del sistema van firmados (PYOSPKG 2)
     assert "instalado extras 1.0.0 (5 ficheros, firma verificada" in out
@@ -66,14 +67,14 @@ def test_pkg_instala_dependencias_usa_y_desinstala(image):
 def test_pkg_rechaza_paquetes_maliciosos(image):
     rc, out = boot(image, [
         "write /tmp/evil.pkg PYOSPKG 1",
-        "pkg install /tmp/evil.pkg", "halt"])
+        *elevated("pkg install /tmp/evil.pkg"), "halt"])
     assert "paquete inválido" in out
 
 
 def test_servicios(image):
     rc, out = boot(image, [
-        "svc list", "sleep 2.5", "cat /var/log/kernel.log", "svc stop logd", "svc list",
-        "svc disable logd", "svc start logd", "svc start logd", "cat /etc/svc/enabled", "halt"])
+        "svc list", "sleep 2.5", "cat /var/log/kernel.log", *elevated("svc stop logd"), "svc list",
+        *elevated("svc disable logd"), *elevated("svc start logd"), *elevated("svc start logd"), "cat /etc/svc/enabled", "halt"])
     assert "svc: logd arrancado" in out
     assert "activo:" in out and "parado" in out
     assert "PyOS " + VERSION in out or "kernel" in out                 # el log del kernel llegó al fichero

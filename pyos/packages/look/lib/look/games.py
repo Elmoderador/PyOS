@@ -407,7 +407,7 @@ class GameCenter(Window):
         self.wm.add(SnakeGame())
 
     def open_arcade(self):
-        self.wm.add(Terminal(["arcade"], None, "/root", tr("Arcade")))
+        self.wm.add(Terminal(["arcade"], None, None, tr("Arcade")))
 
     def draw_content(self, g, x, y, w, h):
         lines = [tr("Buscaminas: clic destapa, clic derecho pone bandera,"),

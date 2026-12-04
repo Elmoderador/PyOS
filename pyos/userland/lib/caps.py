@@ -1,7 +1,11 @@
 # /lib/caps.py — capacidades por proceso (PyOS 2.0, D2).  Uso:  include("/lib/caps.py")
 SYS_CAP_GET, SYS_CAP_DROP = 99, 100
-# Lo que recibe lo que lanza el usuario (igual que caps.USER_DEFAULT del kernel).
-USER_CAPS = ["config", "ipc.register:*", "lx", "net.admin", "power", "svc.admin"]
+# Lo que recibe lo que lanza el usuario (igual que caps.USER_DEFAULT del kernel). 3.0: el resto
+# (red, configuración, servicios...) se pide a authd con `elevar` (D20).
+USER_CAPS = ["ipc.register:*", "lx", "power"]
+# Las que authd puede conceder tras la contraseña de un administrador (caps.ELEVATABLE).
+ELEVATABLE = ["audit", "config", "disk.raw", "fs.admin", "net.admin", "proc.admin", "svc.admin",
+              "sys.nice", "update.stage"]
 
 
 def cap_get(pid=0):
@@ -27,7 +31,8 @@ def spawn_caps(path, argv=None, fds=None, cwd=None, pgid=None, caps=None):
 
 
 def system_services():
-    """{nombre: {"exec", "essential", "caps"}} de /lib/pyos/services (volumen de sistema)."""
+    """{nombre: {"exec", "essential", "mandatory", "ready", "caps", "uid", "owns"}} de
+    /lib/pyos/services."""
     out = {}
     try:
         text = read_file("/lib/pyos/services").decode()
@@ -37,12 +42,21 @@ def system_services():
         parts = line.split()
         if len(parts) < 2 or line.lstrip().startswith("#"):
             continue
-        d = {"exec": parts[1], "essential": False, "caps": []}
+        d = {"exec": parts[1], "essential": False, "mandatory": False, "ready": "", "caps": [],
+             "uid": 0, "owns": []}
         for kv in parts[2:]:
             k, _, v = kv.partition("=")
             if k == "essential":
                 d["essential"] = v == "yes"
+            elif k == "mandatory":                  # 3.0: siempre en marcha, sin .svc en /etc
+                d["mandatory"] = v == "yes"
+            elif k == "ready":
+                d["ready"] = "chan " + v if v else ""
             elif k == "caps":
                 d["caps"] = [c for c in v.split(",") if c]
+            elif k == "uid" and v.isdigit():         # 3.0: el usuario del servicio
+                d["uid"] = int(v)
+            elif k == "owns":                        # 3.0: lo que puede escribir
+                d["owns"] = [o for o in v.split(",") if o.startswith("/")]
         out[parts[0]] = d
     return out

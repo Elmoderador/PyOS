@@ -64,6 +64,11 @@ class Process(object):
         # límites de recursos (setrlimit): solo se pueden bajar, y los hijos los heredan
         self.rlimits = dict(parent.rlimits) if parent is not None else {"mem": None, "cpu": None}
         self.caps = _caps.inherit(parent.caps, pid) if parent is not None else _caps.ALL
+        # 3.0 (D19): usuario dueño del proceso; se hereda. Solo lo cambia un spawn con `auth`.
+        self.uid = parent.uid if parent is not None else 0
+        # 3.0: grupo propio y grupos adicionales; se heredan. Solo los fija un spawn con `auth`.
+        self.gid = parent.gid if parent is not None else 0
+        self.groups = tuple(parent.groups) if parent is not None else ()
 
     def alloc_fd(self, ofile, lowest=0, limit=64):
         for fd in range(lowest, limit):

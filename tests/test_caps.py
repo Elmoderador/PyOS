@@ -3,6 +3,7 @@ from pyos.kernel import caps
 from tests.secbench import _image
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
+from pyos.hal.emulated import elevated
 
 PROG = b'''
 include("/lib/caps.py")
@@ -11,7 +12,10 @@ include("/lib/chan.py")
 
 def main(argv):
     print("MIAS", " ".join(cap_get()))
-    print("INIT", " ".join(cap_get(1)))
+    try:
+        print("INIT", " ".join(cap_get(1)))
+    except OSError as e:
+        print("INIT", e.args[0])
     for n in ("uc", "config", "mio"):
         try:
             fd = chan_listen(n)
@@ -51,8 +55,7 @@ def test_capacidades_del_usuario_y_limites():
     out = boot(img, ["capas", "uc-lite estado", "svc stop logd", "halt"])
     mias = [l for l in out.splitlines() if l.startswith("MIAS")][0].split()[1:]
     assert sorted(mias) == sorted(caps.USER_DEFAULT)
-    init = [l for l in out.splitlines() if l.startswith("INIT")][0]
-    assert "update.commit" in init and "update.stage" in init
+    assert "INIT 1" in out              # 3.0: las capacidades de init son de otro usuario
     assert "CANAL uc 1" in out          # nombre reservado
     assert "CANAL config 1" in out
     assert "CANAL mio ok" in out
@@ -60,9 +63,9 @@ def test_capacidades_del_usuario_y_limites():
     soltar = [l for l in out.splitlines() if l.startswith("SOLTAR")][0]
     assert "power" not in soltar
     assert "REBOOT 1" in out
-    assert "PUERTO80" in out                                  # net.admin del usuario: sí
-    assert "PyOS instalado:" in out                           # uc-lite arranca (capacidad de fichero)
-    assert "svc: logd parado" in out or "logd" in out
+    assert "PUERTO80 13" in out or "PUERTO80 1" in out       # 3.0: net.admin ya no es del usuario
+    assert "PyOS instalado:" in out                           # uc-lite estado: solo lectura
+    assert "necesita la capacidad svc.admin" in out           # 3.0: parar servicios se pide (elevar)
 
 
 def test_parse_filecaps_no_concede_update_commit():
@@ -83,7 +86,9 @@ def test_un_svc_en_etc_no_consigue_update_stage():
         "/etc/svc/evil.svc": b"name: evil\nexec: /bin/hijo.py\ncaps: update.stage\ndescription: x\n",
         "/etc/svc/ucd.svc": b"name: ucd\nexec: /bin/hijo.py\ndescription: suplanta a ucd\n",
         "/bin/hijo.py": HIJO})
-    out = boot(img, ["svc start evil", "svc stop ucd", "svc start ucd", "sleep 0.5",
-                     "cat /var/log/evil.log", "cat /var/log/ucd.log", "halt"])
-    for l in [l for l in out.splitlines() if l.startswith("HIJO")]:
+    out = boot(img, elevated("svc start evil") + elevated("svc stop ucd") + elevated("svc start ucd") +
+               ["sleep 0.5", "cat /var/log/evil.log", "cat /var/log/ucd.log", "halt"])
+    hijos = [l for l in out.splitlines() if l.startswith("HIJO")]
+    assert hijos, out[-3000:]           # 3.0: los servicios se arrancan con `elevar`
+    for l in hijos:
         assert "update.stage" not in l, l

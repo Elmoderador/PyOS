@@ -135,6 +135,7 @@ class FatFileDisk(object):
         size = self._f.tell()
         self.sectors = size // SECTOR
         self.reads = self.writes = 0
+        self.reopens = 0
 
     def read(self, lba, n):
         if lba < 0 or n < 0 or lba + n > self.sectors:
@@ -152,7 +153,21 @@ class FatFileDisk(object):
         self.writes += n
 
     def flush(self):
+        """Lleva lo escrito al disco de verdad. 3.0: el driver FAT del firmware (EnhancedFatDxe)
+        guarda las escrituras en su caché del volumen hasta EFI_FILE_PROTOCOL.Flush() o Close()
+        ("Caller is responsible to call Flush()", ReadWrite.c) y edk2-libc no tiene fsync: un
+        fflush de Python no basta y un corte de luz se llevaba hasta lo guardado con sync
+        (prueba de los tres apagones). Cerrar el fichero hace FatClose -> FatCleanupVolume ->
+        FatVolumeFlushCache; se vuelve a abrir enseguida."""
         self._f.flush()
+        self._f.close()
+        self.reopens += 1
+        try:
+            self._f = open(self.path, "r+b")
+        except OSError:
+            self._f = open(self.path, "r+b")      # un segundo intento; si falla, MachineCheck
+        if self._f.closed:
+            raise MachineCheck("no se pudo reabrir el disco de PyOS")
 
     def close(self):
         if not self._f.closed:
@@ -539,6 +554,35 @@ class Machine(object):
         """
         for _ in range(self._spin_per_ms * 2):
             pass
+
+    def hw_random(self, n):
+        """3.0: n bytes de una fuente de hardware y su nombre, o None si no hay ninguna.
+        Primero EFI_RNG_PROTOCOL (el firmware elige el algoritmo; suele mezclar RDRAND u otro
+        generador físico) y si no, RDRAND. Necesita Python.efi con PYOS_PATCH_LEVEL >= 2.
+        Se descartan salidas imposibles de una fuente que funciona (todo igual: p. ej. el
+        RDRAND de algunas CPU AMD que devuelve siempre 0xFFFFFFFFFFFFFFFF)."""
+        if getattr(edk2, "PYOS_PATCH_LEVEL", 0) < 2:
+            # p. ej. un equipo actualizado desde la 2.0.1: UC no cambia \EFI\Tools\Python.efi
+            self.hw_random_note = ("el Python.efi de este equipo no lleva el parche de entropía "
+                                   "(es anterior a la 3.0.0)")
+            return None
+        try:
+            got = edk2.efi_rng(n)
+        except Exception:
+            got = None
+        if type(got) is bytes and len(got) == n and len(set(got)) > 1:
+            return got, "EFI_RNG_PROTOCOL"
+        vals = []
+        for _ in range((n + 7) // 8):
+            v = edk2.rdrand64()
+            if v is None:
+                self.hw_random_note = "ni EFI_RNG_PROTOCOL en el firmware ni RDRAND en la CPU"
+                return None
+            vals.append(v)
+        if len(vals) > 1 and len(set(vals)) == 1 or any(v in (0, (1 << 64) - 1) for v in vals):
+            self.hw_random_note = "RDRAND devuelve valores imposibles (CPU defectuosa o emulada)"
+            return None
+        return b"".join(int(v).to_bytes(8, "little") for v in vals)[:n], "RDRAND"
 
     def random_bytes(self, n):
         import hashlib

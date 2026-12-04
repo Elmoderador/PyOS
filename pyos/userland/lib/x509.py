@@ -199,6 +199,10 @@ def load_roots():
             continue
         for n in names[:200]:
             try:
+                st = stat(d + "/" + n)
+                # 3.0: una raíz que no es del sistema o que otros pueden cambiar no cuenta
+                if st.get("uid", 0) != 0 or st.get("perm", 0o644) & 0o022:
+                    continue
                 roots.append(parse_cert(read_file(d + "/" + n)))
             except (X509Error, OSError, ValueError, IndexError):
                 pass

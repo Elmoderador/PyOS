@@ -109,7 +109,7 @@ class Session:
         rout, wout = pipe()
         ttyctl("winsize", (cols, rows))
         try:
-            self.pid = spawn("/bin/sh.py", ["sh"], {0: rin, 1: wout, 2: wout}, "/root")
+            self.pid = spawn("/bin/sh.py", ["sh"], {0: rin, 1: wout, 2: wout}, getcwd())
         finally:
             ttyctl("winsize", None)
             close(rin)

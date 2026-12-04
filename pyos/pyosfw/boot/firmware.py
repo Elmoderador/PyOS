@@ -40,6 +40,7 @@ def power_on(machine, mode=None, previous=False):
         except Exception:
             pass
         entries += list(machine.boot_entries())
+        entries.append(selector.recovery_entry())       # 3.0: al final, sin mover el resto
         choice = selector.choose(machine, entries, info)
         if choice.kind in ("pyos", "pyos-prev"):
             mode = choice.mode
@@ -48,7 +49,7 @@ def power_on(machine, mode=None, previous=False):
         say("\nArrancando %s (%s)...\n" % (choice.title, choice.loader))
         rc = machine.chainload(choice.loader)
         info = "No se pudo arrancar %s (estado %s)." % (choice.title, rc)
-    say("Modo de arranque: PyOS %s\n" % ("LOOK" if mode == "look" else "Term"))
+    say("Modo de arranque: PyOS %s\n" % {"look": "LOOK", "recuperacion": "Term (recuperación)"}.get(mode, "Term"))
     try:
         return bootloader.boot(machine, say, "mode=%s" % mode, previous)
     except (FormatError, bootloader.BootError) as e:

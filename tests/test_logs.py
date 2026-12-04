@@ -5,6 +5,7 @@ from pyos.kernel.klog import KernelLog
 from tests.secbench import _image
 from tests.sysfuzz import add_files
 from tests.test_sec import boot
+from pyos.hal.emulated import elevated
 
 
 def test_registros_secuencia_y_perdidas():
@@ -31,16 +32,17 @@ def main(argv):
 def test_logd_y_logs_en_el_sistema():
     img = _image()
     add_files(img, {"/bin/escribe.py": PROG})
-    out = boot(img, ["segv", "escribe", "logs -s user:escribe.py", "logs -l warn -n 3",
+    # 3.0: /var/log es del sistema; el programa que fuerza la rotación necesita fs.admin
+    out = boot(img, ["segv", *elevated("-c fs.admin escribe"), "logs -s user:escribe.py", "logs -l warn -n 3",
                      "logs -l nada", "sleep 2.5", "ls /var/log", "cat /var/log/kernel.log",
                      "halt"], timeout=120)
-    sel = out.split("# logs -s user:escribe.py", 1)[1].split("root@pyos", 1)[0]
+    sel = out.split("# logs -s user:escribe.py", 1)[1].split("prueba@pyos:", 1)[0]
     assert "info  user:escribe.py escribe.py[" in sel and "hola desde un programa" in sel
-    warn = out.split("# logs -l warn -n 3", 1)[1].split("root@pyos", 1)[0]
+    warn = out.split("# logs -l warn -n 3", 1)[1].split("prueba@pyos:", 1)[0]
     assert "warn" in warn and "segfault" in warn and " info " not in warn
     assert "uso: logs" in out
-    ls = out.split("# ls /var/log", 1)[1].split("root@pyos", 1)[0]
+    ls = out.split("# ls /var/log", 1)[1].split("prueba@pyos:", 1)[0]
     assert "kernel.log.1" in ls                               # rotó el fichero de 300 KB
-    klog = out.split("# cat /var/log/kernel.log", 1)[1].split("root@pyos", 1)[0]
+    klog = out.split("# cat /var/log/kernel.log", 1)[1].split("prueba@pyos:", 1)[0]
     assert "hola desde un programa" in klog and "PyOS " + VERSION not in klog.split("hola", 1)[1]
     assert klog.count("hola desde un programa") == 1          # sin duplicados

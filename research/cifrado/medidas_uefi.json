@@ -1,0 +1,34 @@
+{
+ "entorno": {
+  "ficheros_sha256": {
+   "aes_puro.py": "fcb69eaaad89f1f9f98cb5f6c61370979f04cf3ea5287a08a4a89724f2499f12",
+   "ascon_ref_v12.py": "c66e4c0cc379b43595721c9475e1380baf81ac2bafb6d188563ae3cbd00d5a23",
+   "bench_uefi.py": "ffddf13ff612cddf9c5340a7781e98ab40395d6b6ee5356f8ed91bb2cd1f5c99",
+   "chacha.py": "2418c91c6b1774648b66b84139f78c408ce5727d220259484489be1950ed6a46",
+   "volcrypt.py": "5daa525a2573325d6984663417c06c5e36eb21496605946977eba498a6b1ea69"
+  },
+  "kvm": false,
+  "ovmf_code_sha256": "ad23261d43116abc3747d59a7837fbf578c9586a8993f4eeba064cd07eccb083",
+  "python_efi_sha256": "fa005936d6b8158e1a729b1c0257b78673f524e6cd55145e5d9690943c6d2fa8",
+  "qemu": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)"
+ },
+ "medidas": {
+  "entropia_mcv_bits_por_muestra_tsc": "-0.000",
+  "hashlib_algos": "blake2b,blake2s,md5,sha1,sha224,sha256,sha384,sha3_224,sha3_256,sha3_384,sha3_512,sha512,shake_128,shake_256",
+  "hashlib_scrypt": "False",
+  "kBps_actual_wb4": "1683.0",
+  "kBps_ascon128a_v12": "6.0",
+  "kBps_chacha20poly1305": "10.5",
+  "kBps_gcm_aes256": "9.5",
+  "kBps_xts_aes256": "11.0",
+  "ms_por_4KiB_actual_wb4": "2.38",
+  "ms_por_4KiB_ascon128a_v12": "666.67",
+  "ms_por_4KiB_chacha20poly1305": "380.95",
+  "ms_por_4KiB_gcm_aes256": "421.05",
+  "ms_por_4KiB_xts_aes256": "363.64",
+  "pbkdf2_s_100000": "3.00",
+  "pbkdf2_s_600000": "16.00",
+  "python": "3.6.8",
+  "valores_distintos_tsc": "1"
+ }
+}

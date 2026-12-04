@@ -36,10 +36,16 @@ class ProcessManager(object):
         self.file_caps = None    # f(path) -> frozenset de capacidades de fichero (2.0, D2)
 
     # ---------------------------------------------------------------- creación
-    def spawn(self, parent, path, argv, fds, cwd="/", pgid=None, image=None, lib=None, caps=None):
+    def spawn(self, parent, path, argv, fds, cwd="/", pgid=None, image=None, lib=None, caps=None,
+              uid=None, newsid=False, groups=None, limits=None):
         """pgid: None = el grupo del padre; 0 = un grupo nuevo encabezado por el hijo;
         n > 0 = el grupo n, que debe existir en la sesión del padre.
-        caps: None = las del padre; un conjunto = solo esas (subconjunto de las del padre)."""
+        caps: None = las del padre; un conjunto = solo esas (subconjunto de las del padre).
+        uid (3.0): el usuario del hijo (quien llama ya ha comprobado `auth`); newsid: el hijo
+        encabeza una sesión nueva (y su grupo). groups (3.0): grupos adicionales del hijo; al
+        cambiar de uid, el grupo propio pasa a ser el del usuario (gid = uid) y, sin `groups`,
+        no hay adicionales. limits (3.0): {"mem": bytes, "cpu": s} que el hijo tiene desde el
+        principio (solo más bajos que los del padre; lo comprueba quien llama)."""
         self.table.check_capacity("demasiados procesos")
         if self.is_halting():
             raise KError(EAGAIN, "el sistema se está apagando")
@@ -50,7 +56,16 @@ class ProcessManager(object):
             if not frozenset(caps) <= p.caps:
                 raise KError(EPERM, "no se pueden dar capacidades que no se tienen")
             p.caps = frozenset(caps)
-        if pgid == 0:
+        if uid is not None and uid != p.uid:
+            p.uid = p.gid = uid
+            p.groups = ()
+        if groups is not None:
+            p.groups = tuple(sorted(set(groups)))
+        for k, v in (limits or {}).items():
+            p.rlimits[k] = v
+        if newsid:
+            p.sid = p.pgid = p.pid
+        elif pgid == 0:
             p.pgid = p.pid
         elif pgid:
             p.pgid = pgid

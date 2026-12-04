@@ -35,10 +35,10 @@ machine's UEFI firmware, a UEFI build of CPython 3.6.8, and PyOS.
 User programs don't run on the host interpreter: PyOS compiles them to the instruction set of
 its own virtual CPU (the **PVM**), so the kernel can preempt any program after N instructions,
 isolate it, and give it a real `fork()`. On top of that there is a disk file system, drivers for
-real (virtual) hardware, a TCP/IP stack, a graphical desktop and signed A/B updates — all in
-Python.
+real (virtual) hardware, a TCP/IP stack, a graphical desktop, user accounts with permissions,
+and signed A/B updates — all in Python.
 
-> **Status:** experimental and educational. Version **2.0.1** is the current release. PyOS runs
+> **Status:** experimental and educational. Version **3.0.0** is the current release. PyOS runs
 > in virtual machines; it has not been tested on physical hardware. Limitations are documented,
 > not hidden: see [what works and what doesn't](#what-works-today).
 
@@ -75,20 +75,25 @@ Python.
 - **Python drivers for virtual hardware.** PS/2 keyboard and mouse, 16550 UART, ACPI PM timer
   and power button, PCI enumeration, Intel e1000 network card with DMA rings, and the
   framebuffer.
+- **Accounts and a trusted path.** Since 3.0: user accounts, Unix-style permissions and groups,
+  services that don't run as root, and elevation (`elevar`) that asks for an administrator's
+  password on a screen no other process can read. Ctrl+Alt+Del is caught by the kernel, never
+  by a program, and brings up PyOS's own secure screen (physical PS/2 keyboard).
 - **Signed A/B updates.** The Update Center verifies an Ed25519-signed manifest and every
-  component before staging it in the inactive slot; a failed boot rolls back on its own.
+  component before staging it in the inactive slot; a failed boot rolls back on its own. A
+  security fix is never hidden, even when it ships together with other changes.
 - **Honest about limits.** Every release documents what is implemented, what is experimental
   and what is impossible with this architecture, and why.
 
 ## Try it in 3 steps
 
 1. **Download** the disk image for your hypervisor from the
-   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v2.0.1.vdi`,
+   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v3.0.0.vdi`,
    `.vhdx`, `.vmdk` or `.img.gz`) and check it against `SHA256SUMS`.
 2. **Create a UEFI virtual machine** with **Secure Boot off** and attach the image as its disk
    (VirtualBox: EFI enabled and **1 CPU**).
-3. **Boot it** and choose `1` (PyOS LOOK, the desktop) or `2` (PyOS Term, the console) in the
-   boot selector.
+3. **Boot it**, choose `1` (PyOS LOOK, the desktop) or `2` (PyOS Term, the console) in the boot
+   selector, and create the administrator account (password of at least 12 characters).
 
 Step-by-step instructions for each hypervisor, first commands and updating:
 **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
@@ -96,9 +101,9 @@ Step-by-step instructions for each hypervisor, first commands and updating:
 QEMU, for example:
 
 ```bash
-gunzip pyos-v2.0.1.img.gz
+gunzip pyos-v3.0.0.img.gz
 qemu-system-x86_64 -m 512 -bios /usr/share/ovmf/OVMF.fd \
-    -drive file=pyos-v2.0.1.img,format=raw -nic user,model=e1000
+    -drive file=pyos-v3.0.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
 ```
 
 ## Requirements and compatibility
@@ -110,10 +115,11 @@ qemu-system-x86_64 -m 512 -bios /usr/share/ovmf/OVMF.fd \
 | CPUs | 1 is enough; on **VirtualBox use exactly 1** (with 2 or more, VirtualBox 7.2.4's own EFI firmware can crash before PyOS loads) |
 | Network | Intel e1000 (82540EM family) — optional; without it PyOS runs with loopback only |
 | Display and input | Framebuffer (GOP) for LOOK; PS/2 keyboard and mouse |
+| Hardware entropy | RDRAND or `EFI_RNG_PROTOCOL` — only needed to turn on the experimental data encryption (QEMU: `-device virtio-rng-pci` or `-cpu max`) |
 
 | Hypervisor | File | Notes | Coverage |
 |---|---|---|---|
-| QEMU + OVMF | `pyos-vU.P.S.img.gz` | `-nic user,model=e1000` for networking | Automated boot and update tests |
+| QEMU + OVMF | `pyos-vU.P.S.img.gz` | `-nic user,model=e1000` for networking | Automated boot, update, encryption and power-cut tests |
 | VirtualBox | `pyos-vU.P.S.vdi` | EFI on, 1 CPU, VBoxSVGA, PS/2 mouse, NAT with *Intel PRO/1000 MT Desktop* | Manual |
 | Hyper-V (Gen 2) | `pyos-vU.P.S.vhdx` | Secure Boot off; no e1000, so **no network** | Not validated |
 | VMware | `pyos-vU.P.S.vmdk` | UEFI, no Secure Boot, `ethernet0.virtualDev = "e1000"` | Not validated |
@@ -147,14 +153,16 @@ Linux processes (`lx`).
 
 `Python.efi` and the UEFI Shell are built from TianoCore's official sources
 ([edk2](https://github.com/tianocore/edk2), [edk2-libc](https://github.com/tianocore/edk2-libc)).
-PyOS applies one small patch to `edk2-libc`'s `edk2module.c` (argument sizes); there is no
-other C, C++, Rust or assembly in the project.
+PyOS applies two small patches to `edk2-libc`'s `edk2module.c`: `0001` fixes argument sizes and
+`0002` (3.0) exposes RDRAND and `EFI_RNG_PROTOCOL`, the hardware entropy needed to create keys.
+They contain no cryptography and no logic of their own; there is no other C, C++, Rust or
+assembly in the project.
 
 Full description: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (in Spanish).
 
 ## What works today
 
-| Area | Status in 2.0.1 |
+| Area | Status in 3.0.0 |
 |---|---|
 | UEFI boot with no host OS, boot selector, Linux chainload from the selector | ✅ Implemented |
 | Kernel: paging, demand paging, `mmap`/`mprotect`, preemptive scheduler, `fork`/`exec`/signals | ✅ Implemented |
@@ -164,23 +172,27 @@ Full description: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (in Spanish).
 | Drivers: PS/2, UART, ACPI, PCI, e1000, framebuffer | ✅ Implemented (polling, not hardware interrupts) |
 | TCP/IP: ARP, IPv4, ICMP, UDP, TCP, DHCP, DNS; `wget`, `nc`, `ping`, `httpd` | ✅ Implemented |
 | PyOS LOOK desktop: windows, taskbar, apps, themes, high contrast | ✅ Implemented and tested in QEMU + OVMF; other hypervisors not covered by automated tests |
-| PyOS Term: shell with pipes and jobs, 49 base programs, games | ✅ Implemented |
+| User accounts, login, Unix-style permissions and groups (`usuarios`, `chmod`, `chgrp`) | ✅ Implemented (new in 3.0) |
+| Elevation with a trusted prompt (`elevar`), Ctrl+Alt+Del as secure attention key, services with their own users | ✅ Implemented (new in 3.0) |
+| PySecurity: security events in `pysecurity` and LOOK's *Seguridad* window | ✅ Implemented (new in 3.0) |
+| PyOS Term: shell with pipes and jobs, 64 programs in `/bin`, games | ✅ Implemented |
 | Packages (`pkg`) and services (`svc`) | ✅ Implemented; package repository is **local** |
-| Update Center: signed manifest, A/B slots, verity, automatic rollback, anti-rollback, timestamp seal | ✅ Implemented |
+| Update Center: signed manifest, A/B slots, verity, automatic rollback, anti-rollback, timestamp seal, several change types at once (`P+S`) | ✅ Implemented |
+| Data volume encryption (`usuarios cifrar`) | 🧪 **Experimental, not validated, opt-in.** PyOS's own construction, no external review, no per-block authentication; needs hardware entropy. Not a protection for sensitive data ([spec and risks](docs/CIFRADO_VOLUMEN.md)) |
 | Interface languages: Spanish, English, Catalan, Basque, Galician, French, German, Italian, Portuguese | ✅ Implemented |
 | Linux processes from PyOS (`lx`) | 🧪 Only when PyOS runs **hosted** on Linux with `--linux` |
 | Native VMware SVGA II display path | 🧪 Written, not tested |
 | Colour in the firmware text console | ❌ Monochrome (Python has no access to `SetAttribute`) |
-| User accounts and permissions | ❌ Not in 2.x: everything runs as a single user |
 | Secure Boot, USB, multiple CPUs, running Linux binaries natively | ❌ Not supported ([why](docs/ARCHITECTURE.md#4-limitaciones-reales-no-se-fingen)) |
 
 Design decisions and the remaining limits: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Screenshots
 
-Real captures of the VM screen with the PyOS 2.0.0 UEFI image in QEMU 8.2 + OVMF (TCG emulation,
-no KVM). Nothing is simulated or retouched; waits were trimmed and frames captured mid-repaint
-were removed. The interface is in Spanish (English is one of the available languages).
+Real captures of the VM screen with the PyOS **2.0.0** UEFI image in QEMU 8.2 + OVMF (TCG emulation,
+no KVM): 3.0 looks the same, plus the login and the trusted prompts. Nothing is simulated or
+retouched; waits were trimmed and frames captured mid-repaint were removed. The interface is in
+Spanish (English is one of the available languages).
 
 | Boot: from the UEFI firmware to LOOK | LOOK: virtual desktops and file explorer |
 |---|---|
@@ -214,17 +226,23 @@ PyOS is a research and teaching project. It is **not** meant to protect sensitiv
 cryptography is pure Python and not constant-time. Within that scope, these are the boundaries
 it does defend, and that count as vulnerabilities if broken:
 
+- **Accounts and permissions (3.0):** a process acts with its account's uid and only the
+  capabilities it holds; getting more requires an administrator's password on the trusted
+  prompt; one session can't read another's keyboard or files it has no permission for.
 - **The PVM sandbox:** a user program must not run host Python, read or write kernel memory, or
   starve the scheduler.
 - **The kernel against the network:** malformed packets must not crash it.
 - **The update chain:** nothing unsigned by a key in the device's key store may be installed or
-  booted; an interrupted update must leave a bootable slot; a 2.0.1 machine detects a server that
-  hides a newer version, provided it serves the timestamp seal.
+  booted; an interrupted update must leave a bootable slot; a machine detects a server that hides
+  a newer version, provided it serves the timestamp seal.
 
-Known limits that are **not** new vulnerabilities (single user in 2.x, LOOK apps share the LOOK
-process, a server can still withhold updates entirely, …) are listed in
-[SECURITY.md](SECURITY.md). Each security release ships a report that runs the same attacks
-against the previous and the new version: [docs/security](docs/security/).
+What is **not** a security guarantee: the **data encryption** is experimental and not validated
+(see [docs/CIFRADO_VOLUMEN.md](docs/CIFRADO_VOLUMEN.md)). Known limits (LOOK apps share the LOOK
+process, some system services still run as uid 0, a server can still withhold updates entirely,
+…) are listed in [SECURITY.md](SECURITY.md) and in the security model,
+[docs/SEGURIDAD_3.0.md](docs/SEGURIDAD_3.0.md). Each security release ships a report that runs
+the same attacks against the previous and the new version: [docs/security](docs/security/); the
+3.0.0 audit is in [docs/qa/AUDITORIA_3.0.0.md](docs/qa/AUDITORIA_3.0.0.md).
 
 Report vulnerabilities privately through
 [GitHub private vulnerability reporting](https://github.com/Elmoderador/PyOS/security/advisories/new).
@@ -257,7 +275,8 @@ Project rule: **everything in Python** — if it can be imported from Python, it
 | Running PyOS | [Getting started](docs/GETTING_STARTED.md) · [Virtual machines](docs/VM.md) · [Network](docs/NET.md) · [Install, update, recover](docs/INSTALAR_ACTUALIZAR_RECUPERAR.md) |
 | Understanding it | [Architecture](docs/ARCHITECTURE.md) · [Limitations](docs/LIMITATIONS.md) · [Design decisions](docs/DECISIONS.md) · [LOOK desktop](docs/LOOK.md) |
 | Writing apps | [LOOK app SDK](docs/SDK.md) |
-| Security | [SECURITY.md](SECURITY.md) · [Security reports per version](docs/security/) |
+| Security | [SECURITY.md](SECURITY.md) · [Security model 3.0](docs/SEGURIDAD_3.0.md) · [Data encryption (experimental)](docs/CIFRADO_VOLUMEN.md) · [Security reports per version](docs/security/) |
+| Quality | [3.0.0 audit](docs/qa/AUDITORIA_3.0.0.md) · [3.0.0 test results](docs/qa/REGRESION_3.0.0.md) |
 | History | [CHANGELOG.md](CHANGELOG.md) (versioning: **U.P.S.**, Update.Patch.Security) |
 
 The technical documentation is written in Spanish; the [index](docs/README.md) is bilingual.

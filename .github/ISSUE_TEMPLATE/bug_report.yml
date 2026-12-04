@@ -12,7 +12,7 @@ body:
     attributes:
       label: PyOS version · Versión de PyOS
       description: "`pyos` in PyOS Term, or LOOK's About window · `pyos` en PyOS Term o la ventana Acerca de de LOOK"
-      placeholder: "2.0.1"
+      placeholder: "3.0.0"
     validations:
       required: true
   - type: dropdown

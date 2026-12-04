@@ -21,6 +21,6 @@ def test_notify_historial_y_temas_protegidos():
     assert out.count("respuesta: sin permiso para publicar") == 2
     hist = out.split("# notify --historial", 1)[1]
     assert "notify.user" in hist and "hola desde la consola" in hist
-    assert "falso" not in hist.split("root@pyos")[0]
+    assert "falso" not in hist.split("prueba@pyos:")[0]
     out = boot(img, ["notify --historial", "halt"])                 # tras reiniciar
     assert "hola desde la consola" in out

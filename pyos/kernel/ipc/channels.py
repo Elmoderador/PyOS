@@ -102,6 +102,7 @@ class _Link(object):
         self.bytes = [0, 0]
         self.closed = [False, False]
         self.pids = [0, 0]
+        self.creds = [None, None]               # 3.0 (E14): credenciales selladas al conectar
         self.wq = WaitQueue(registry.waker, "chan:" + name)
 
     def drop(self, side):
@@ -123,6 +124,11 @@ class Endpoint(FileOps):
     @property
     def peer_pid(self):
         return self.link.pids[1 - self.side]
+
+    @property
+    def peer_cred(self):
+        """{"pid", "uid", "sid", "caps"} del otro extremo tal como eran al conectar (o None)."""
+        return self.link.creds[1 - self.side]
 
     def _peer_closed(self):
         return self.link.closed[1 - self.side]
@@ -188,6 +194,7 @@ class Listener(FileOps):
         self.registry = registry
         self.name = name
         self.pid = pid
+        self.cred = None                         # 3.0: credenciales del que escucha
         self.backlog = deque()
         self.open = True
         self.wq = WaitQueue(registry.waker, "chan-listen:" + name)
@@ -257,7 +264,7 @@ class ChannelRegistry(object):
         if self.names.get(lst.name) is lst:
             del self.names[lst.name]
 
-    def connect(self, name, pid):
+    def connect(self, name, pid, cred=None):
         lst = self.names.get(check_name(name))
         if lst is None:
             raise KError(ENOENT, "no hay ningún servicio en el canal '%s'" % name)
@@ -265,6 +272,7 @@ class ChannelRegistry(object):
             raise KError(EAGAIN, "el canal '%s' tiene demasiadas conexiones pendientes" % name)
         link = _Link(self, name)
         link.pids = [pid, lst.pid]
+        link.creds = [cred, lst.cred]
         client, server = Endpoint(link, 0), Endpoint(link, 1)
         lst.backlog.append(server)
         lst.wq.wake_all()

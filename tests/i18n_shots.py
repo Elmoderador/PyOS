@@ -76,7 +76,7 @@ def main(argv):
     files = {}
     if wins:
         look["espacio"] = "si"
-        files["/etc/look.workspace"] = "".join("0 %s 40 30 720 480 -\n" % w for w in wins).encode()
+        files["/root/.look.workspace"] = "".join("0 %s 40 30 720 480 -\n" % w for w in wins).encode()
     if conf:
         files["/etc/pyos.conf"] = conf.encode()
     if look:

@@ -90,7 +90,8 @@ class Terminal(Window):
     min_h = 200
     HIST = 400
 
-    def __init__(self, argv=None, path=None, cwd="/root", title=None):
+    def __init__(self, argv=None, path=None, cwd=None, title=None):
+        cwd = cwd or home_dir()
         self.argv = argv or ["sh"]
         self.path = path or program_path(self.argv[0]) or "/bin/sh.py"
         Window.__init__(self, title or (tr("Terminal") if self.argv[0] == "sh" else self.argv[0]),
@@ -495,7 +496,8 @@ class Files(Window):
     min_h = 300
     ROW = 22
 
-    def __init__(self, path="/root"):
+    def __init__(self, path=None):
+        path = path or home_dir()
         Window.__init__(self, tr("Archivos"), 660, 460)
         self.path = path
         self.entries = []
@@ -670,7 +672,7 @@ class Files(Window):
             self.sel = 0
             self.load()
         elif name.endswith(".py") and (self.path in ("/bin", "/sbin")):
-            self.wm.add(Terminal([name[:-3]], p, "/root"))
+            self.wm.add(Terminal([name[:-3]], p))
         elif name.endswith(".py"):
             self.wm.add(Notes(p))
         elif name.lower().endswith((".html", ".htm")):
@@ -896,7 +898,7 @@ class Notes(Window):
         self.redraw()
 
     def ask_open(self):
-        self.wm.add(Prompt(tr("Abrir"), tr("Ruta del archivo:"), self.path or "/root/", self.load))
+        self.wm.add(Prompt(tr("Abrir"), tr("Ruta del archivo:"), self.path or home_dir() + "/", self.load))
 
     def save(self):
         if not self.path:
@@ -919,7 +921,7 @@ class Notes(Window):
                 self.save()
                 if then is not None and not self.modified:
                     then()
-        self.wm.add(Prompt(tr("Guardar como"), tr("Guardar en:"), self.path or "/root/nota.txt", done))
+        self.wm.add(Prompt(tr("Guardar como"), tr("Guardar en:"), self.path or home_dir() + "/nota.txt", done))
 
     closing_ok = False
 
@@ -1272,14 +1274,19 @@ class Procs(Window):
                 cmd = read_file("/proc/" + name + "/cmdline").decode().strip()
             except OSError:
                 continue
-            rows.append((int(name), proc_field(st, "PPid"), proc_field(st, "State"),
+            rows.append((int(name), proc_field(st, "PPid"), proc_state(proc_field(st, "State"))[:9],
                          proc_field(st, "CpuTicks"), proc_field(st, "VmRSS"), cmd))
         rows.sort()
         self.rows = rows
         self.sel = min(self.sel, max(0, len(rows) - 1))
         try:
-            m = read_file("/proc/meminfo").decode().splitlines()
-            self.mem = "   ".join(l.replace("  ", " ") for l in m[:3])
+            m = {}
+            for l in read_file("/proc/meminfo").decode().splitlines():
+                p = l.split()
+                if len(p) >= 2 and p[1].isdigit():
+                    m[p[0].rstrip(":")] = int(p[1])
+            self.mem = tr("Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB") % (
+                m.get("MemTotal", 0), m.get("MemFree", 0), m.get("MemUsed", 0), m.get("BufferCache", 0))
         except OSError:
             self.mem = ""
         self.next = uptime_ms() + 2000
@@ -1781,7 +1788,7 @@ class Settings(Window):
         def done(v):
             if v:
                 self._wall(v)()
-        self.wm.add(Prompt(tr("Fondo de escritorio"), tr("Imagen BMP/PPM:"), SETTINGS.get("wallpaper", "") or "/root/", done))
+        self.wm.add(Prompt(tr("Fondo de escritorio"), tr("Imagen BMP/PPM:"), SETTINGS.get("wallpaper", "") or home_dir() + "/", done))
 
     def _kbd(self, lay):
         def f():
@@ -2012,6 +2019,18 @@ def exit_to_term(wm):
     return f
 
 
+def logout(wm):
+    """3.0: cerrar la sesión y volver a la pantalla de inicio de sesión."""
+    def f():
+        def go():
+            wm.exit_code = 0
+            wm.running = False
+        warn = unsaved_note(wm)
+        wm.message(tr("Cerrar sesión"), tr("¿Cerrar la sesión?%s") % warn,
+                   [(tr("Cerrar sesión"), go), (tr("Cancelar"), None)], 1 if warn else 0)
+    return f
+
+
 def power(wm, how):
     def f():
         def go():
@@ -2048,6 +2067,7 @@ def start_menu_items(wm):
         (tr("Ayuda"), "info", launch(wm, Help)),
         (tr("Acerca de"), "info", launch(wm, About)),
         None,
+        (tr("Cerrar sesión"), "power", logout(wm)),
         (tr("Salir a PyOS Term"), "terminal", exit_to_term(wm)),
         (tr("Reiniciar"), "power", power(wm, "reboot")),
         (tr("Apagar"), "power", power(wm, "poweroff")),

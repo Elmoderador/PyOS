@@ -79,8 +79,13 @@ def test_claves_mal_guardadas_se_rechazan_sin_leerlas(tmp_path):
     assert "dentro del código" in str(e.value)
 
 
-def test_la_version_publicada_no_lleva_dev():
-    assert cr.comprobar_version() == mkimage.base_version()
+def test_una_version_dev_no_se_publica(monkeypatch):
+    from pyos.kernel import version
+    monkeypatch.setattr(version, "VERSION", "9.9.9-dev")
+    with pytest.raises(cr.Parada):
+        cr.comprobar_version()
+    monkeypatch.setattr(version, "VERSION", "9.9.9")
+    assert cr.comprobar_version() == "9.9.9"
 
 
 def test_construir_deja_los_nombres_de_la_release_y_sumas_correctas(tmp_path):
@@ -184,6 +189,9 @@ def test_bootloader_change_none_tiene_que_ser_identico_al_anterior(tmp_path, mon
     def mcopy(img, src, dst):
         open(dst, "wb").write(bl["viejo"] if img.endswith("anterior.img") else bl["nuevo"])
     monkeypatch.setattr(vr, "mcopy", mcopy)
+    # 3.0: la continuidad de claves con la anterior la prueba test_release_claves (aquí la imagen
+    # anterior es falsa)
+    monkeypatch.setattr(vr, "anillo_anterior", lambda inf, img, tmp: None)
     ant = str(tmp_path / "pyos-v9.9.8.img.gz")
     with gzip.open(ant, "wb") as f:
         f.write(b"x" * 1024)
@@ -234,3 +242,21 @@ def test_renovar_sello(tmp_path):
     with pytest.raises(SystemExit):
         run("m", "v2.0.1", "s3")                          # no pisa
     assert (tmp_path / "s3" / "uc-timestamp-stable").read_bytes() == body
+
+
+def test_mkuefi_fija_edk2_libc_y_la_fecha_de_compilacion(tmp_path):
+    """3.0: Python.efi reproducible. edk2-libc va a un commit fijo (antes, el HEAD del día) y
+    SOURCE_DATE_EPOCH sale de ese commit (lo único que cambiaba eran __DATE__/__TIME__)."""
+    import re
+    import subprocess
+    from pyos.tools import mkuefi
+    assert re.match(r"\A[0-9a-f]{40}\Z", mkuefi.EDK2_LIBC_COMMIT)
+    repo = tmp_path / "edk2-libc"
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    env = dict(os.environ, GIT_AUTHOR_DATE="2026-01-02T03:04:05Z", GIT_COMMITTER_DATE="2026-01-02T03:04:05Z",
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "x"], check=True, env=env)
+    assert mkuefi.source_date_epoch(repo) == "1767323045"
+    with pytest.raises(SystemExit) as e:
+        mkuefi.check_libc_commit(repo)                       # otro commit: se niega
+    assert mkuefi.EDK2_LIBC_COMMIT in str(e.value)

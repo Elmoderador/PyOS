@@ -2,10 +2,11 @@
 from tests.secbench import _image
 from tests.sysfuzz import add_files
 from tests.test_sec import boot, pkg
+from pyos.hal.emulated import elevated  # noqa: E402
 
 
 def _block(out, cmd):
-    return out.split("# " + cmd, 1)[1].split("root@pyos", 1)[0]
+    return out.split("# " + cmd, 1)[1].split("prueba@pyos:", 1)[0]
 
 
 def test_actualizar_volver_atras_quitar_y_reinstalar():
@@ -15,21 +16,21 @@ def test_actualizar_volver_atras_quitar_y_reinstalar():
     img = _image()
     add_files(img, {"/root/v1.pkg": v1, "/root/v2.pkg": v2})
     out = boot(img, [
-        "pkg install /root/v1.pkg", "pkg install /root/v2.pkg", "/usr/local/bin/demo.py",
-        "ls /usr/local/share/demo", "pkg rollback demo", "/usr/local/bin/demo.py",
-        "cat /usr/local/share/demo/viejo.txt", "pkg list", "pkg rollback demo",
-        "pkg remove demo", "ls /usr/local/bin", "pkg rollback demo", "pkg list",
+        *elevated("pkg install /root/v1.pkg"), *elevated("pkg install /root/v2.pkg"), "/usr/local/bin/demo.py",
+        "ls /usr/local/share/demo", *elevated("pkg rollback demo"), "/usr/local/bin/demo.py",
+        "cat /usr/local/share/demo/viejo.txt", "pkg list", *elevated("pkg rollback demo"),
+        *elevated("pkg remove demo"), "ls /usr/local/bin", *elevated("pkg rollback demo"), "pkg list",
         "ls /var/pkg/tx", "halt"], timeout=120)
     assert "v2" in _block(out, "/usr/local/bin/demo.py")
     assert "viejo.txt" not in _block(out, "ls /usr/local/share/demo")   # v2 ya no lo trae
     assert "pkg: demo vuelve a la versión 1.0" in out
-    after = out.split("# pkg rollback demo", 1)[1]
+    after = out.split("# elevar pkg rollback demo", 1)[1]
     assert "v1" in _block(after, "/usr/local/bin/demo.py") and "solo v1" in after
     assert "demo         1.0" in _block(after, "pkg list")
     assert "no hay una versión anterior de demo" in out          # un solo nivel de deshacer
     assert "desinstalado demo (pkg rollback demo lo reinstala)" in out
     assert "demo.py" not in _block(out, "ls /usr/local/bin")
-    last = out.split("# pkg remove demo", 1)[1]
+    last = out.split("# elevar pkg remove demo", 1)[1]
     assert "demo vuelve a la versión 1.0" in last and "demo         1.0" in _block(last, "pkg list")
     assert "stage" not in _block(out, "ls /var/pkg/tx") and "journal" not in _block(out, "ls /var/pkg/tx")
     assert "Traceback" not in out

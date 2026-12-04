@@ -31,6 +31,7 @@ OPTIONAL = {
     "linux": None,
     "boot_entries": "",
     "chainload": "",
+    "hw_random": "",                   # 3.0: entropía de hardware (RDRAND, EFI_RNG_PROTOCOL...)
 }
 
 

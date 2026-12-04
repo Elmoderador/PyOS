@@ -43,7 +43,7 @@ def test_snake_choca_y_guarda_record(image):
     con = play(image, ["snake", Raw(b"q", 4.0), "cat /var/games/snake", "halt"])
     assert con.find("SNAKE", "[]", "<>")
     assert con.find("S N A K E", "Puntos: 0", "Intro: otra")
-    assert "root@pyos:/root# cat /var/games/snake" in con.transcript
+    assert "prueba@pyos:/root# cat /var/games/snake" in con.transcript
 
 
 def test_tetris_mueve_gira_y_suelta(image):
@@ -87,4 +87,4 @@ def test_flechas_en_modo_canonico_no_ensucian_la_linea(image):
     con = play(image, ["cat", Raw(b"ec\x1b[Aho\x1b[D sin-basura\r\x04", 0.5), "halt"])
     after = con.transcript.split("# cat", 1)[1]
     assert after.count("echo sin-basura") == 2              # eco de la TTY y salida de cat
-    assert "[A" not in after.split("root@pyos")[0] and "[D" not in after.split("root@pyos")[0]
+    assert "[A" not in after.split("prueba@pyos:")[0] and "[D" not in after.split("prueba@pyos:")[0]

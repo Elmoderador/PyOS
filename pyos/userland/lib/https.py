@@ -93,14 +93,21 @@ class _Resp:
                     return total
                 if total + size > limit:          # antes de leerlo: nada de acumular sin tope
                     raise HTTPError(tr("cuerpo demasiado grande"))
-                while len(self.buf) < size + 2:
+                left = size                         # 3.0: el trozo se entrega según llega (un
+                while left > 0:                     # trozo de varios MiB no cabe de una vez)
+                    if not self.buf and not self.more():
+                        raise HTTPError(tr("cuerpo chunked truncado"))
+                    piece = self.buf[:left]
+                    self.buf = self.buf[len(piece):]
+                    left -= len(piece)
+                    sink(piece)
+                total += size
+                while len(self.buf) < 2:
                     if not self.more():
                         raise HTTPError(tr("cuerpo chunked truncado"))
-                if self.buf[size:size + 2] != b"\r\n":
+                if self.buf[:2] != b"\r\n":
                     raise HTTPError(tr("cuerpo chunked no válido"))
-                total += size
-                sink(self.buf[:size])
-                self.buf = self.buf[size + 2:]
+                self.buf = self.buf[2:]
         n = hdrs.get("content-length")
         left = int(n) if n is not None and _num(n) else None
         if left is not None and left > limit:

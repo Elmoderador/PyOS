@@ -10,7 +10,7 @@ DESKS = 4
 ICON_GRID = 88
 DOUBLE_MS = 450
 CONF = "/etc/look.conf"
-VERSION = "2.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
+VERSION = "3.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
 # Versión de la API para aplicaciones de terceros (Window, LOOK_APPS, órdenes de dibujo,
 # eventos). Sube solo cuando un cambio rompe plugins existentes; ver CHANGELOG.md.
 LOOK_API = 2
@@ -165,9 +165,22 @@ LOOK_APPS = []
 PLUGIN_ERRORS = []
 
 
+def user_conf():
+    """3.0: los ajustes de LOOK son de cada cuenta (~/.look.conf). /etc/look.conf (2.x) da los
+    valores de partida a quien aún no tiene los suyos."""
+    return home_dir() + "/.look.conf"
+
+
+def look_log():
+    return home_dir() + "/.look.log"
+
+
 def load_settings():
+    path = user_conf()
+    if not exists(path):
+        path = CONF
     try:
-        for line in read_file(CONF).decode().splitlines():
+        for line in read_file(path).decode().splitlines():
             if "=" in line:
                 k, v = line.split("=", 1)
                 SETTINGS[k.strip()] = v.strip()
@@ -177,7 +190,7 @@ def load_settings():
 
 
 def save_settings():
-    write_file(CONF, "".join("%s=%s\n" % (k, SETTINGS[k]) for k in sorted(SETTINGS)))
+    write_file(user_conf(), "".join("%s=%s\n" % (k, SETTINGS[k]) for k in sorted(SETTINGS)))
     sync()
 
 
@@ -249,6 +262,37 @@ def clip_text(s, maxw):
     return s[:max(0, n - 2)] + ".." if n > 2 else s[:n]
 
 
+def latched_label(m):
+    return {"mayus": tr("Mayús"), "ctrl": "Ctrl", "alt": "Alt"}.get(m, m)
+
+
+def icon_label_lines(label, maxw):
+    """Etiqueta de un icono del escritorio en una o dos líneas que no invaden el icono de al
+    lado (en otros idiomas los nombres son más largos: «Aplikazioak», «Einstellungen»...)."""
+    n = max(1, maxw // FW)
+    if len(label) <= n:
+        return [label]
+    words, lines, cur = label.split(), [], ""
+    for wd in words:
+        if not cur:
+            cur = wd
+        elif len(cur) + 1 + len(wd) <= n:
+            cur += " " + wd
+        else:
+            lines.append(cur)
+            cur = wd
+    lines.append(cur)
+    if len(lines) == 1 and len(lines[0]) > n:            # una sola palabra larga: con guion
+        w = lines[0]
+        lines = [w[:n - 1] + "-", w[n - 1:]]
+    out = [clip_text(l, maxw) for l in lines[:2]]
+    if len(lines) > 2 and not out[1].endswith(".."):
+        out[1] = clip_text(out[1] + " " + lines[2], maxw)
+        if not out[1].endswith(".."):
+            out[1] = out[1][:max(0, n - 2)] + ".."
+    return out
+
+
 def fmt_size(n):
     if n < 1024:
         return "%d B" % n
@@ -264,6 +308,15 @@ SEQS = {"[A": "up", "[B": "down", "[C": "right", "[D": "left", "[H": "home", "[F
         "[18~": "f7", "[19~": "f8", "[20~": "f9", "[21~": "f10", "[23~": "f11", "[24~": "f12",
         "[Z": "shift-tab"}
 
+
+
+def update_note(d):
+    """3.0: la línea del aviso de versión nueva en el centro de avisos. Si trae arreglos de
+    seguridad (S, sola o con U/P) se dice ahí mismo: con avisos tranquilos es lo único que se ve."""
+    text = tr("Hay una versión nueva de PyOS: %s") % d.get("version", "?")
+    if "S" in str(d.get("tipo") or "").split("+"):
+        text += " " + tr("(trae arreglos de seguridad)")
+    return text
 
 class KeyParser:
     def __init__(self):
@@ -782,6 +835,8 @@ class WM:
         self.bus = None                      # avisos del bus de eventos (G6)
         self.notes = []                      # [(tema, texto)] de esta sesión
         self.unread = 0                      # avisos sin mirar (avisos tranquilos)
+        self.latched = []                    # teclas fijas enganchadas (Ctrl, Alt, Mayús)
+        self.kbd_poll_at = 0                 # próxima consulta a kbdopts (0: ya; None: no hay PS/2)
         self.update_data = None              # última versión nueva anunciada (uc.update.available)
         self.badge_rect = None
 
@@ -883,7 +938,7 @@ class WM:
             if type(ev) is dict and ev.get("topic") == "uc.update.available":
                 d = ev.get("data") if type(ev.get("data")) is dict else {}
                 self.update_data = d
-                self.notes.append((ev["topic"], tr("Hay una versión nueva de PyOS: %s") % d.get("version", "?")))
+                self.notes.append((ev["topic"], update_note(d)))
                 if acc("avisos_tranquilos"):
                     self.unread += 1            # se ve en la barra; nada salta encima
                     self.damage(self.taskbar_rect())
@@ -1150,7 +1205,7 @@ class WM:
         ly = H - 6 * len(LOGO) - 50
         if rinter((lx, ly, lw, 6 * len(LOGO) + 30), reg) is not None:
             g.append(("bitmap", lx, ly, LOGO, {"#": T["logo"]}, 6))
-            vs = tr("LOOK  v") + VERSION
+            vs = tr("LOOK  v") + uname()[2]     # 3.0: la versión del sistema que corre
             g.append(("text", lx + lw - text_w(vs), ly + 6 * len(LOGO) + 8, vs, T["logo"], None))
         for i, (label, icon, fn) in enumerate(self.icons):
             r = self.icon_rect(i)
@@ -1160,9 +1215,10 @@ class WM:
             if i == self.desk_sel:
                 g.append(("rect", x + 2, y + 2, w - 4, h - 4, T["accent"]))
             g.append(("bitmap", x + (w - 32) // 2, y + 8, ICONS[icon][0], ICONS[icon][1], 2))
-            s = clip_text(label, ICON_GRID + 6)      # la etiqueta puede invadir el margen entre iconos
-            g.append(("text", x + (w - FW * len(s)) // 2 + 1, y + 47, s, 0x000000, None))
-            g.append(("text", x + (w - FW * len(s)) // 2, y + 46, s, 0xFFFFFF, None))
+            for j, s in enumerate(icon_label_lines(label, ICON_GRID - 4)):
+                ty = y + 46 + j * (FH - 2)
+                g.append(("text", x + (w - FW * len(s)) // 2 + 1, ty + 1, s, 0x000000, None))
+                g.append(("text", x + (w - FW * len(s)) // 2, ty, s, 0xFFFFFF, None))
 
     def icon_rect(self, i):
         per_col = max(1, (self.H - TASK_H - 16) // ICON_GRID)
@@ -1213,6 +1269,14 @@ class WM:
             self.badge_rect = (bx, y + 4, bw, TASK_H - 8)
             g.append(("rect", bx, y + 4, bw, TASK_H - 8, T["accent"]))
             g.append(("text", bx + 8, y + 7, s, T["accent_text"], None))
+        # teclas fijas: qué modificadores esperan a la próxima tecla (si no, no se ve nada)
+        if self.latched:
+            s = " + ".join(latched_label(m) for m in self.latched) + " +"
+            bw = text_w(s) + 16
+            right = self.badge_rect[0] if self.badge_rect else self.W - 12 - FW * len(self.clock_text)
+            bx = right - 8 - bw
+            g.append(("rect", bx, y + 4, bw, TASK_H - 8, T["start"]))
+            g.append(("text", bx + 8, y + 7, s, 0xFFFFFF, None))
         # escritorios virtuales (G5): cuatro marcas dentro del botón PyOS (la del activo, rellena);
         # un clic en una marca cambia de escritorio. Alt+1..4 también.
         self.desk_rects = []
@@ -1738,6 +1802,20 @@ class WM:
         self.damage(self.icon_rect(i))
 
     # ---------------------------------------------------------- bucle
+    def poll_latched(self, now):
+        """Teclas fijas: el núcleo dice qué modificadores están enganchados; si cambia, se
+        redibuja la barra. Se consulta a menudo solo con las teclas fijas activas."""
+        try:
+            st = kbdopts()
+        except OSError:
+            self.kbd_poll_at = None           # sin teclado PS/2 (consola serie, máquina emulada)
+            return
+        got = list(st.get("enganchadas", [])) if st.get("fijas") else []
+        self.kbd_poll_at = now + (150 if st.get("fijas") else 2000)
+        if got != self.latched:
+            self.latched = got
+            self.damage(self.taskbar_rect())
+
     def tick(self):
         now = uptime_ms()
         busy = False
@@ -1764,6 +1842,8 @@ class WM:
                 self.broken.append((None, e, tr("en el servidor de ventanas")))
         if self.poll_bus():
             busy = True
+        if self.kbd_poll_at is not None and now >= self.kbd_poll_at:
+            self.poll_latched(now)
         if self.toasts and now >= self.toasts[0][1]:
             for i in range(len(self.toasts)):
                 self.damage(self.toast_rect(i))
@@ -1797,6 +1877,8 @@ class WM:
             ev = gfx_poll(40 if busy or self.drag else
                           (100 if (self.server is not None and self.server.active()) or self.bus is not None
                            else 1000))
+            if ev.get("expose"):
+                self.damage_all()               # 3.0: authd dibujó encima (petición de confianza)
             try:
                 if ev["mouse"]:
                     self.handle_mouse(ev["mouse"])
@@ -1823,12 +1905,12 @@ class WM:
             log = "[%d] %s\n" % (uptime_ms(), text.replace("\n", " "))
             for f, line, fn in tb:
                 log += "      %s:%d %s\n" % (f, line, fn)
-            write_file("/var/log/look.log", log.encode(), True)
+            write_file(look_log(), log.encode(), True)
         except OSError:
             pass
         if closed:
             text += tr("\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.")
-        self.message(tr("Error en una aplicación"), text + tr("\n(registro: /var/log/look.log)"))
+        self.message(tr("Error en una aplicación"), text + tr("\n(registro: %s)") % look_log())
 
     def reap_broken(self):
         while self.broken:

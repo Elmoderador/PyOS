@@ -42,7 +42,7 @@ class Client:
         self.pid = pid
         self.subs = []
         try:
-            self.caps = cap_get(pid)
+            self.caps = chan_info(fd).get("peer_caps") or []   # 3.0: sellado al conectar
         except OSError:
             self.caps = []
 
@@ -63,9 +63,11 @@ def text_of(topic, data):
     if topic == "uc.reboot.required":
         return tr("PyOS %s preparado: reinicia para usarlo") % d.get("version", "?")
     if topic == "uc.update.available":
+        # 3.0: una corrección de seguridad (S, también dentro de U+S o P+S) nunca queda oculta
+        sec = " " + tr("(trae arreglos de seguridad)") if "S" in str(d.get("tipo") or "").split("+") else ""
         return tr("PyOS %s disponible%s") % (d.get("version", "?"), {
             "descargada": tr(" y descargada: instálala con 'uc instalar'"),
-            "confirmar": tr(": es una versión mayor, instálala con 'uc instalar'")}.get(d.get("estado"), ""))
+            "confirmar": tr(": es una versión mayor, instálala con 'uc instalar'")}.get(d.get("estado"), "")) + sec
     if topic == "uc.update.failed" and "detail" in d:
         return tr("actualización rechazada: %s") % str(d["detail"])[:160]
     if topic == "uc.update.failed":

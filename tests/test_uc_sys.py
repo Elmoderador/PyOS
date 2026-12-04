@@ -9,6 +9,7 @@ from pyos.hal.emulated import ScriptConsole
 from pyos.tools import mkimage, release
 from tests.sysfuzz import add_files
 from tests.uc_harness import T0
+from pyos.hal.emulated import elevated  # noqa: E402
 
 MEM = 16 << 20
 
@@ -17,7 +18,9 @@ def image(cmdline_extra="uc.stable=1 uc.watchdog=8"):
     keys = mkimage.BuildKeys.ephemeral(build="pruebas")
     d = tempfile.mkdtemp()
     img = os.path.join(d, "u.img")
-    mkimage.build(img, size_mb=8, keys=keys, cmdline=mkimage.DEFAULT_CMDLINE + " " + cmdline_extra,
+    # 12 MiB (antes 8): algunas pruebas guardan dos .ucb en /root y desde 2.1 el volumen de
+    # sistema lleva el código precompilado (pvmcode, ~0,6 MB más por .ucb)
+    mkimage.build(img, size_mb=12, keys=keys, cmdline=mkimage.DEFAULT_CMDLINE + " " + cmdline_extra,
                   release=mkimage.Release(keys, version="2.0.0", released=T0))
     return keys, img
 
@@ -27,7 +30,8 @@ def update(keys, img, extra_files=None, version="2.0.1", **kw):
     files.update(extra_files or {})
     sysimg, _ = mkimage.build_system_volume(files)
     kw.setdefault("released", "2026-02-01T00:00:00Z")
-    rel = mkimage.Release(keys, version=version, system=sysimg, change="P", min_from="2.0.0", **kw)
+    kw.setdefault("change", "P")
+    rel = mkimage.Release(keys, version=version, system=sysimg, min_from="2.0.0", **kw)
     add_files(img, {"/root/up.ucb": release.make_ucb(rel, keys.chain)})
     return rel
 
@@ -39,14 +43,14 @@ def run(img, steps, reboots=6, timeout=240):
 
 
 def after(out, cmd):
-    return out.split("# " + cmd, 1)[1].split("root@pyos", 1)[0]
+    return out.split("# " + cmd, 1)[1].split("prueba@pyos:", 1)[0]
 
 
 def test_t_uc_11_actualizar_confirmar_y_volver():
     keys, img = image()
     update(keys, img, {"/bin/novedad.py": b"def main(a):\n    print('soy la 2.0.1')\n"})
-    rc, out = run(img, ["uc importar /root/up.ucb", "reboot",
-                        "sleep 3", "uc estado", "novedad", "uc historial", "uc volver", "reboot",
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot",
+                        "sleep 3", "uc estado", "novedad", "uc historial", *elevated("uc volver"), "reboot",
                         "uc estado", "novedad", "halt"])
     assert rc == 0
     assert "PyOS 2.0.1 preparado en el conjunto B" in out
@@ -67,10 +71,11 @@ def test_t_uc_6_7_24_27_version_rota_vuelve_sola_y_restaura_etc():
     el watchdog reinicia, se agotan los 3 intentos, vuelve la 2.0.0 y /etc se restaura."""
     keys, img = image()
     update(keys, img, {"/sbin/ucd.py": b"def main(a):\n    exit(3)\n"})
-    rc, out = run(img, ["echo original > /etc/marca", "uc importar /root/up.ucb", "reboot",
-                        "echo cambiada-en-la-2.0.1 > /etc/marca", "sleep 30",
+    add_files(img, {"/etc/marca": b"original\n"})            # 3.0: /etc es del sistema
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot",
+                        *elevated("-c fs.admin write /etc/marca cambiada-en-la-2.0.1"), "sleep 30",
                         "sleep 30", "sleep 30", "sleep 30",
-                        "uc estado", "cat /etc/marca", "uc historial", "halt"],
+                        "uc estado", "cat /etc/marca", "uc historial", "ls -l /etc/pyos", "halt"],
                   reboots=8, timeout=400)
     assert "arranque de PRUEBA de PyOS 2.0.1" in out
     assert "actualización confirmada" not in out
@@ -80,6 +85,8 @@ def test_t_uc_6_7_24_27_version_rota_vuelve_sola_y_restaura_etc():
     assert "PyOS instalado:  2.0.0 (stable), conjunto A" in tail and "mala" in tail
     assert "original" in after(out, "cat /etc/marca") or "original" in tail
     assert "vuelta-atras" in tail
+    # 3.0: la restauración conserva dueños y permisos (la 2.x dejaba las cuentas con 644)
+    assert "users   -rw------- uid 0" in tail.split("# ls -l /etc/pyos", 1)[1]
 
 
 def test_t_uc_8_usuario_sin_update_stage_y_paquete_manipulado():
@@ -94,7 +101,7 @@ def main(a):
     for n in (102, 103, 104, 105, 106, 107, 108, 109):
         print("SYS", n, syscall(n, b"x", b"y") if n < 104 else syscall(n))
 """})
-    rc, out = run(img, ["intenta", "uc importar /root/malo.ucb", "uc estado", "halt"])
+    rc, out = run(img, ["intenta", *elevated("uc importar /root/malo.ucb"), "uc estado", "halt"])
     for n in (102, 103, 104, 105, 106, 107, 108, 109):
         assert "SYS %d -1" % n in out                      # EPERM sin update.stage
     assert "actualización rechazada" in out
@@ -104,7 +111,10 @@ def main(a):
 def test_t_uc_28_importar_desde_la_entrada_estandar():
     keys, img = image()
     update(keys, img, {"/bin/novedad.py": b"def main(a):\n    print('desde stdin')\n"})
-    rc, out = run(img, ["cat /root/up.ucb | uc importar -", "uc estado", "halt"])
+    # 3.0: importar necesita update.stage (elevar). Lo elevado no lee del teclado, así que la
+    # tubería va dentro de un guion que se ejecuta elevado.
+    add_files(img, {"/root/imp.sh": b"cat /root/up.ucb | uc importar -\n"})
+    rc, out = run(img, [*elevated("-c update.stage,fs.admin sh /root/imp.sh"), "uc estado", "halt"])
     assert "PyOS 2.0.1 preparado en el conjunto B" in out
     assert "conjunto B:    probando 2.0.1" in out
 
@@ -112,7 +122,7 @@ def test_t_uc_28_importar_desde_la_entrada_estandar():
 def test_g1_ac5_avisos_de_uc_al_entrar():
     keys, img = image()
     update(keys, img)
-    rc, out = run(img, ["uc importar /root/up.ucb", "sh", "exit", "halt"])
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "sh", "exit", "halt"])
     assert "[UC] PyOS 2.0.1 preparado: reinicia para probarlo (reboot)" in out
 
 
@@ -121,14 +131,14 @@ def test_t_uc_7_ucd_nuevo_que_se_cuelga():
     arranque de prueba NO se confirma, y 'uc volver' (por uc-lite, sin ucd) vuelve a la 2.0.0."""
     keys, img = image("uc.stable=1 uc.watchdog=600")
     update(keys, img, {"/sbin/ucd.py": b"def main(a):\n    while True:\n        sleep_ms(60000)\n"})
-    rc, out = run(img, ["uc importar /root/up.ucb", "reboot", "sleep 8", "uc estado",
-                        "uc volver", "reboot", "uc estado", "halt"], reboots=6, timeout=400)
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot", "sleep 8", "uc estado",
+                        *elevated("uc volver"), "reboot", "uc estado", "halt"], reboots=6, timeout=400)
     assert "arranque de PRUEBA de PyOS 2.0.1" in out
     assert "ucd no estuvo listo en 5000 ms" in out and "no cuenta como sano" in out
     assert "actualización confirmada" not in out
     trial = out.split("# uc estado", 2)[1]
     assert "2.0.1" in trial
-    assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "uc volver")
+    assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "elevar uc volver")
     assert "PyOS instalado:  2.0.0 (stable), conjunto A" in out.split("# uc estado", 2)[2]
 
 
@@ -138,14 +148,14 @@ def test_t_uc_32_recuperacion_sin_ucd_y_entrada_del_menu():
     from pyos.boot import stage1
     keys, img = image()
     update(keys, img)
-    rc, out = run(img, ["uc importar /root/up.ucb", "reboot", "sleep 3", "svc stop ucd",
-                        "uc volver", "uc estado", "halt"])
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot", "sleep 3", *elevated("svc stop ucd"),
+                        *elevated("uc volver"), "uc estado", "halt"])
     assert "actualización confirmada: PyOS 2.0.1" in out
-    assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "uc volver")
+    assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "elevar uc volver")
     # (2) otra imagen: se confirma la 2.0.1 y se elige "versión anterior" en el menú.
     keys, img = image()
     update(keys, img)
-    rc, out = run(img, ["uc importar /root/up.ucb", "reboot", "sleep 3", "uc estado", "halt"])
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot", "sleep 3", "uc estado", "halt"])
     assert "PyOS instalado:  2.0.1 (stable), conjunto B" in out.rsplit("# uc estado", 1)[1]
     orig = stage1.load_firmware
     picked = []
@@ -179,7 +189,7 @@ def test_t_uc_13_planificador_durante_la_actualizacion():
     import re
     keys, img = image()
     update(keys, img)
-    rc, out = run(img, ["sleep 2", "cat /proc/uptime", "uc importar /root/up.ucb",
+    rc, out = run(img, ["sleep 2", "cat /proc/uptime", *elevated("uc importar /root/up.ucb"),
                         "cat /proc/uptime", "cat /proc/latency", "halt"])
     assert "PyOS 2.0.1 preparado en el conjunto B" in out
     ups = re.findall(r"# cat /proc/uptime\n([\d.]+)", out)
@@ -202,7 +212,7 @@ def test_t_uc_30_changelog_con_otro_hash_se_rechaza():
                           released="2026-02-01T00:00:00Z")
     rel.changelog = rel.changelog + b"\nlinea colada\n"
     add_files(img, {"/root/up.ucb": release.make_ucb(rel, keys.chain)})
-    rc, out = run(img, ["uc importar /root/up.ucb", "uc estado", "uc historial", "halt"])
+    rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "uc estado", "uc historial", "halt"])
     assert "el changelog no coincide con su SHA-256" in out
     st = after(out, "uc estado")
     assert "probando" not in st and ("conjunto B:    mala" in st or "conjunto B:    vacía" in st), st

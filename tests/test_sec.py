@@ -11,6 +11,7 @@ from pyos.kernel.cpu.vm import PVM, Frame, R_ERROR, R_EXIT, SyscallGate
 from pyos.kernel.proc.loader import build_builtins
 from pyos.tools import mkimage
 from tests.sysfuzz import add_files
+from pyos.hal.emulated import elevated  # noqa: E402
 
 MEM = 16 << 20
 
@@ -77,9 +78,9 @@ def test_pkg_rechaza_paquetes_que_escapan_de_su_sitio(image):
         "/tmp/bueno.pkg": pkg("bueno", [("/opt/bueno.txt", b"hola")]),
     })
     t0 = time.monotonic()
-    out = boot(image, ["pkg install /tmp/nombre.pkg", "pkg install /tmp/base.pkg",
-                       "pkg install /tmp/db.pkg", "pkg install /tmp/neg.pkg", "pkg install /tmp/dep.pkg",
-                       "pkg install /tmp/bueno.pkg", "svc list", "cat /lib/pkg/db/look", "halt"])
+    out = boot(image, [*elevated("pkg install /tmp/nombre.pkg"), *elevated("pkg install /tmp/base.pkg"),
+                       *elevated("pkg install /tmp/db.pkg"), *elevated("pkg install /tmp/neg.pkg"), *elevated("pkg install /tmp/dep.pkg"),
+                       *elevated("pkg install /tmp/bueno.pkg"), "svc list", "cat /lib/pkg/db/look", "halt"])
     assert time.monotonic() - t0 < 50                                   # sin bucles infinitos
     assert "nombre de paquete no válido" in out
     assert "ya existe y no pertenece a ningún paquete" in out
@@ -104,14 +105,14 @@ def test_httpd_escapa_la_ruta_y_no_se_bloquea_con_slowloris(image):
     add_files(image, {"/bin/slow.py": SLOW})
     t0 = time.monotonic()
     out = boot(image, [
-        "svc start httpd", "sleep 0.5",
+        *elevated("svc start httpd"), "sleep 0.5",
         "wget 'http://127.0.0.1/<script>alert(1)</script>' -O /tmp/xss.html",
         "cat /tmp/xss.html",
         "wget http://127.0.0.1/../etc/look.conf -O /tmp/t1",
         "slow &", "sleep 0.5",
         "wget http://127.0.0.1/ -O /tmp/despues.html",            # tiene que llegar pese a slow
         "cat /tmp/despues.html", "halt"], timeout=90)
-    assert "<script>" not in out.split("cat /tmp/xss.html", 1)[1].split("root@pyos")[0]
+    assert "<script>" not in out.split("cat /tmp/xss.html", 1)[1].split("prueba@pyos:")[0]
     assert "&lt;script&gt;" in out
     assert "HTTP 403" in out
     assert "slow: conectado y callado" in out

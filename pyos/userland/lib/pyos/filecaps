@@ -1,4 +1,5 @@
 # Capacidades de fichero (volumen de sistema). Se suman al ejecutar el programa.
 # <ruta> <cap,cap>   (update.commit no se puede conceder así)
-/sbin/uc-lite.py update.stage
-/bin/look.py ipc.register:desktop
+# 3.0: uc-lite ya no gana update.stage al ejecutarse: instalar o volver atrás se pide con
+# `elevar uc ...` (D20); las comprobaciones automáticas las lanza ucd con sus capacidades.
+/bin/look.py ipc.register:desktop,display

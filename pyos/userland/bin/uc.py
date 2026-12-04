@@ -93,7 +93,8 @@ def info_cmd(argv):
         return 1
     m = res["manifest"]
     print(tr("PyOS %s (%s, tipo %s) · canal %s · desde %s · clave %s") % (
-        m["version"], m["released"][:10], m["type"], m["channel"], m["min_from"], m["key_id"]))
+        m["version"], m["released"][:10], "+".join(m.get("kinds") or [m["type"]]), m["channel"],
+        m["min_from"], m["key_id"]))
     for kr in res["keyrecs"]:
         print(tr("  registro de claves: %s (sin aplicar)") % kr)
     bad = 0
@@ -122,12 +123,28 @@ def main(argv):
         return 0
     if cmd == "importar" and len(argv) == 3:
         return run_lite(["importar", argv[2]])
-    if cmd in ("buscar", "descargar", "instalar") and len(argv) == 2:
+    if cmd in ("buscar", "descargar") and len(argv) == 2:
+        # 3.0: consultar y descargar lo hace ucd por cualquiera (no instala nada); elevado o sin
+        # ucd, uc-lite directamente
+        mine = _check(syscall(99, 0))           # cap_get
+        rep = ask({"op": cmd}) if "update.stage" not in mine else None
+        if rep is None:
+            return run_lite([cmd])
+        if "error" in rep:
+            print(tr("uc: %s") % rep["error"])
+            return 1
+        write(STDOUT, rep.get("output", ""))
+        st = rep.get("status")
+        return st if type(st) is int else 0
+    if cmd == "instalar" and len(argv) == 2:
         return run_lite([cmd])
     if cmd == "volver":
         rep = ask({"op": "volver"})
-        if rep is None or "error" in rep:
+        if rep is None:
             return run_lite(["volver"])
+        if "error" in rep:
+            print(tr("uc: %s") % rep["error"])
+            return 1
         if not rep["ok"]:
             print(tr("uc: no se puede volver: %s") % rep["result"])
             return 1

@@ -9,8 +9,10 @@ from .drivers.chardevs import DiskDevice, NullDevice, RandomDevice, ZeroDevice
 from .drivers.devices import DeviceManager
 from .drivers.ps2kbd import PS2Keyboard
 from .drivers.tty import TTY
-from .errors import KError, KernelPanic, EAGAIN, EIO, ENOEXEC, ENOMEM
+from .errors import KError, KernelPanic, EAGAIN, EIO, ENOEXEC, ENOMEM, ESRCH
 from .fs.buffercache import BufferCache
+from .fs.cryptvol import BootConsole, CryptVolume, PowerOffRequest
+from .crypto.volcrypt import CryptDisk, CryptError
 from .fs.devfs import DevFS
 from .fs.procfs import ProcFS
 from .fs.verity import VerityDisk
@@ -20,6 +22,7 @@ from .fs.vfs import O_CREAT, O_RDONLY, O_RDWR, O_TRUNC, O_WRONLY, VFS
 from .ipc.channels import ChannelRegistry
 from .interrupts import IDT, VEC_PAGE_FAULT, VEC_SYSCALL, InterruptController
 from .klog import KernelLog
+from .audit import Audit
 from . import hal_contract
 from .crypto.entropy import SEED_BYTES, SEED_FILE, EntropyPool
 from .linuxsub import LinuxSubsystem
@@ -38,6 +41,7 @@ from .proc.table import ProcessTable
 from .proc.accounting import Accounting, alloc_signal
 from .proc.process import RUNNING, SIGKILL, SIGSEGV, ZOMBIE, Block, ProcessExit, Yield
 from .proc.compilejobs import CompileJobs
+from .cpu import pvmcache
 from .gcpolicy import GCPolicy
 
 LAT_WINDOW = 120             # segundos de historia en /proc/latency
@@ -45,6 +49,14 @@ from .proc.scheduler import Scheduler
 from .version import VERSION
 
 HALT_TIMEOUT = 5.0
+# 3.0: lo que se escribe en el volumen de datos llega al disco como mucho WRITEBACK_S segundos
+# después aunque nadie haga sync (antes se quedaba en la caché hasta el apagado o hasta que se
+# llenaba: un corte de luz se llevaba, p. ej., la primera cuenta recién creada)
+WRITEBACK_S = 5.0
+# 3.0: tecla de atención segura. La marca solo la puede poner el kernel en la entrada de quien
+# tiene la consola en modo seguro (authd o la pantalla segura): ningún otro proceso la lee.
+SAK_PATH = "/sbin/sak.py"
+SAK_MARK = b"\x1b[SAK]"
 
 
 def parse_cmdline(cmdline):
@@ -123,6 +135,12 @@ class Kernel(object):
                 return self._main_loop()
             finally:
                 self.gcpolicy.uninstall()       # en modo alojado, el proceso sigue después
+        except PowerOffRequest as e:
+            if e.args and e.args[0] == "reboot":
+                self.log("Reiniciando...", "warn")
+                return 1
+            self.m.power_off()
+            return 0
         except KernelPanic as e:
             return self._panic_screen(str(e))
         except Exception:
@@ -162,6 +180,13 @@ class Kernel(object):
 
         self.entropy = EntropyPool(self.clock)
         self.entropy.add(m.random_bytes(64), "hal")
+        self.entropy.hw_fn = getattr(m, "hw_random", None)       # 3.0: RDRAND / EFI_RNG
+        if self.entropy.from_hardware(64) is not None:
+            log("entropía: fuente de hardware %s" % self.entropy.hardware)
+        else:
+            why = getattr(m, "hw_random_note", None)
+            log("entropía: SIN fuente de hardware (%s): no se podrá cifrar el volumen de datos"
+                % (why or "ni RDRAND ni EFI_RNG_PROTOCOL"))
         self.devices = DeviceManager(log)
         self.disk = IoDisk(m.disk)
         self.tty = TTY(self, m.console, getattr(m, "uart", None))
@@ -174,11 +199,12 @@ class Kernel(object):
             self.devices.register(self.kbd)
         for dev in (NullDevice(), ZeroDevice(),
                     RandomDevice(self.entropy.random_bytes, "depósito de entropía del kernel"),
-                    DiskDevice(self.disk)):
+                    DiskDevice(self.disk, self)):
             self.devices.register(dev)
 
         self.period = 1.0 / self.hz
         self.next_tick = self.m.clock() + self.period
+        self._next_writeback = float("inf")     # hasta que se monta el volumen de datos
         # /proc/latency: hueco más largo entre dos sondeos de interrupciones (el tiempo que el
         # kernel pasa sin atender a nadie), total y por segundo de los últimos LAT_WINDOW
         self._last_poll = self.next_tick - self.period
@@ -218,9 +244,18 @@ class Kernel(object):
 
         boot = getattr(self.bi, "boot", None) or {}
         self.boot = boot
+        self.crypt = None
         if boot.get("data"):
             data = boot["data"]
-            self.bcache = BufferCache(self.disk, data["lba"], BLOCK, data["sectors"] * 512 // BLOCK)
+            nb = data["sectors"] * 512 // BLOCK
+            # 3.0: el volumen de datos pasa por CryptDisk (sin cifrar mientras no haya cabecera)
+            self.datadisk = CryptDisk(self.disk, data["lba"], nb)
+            self.crypt = CryptVolume(self, getattr(m, "esp", None), self.datadisk, log)
+            try:
+                self.crypt.open(BootConsole(self))
+            except CryptError as e:
+                raise KernelPanic("cifrado del volumen de datos: %s" % e)
+            self.bcache = BufferCache(self.datadisk, 0, BLOCK, nb)
         else:                       # máquinas de prueba sin formato v2 (solo pruebas unitarias)
             nblocks = (self.disk.sectors - self.bi.fs_lba) * 512 // BLOCK
             self.bcache = BufferCache(self.disk, self.bi.fs_lba, BLOCK, nblocks)
@@ -228,9 +263,13 @@ class Kernel(object):
         if not self.rootfs.was_clean:
             log("pyfs: el volumen no se desmontó limpiamente, ejecutando fsck", "warn")
             log("fsck: %s" % self.rootfs.fsck(repair=True), "warn")
+        self._next_writeback = self.m.clock() + WRITEBACK_S
         st = self.rootfs.statfs()
         log("pyfs: datos montados en / (%d/%d bloques libres)" % (st["free_blocks"], st["blocks"]))
         self.vfs = VFS()
+        # 3.0: sucesos de seguridad; las denegaciones de permisos de ficheros también van aquí
+        self.audit = Audit(self.clock, lambda msg: self.log(msg))
+        self.vfs.on_deny = lambda cred, what: self.audit.record("denegado", cred, what)
         self.sysfs = None
         self.file_caps = {}
         if boot.get("sys"):
@@ -244,6 +283,7 @@ class Kernel(object):
                    sv["root"].hex()[:16]))
             if boot.get("trial"):
                 log("sistema: ARRANQUE DE PRUEBA de una actualización; lo confirma init (D17)", "warn")
+            self._load_pvmcode(log)
             try:
                 self.file_caps = caps.parse_filecaps(
                     self.vfs.open("/lib/pyos/filecaps", O_RDONLY).read(16384).decode("utf-8"))
@@ -331,6 +371,7 @@ class Kernel(object):
             return -syscalls.ENOSYS
         need = self.sys_caps.get(num)
         if need is not None and (need not in p.caps or (need == caps.UPDATE_COMMIT and p.pid != 1)):
+            self.audit.record("denegado", p, "syscall %s sin la capacidad %s" % (entry[0], need))
             return -syscalls.EPERM
         t0 = self.m.clock() if self.kdiag else 0.0
         try:
@@ -417,6 +458,23 @@ class Kernel(object):
         self.gcpolicy.tick()
         if self.update is not None:
             self.update.timer()
+        if self.crypt is not None:
+            self.crypt.timer(now)
+        if now >= self._next_writeback:
+            self._next_writeback = now + WRITEBACK_S
+            self.writeback()
+
+    def writeback(self):
+        """Escritura periódica de la caché del volumen de datos (como el commit de ext4)."""
+        if not self.bcache.dirty_count:
+            return 0
+        n = self.bcache.dirty_count
+        try:
+            self.rootfs.sync()
+        except (KError, OSError) as e:
+            self.log("pyfs: no se pudo escribir la caché: %s" % (e,), "err")
+            return 0
+        return n
 
     def _power_irq(self):
         self.power_button()
@@ -430,8 +488,40 @@ class Kernel(object):
         self.request_halt("poweroff")
 
     def _ctrl_alt_del(self):
-        self.log("teclado: Ctrl+Alt+Supr", "warn")
-        self.request_halt("reboot")
+        """3.0: Ctrl+Alt+Supr es la tecla de atención segura (SAK). Ningún programa la recibe:
+        - si authd (o la pantalla segura) ya tiene la consola, se le avisa dentro de su propia
+          entrada, que nadie más puede leer: authd marca su petición como auténtica;
+        - si no, el kernel lanza la pantalla segura (/sbin/sak.py, del volumen de sistema) y le da
+          el teclado y la pantalla ANTES de que corra nada más: lo que hubiera en pantalla (una
+          petición de contraseña falsa, por ejemplo) deja de poder leer y escribir.
+        Si no se puede lanzar (arranque temprano, sistema dañado), reinicia como antes."""
+        tty = self.tty
+        if tty.secure_pid is not None and tty.secure_pid in self.procs:
+            tty.rawbuf += SAK_MARK
+            tty.wq.wake_all()
+            self.audit.record("sak", None, "tecla segura durante una petición de confianza", uid=0)
+            return
+        init = self.procs.get(1)
+        try:
+            if init is None or self.halt_cmd:
+                raise KError(ESRCH, "sin init")
+            console = self.vfs.open("/dev/tty", O_RDWR)
+            fds = {0: console, 1: console.dup(), 2: console.dup()}
+            sid = tty.sid or 0
+            leader = self.procs.get(sid) if sid else None
+            who = [str(sid), str(leader.uid if leader is not None else -1)]
+            p = self.spawn(init, SAK_PATH, [SAK_PATH] + who, fds, uid=0, newsid=True,
+                           caps=[caps.AUTH, caps.PROC_ADMIN, caps.POWER, caps.DISPLAY])
+        except KError as e:
+            self.log("teclado: Ctrl+Alt+Supr sin pantalla segura (%s): reinicio" % (e,), "warn")
+            self.request_halt("reboot")
+            return
+        tty.secure_begin(p.pid)
+        try:
+            self.gfx.secure_begin(p)
+        except KError:
+            pass                                    # sin LOOK: basta con la consola
+        self.audit.record("sak", p, "tecla segura: pantalla segura (pid %d)" % p.pid, uid=0)
 
     def _page_fault(self, aspace, pf):
         aspace.handle_fault(pf)
@@ -464,6 +554,24 @@ class Kernel(object):
                 p.deadline = saved
         return handler
 
+    def _load_pvmcode(self, log):
+        """Código PVM precompilado del sistema (2.1). Se lee del volumen verificado, nunca por
+        una ruta del VFS (que podría resolver a otro sitio). Si falta o no vale, se compila."""
+        parts = pvmcache.PATH.strip("/").split("/")
+        try:
+            ino = self.sysfs.inode_of(parts)
+            size = self.sysfs.iget(ino).size
+            fs = self.sysfs
+            self.loader.prebuilt = pvmcache.Prebuilt.parse(
+                lambda off, n: fs.read(ino, off, n), size)
+        except KError:
+            log("pvmcode: el sistema no trae código precompilado; se compilará al abrir", "warn")
+        except (ValueError, UnicodeDecodeError) as e:
+            log("pvmcode: no se usa (%s); se compilará al abrir" % e, "warn")
+        else:
+            log("pvmcode: %d programas precompilados (ABI %d)"
+                % (len(self.loader.prebuilt.index), pvmcache.PVMC_ABI))
+
     def _file_caps(self, path, cwd):
         """Capacidades de fichero: solo si la ruta es del volumen de sistema verificado."""
         if not self.file_caps:
@@ -477,8 +585,10 @@ class Kernel(object):
             return None
         return self.file_caps.get(p)
 
-    def spawn(self, parent, path, argv, fds, cwd="/", pgid=None, image=None, lib=None, caps=None):
-        return self.procman.spawn(parent, path, argv, fds, cwd, pgid, image, lib, caps)
+    def spawn(self, parent, path, argv, fds, cwd="/", pgid=None, image=None, lib=None, caps=None,
+              uid=None, newsid=False, groups=None, limits=None):
+        return self.procman.spawn(parent, path, argv, fds, cwd, pgid, image, lib, caps, uid, newsid,
+                                  groups, limits)
 
     def fork(self, parent):
         return self.procman.fork(parent)
@@ -621,7 +731,13 @@ class Kernel(object):
                 "pvm_instructions %d\ncode_cache %d/%d\ncompile_ms %d\n" % (
                     self.sched.switches, self.sched.ticks, self.forks, self.idt.counts[VEC_SYSCALL],
                     self.idt.counts[VEC_PAGE_FAULT], insns, self.loader.hits, self.loader.misses,
-                    self.loader.compile_ms))
+                    self.loader.compile_ms) + self._pvmcode_stat())
+
+    def _pvmcode_stat(self):
+        pb = self.loader.prebuilt
+        if pb is None:
+            return "pvmcode 0/0\npvmcode_ms 0\n"
+        return "pvmcode %d/%d\npvmcode_ms %d\n" % (pb.hits, pb.hits + len(pb.index), pb.decode_ms)
 
     def proc_cpuinfo(self):
         info = self.m.info()
@@ -671,11 +787,11 @@ class Kernel(object):
             insns = p.vm.icount if p.vm is not None else 0
             acct = p.vm.mem if p.vm is not None else None
             cpu = p.rlimits.get("cpu")
-            return ("Name:\t%s\nPid:\t%d\nPPid:\t%d\nState:\t%s\nWChan:\t%s\nCpuTicks:\t%d\n"
+            return ("Name:\t%s\nPid:\t%d\nPPid:\t%d\nUid:\t%d\nState:\t%s\nWChan:\t%s\nCpuTicks:\t%d\n"
                     "Instructions:\t%d\nSyscalls:\t%d\nVmRSS:\t%d kB\nVmPTE:\t%d kB\nFaults:\t%d\n"
                     "VmHeap:\t%d kB\nVmHeapPeak:\t%d kB\nMemQuota:\t%d kB\nCpuLimit:\t%s\n"
                     "Cwd:\t%s\nSignals:\t%s\nPgid:\t%d\nSid:\t%d\nNice:\t%d\nCaps:\t%s\n" % (
-                        p.name, p.pid, p.ppid, p.state, p.wait_channel or "-", p.cpu_ticks, insns,
+                        p.name, p.pid, p.ppid, p.uid, p.state, p.wait_channel or "-", p.cpu_ticks, insns,
                         p.syscalls, rss, pts, a.faults if a else 0,
                         (acct.used >> 10) if acct else 0, (acct.peak >> 10) if acct else 0,
                         (p.rlimits.get("mem") or 0) >> 10, "%d s" % cpu if cpu else "sin límite",

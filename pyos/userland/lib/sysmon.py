@@ -98,6 +98,6 @@ def render(snap, width=78):
                                                      tr("HEAP kB"), tr("RSS kB"), "ORDEN"))
     for p in snap["procs"]:
         lines.append("%5d %5d %-8s %6d %3s%% %8d %8d  %s" % (
-            p["pid"], p["ppid"], p["state"][:8], p["ticks"], p.get("cpu", "-"), p["heap_kb"],
+            p["pid"], p["ppid"], proc_state(p["state"])[:8], p["ticks"], p.get("cpu", "-"), p["heap_kb"],
             p["rss_kb"], p["name"]))
     return [l[:width] for l in lines]

@@ -3,11 +3,14 @@
 Se ejecuta en el equipo del propietario (Linux o WSL2), desde el código descomprimido del .zip
 de la Release, que es exactamente lo que se publica:
 
-    python3 scripts/release/construir_release.py --claves ~/pyos-claves --salida ~/pyos-release/v2.0.0 \
-        --zip ~/pyos-release/PyOS-v2.0.0.zip
+    python3 scripts/release/construir_release.py --claves ~/pyos-claves --salida ~/pyos-release/v3.0.0 \
+        --zip ~/pyos-release/PyOS-v3.0.0.zip --cambios U --anterior 2.0.1 \
+        --imagen-anterior ~/pyos-release/pyos-v2.0.1.img.gz
 
 Hace, en este orden, y se para en el primer problema:
-  1. Comprueba que el código es de publicación (versión sin «-dev») y coincide con el .zip.
+  1. Comprueba que el código es de publicación (versión sin «-dev») y coincide con el .zip, y que
+     la versión sigue U.P.S. desde --anterior con los --cambios declarados (P nunca reinicia S;
+     pyos/tools/ups.py).
   2. Comprueba las claves sin leer su contenido: carpeta fuera del código y de la salida, en un
      disco con permisos de Linux (no /mnt/c), carpeta 700 y ficheros 600.
   3. Carga root, recovery y release (solo en memoria; nada privado se escribe ni se imprime) y
@@ -17,7 +20,10 @@ Hace, en este orden, y se para en el primer problema:
      (2.0.1: manifiesto firmado, componentes, .ucb, registros de claves; la MISMA versión que
      llevan las imágenes) y un SHA256SUMS de todo; en <salida>/sello el sello de tiempo inicial
      (si está timestamp.key) y en <salida>/claves_publicas.txt las claves PÚBLICAS.
-  6. Ejecuta scripts/release/verificar_release.py sobre <salida>/publicar.
+  6. Ejecuta scripts/release/verificar_release.py sobre <salida>/publicar, con --reproducir
+     (kernel y bootloader rehechos desde este código con las claves públicas) y, 3.0, con
+     --anterior <imagen de la versión anterior>: una máquina con esa versión tiene que aceptar
+     las claves y el manifiesto (docs/PUBLICAR_3.0.0.md).
 
 Desde la 2.0.1 hace falta la clave de sello de tiempo (timestamp.pub, o timestamp.key para
 firmar también el sello inicial) en la carpeta de claves:
@@ -139,6 +145,20 @@ def sha256(path):
     return h.hexdigest()
 
 
+def comprobar_ups(anterior, version, cambios):
+    """U.P.S. (pyos/tools/ups.py): la versión nueva tiene que ser la que toca después de la
+    anterior publicada con los cambios declarados. P nunca reinicia S; una corrección de
+    seguridad cuenta en S. `anterior` None = primera versión de la línea (no se comprueba)."""
+    if anterior is None:
+        return None
+    from pyos.tools import ups
+    ch = parse_kv(cambios) if "=" in (cambios or "") else (cambios or "U")
+    try:
+        return ups.check(anterior, version, ch)
+    except ups.UPSError as e:
+        parar("numeración U.P.S.: %s" % e)
+
+
 def parse_kv(text, conv=str):
     """'kernel=S,system=S,bootloader=none' -> dict."""
     out = {}
@@ -206,12 +226,25 @@ def main(argv=None):
     ap.add_argument("--trabajo", default=os.path.expanduser("~/pyos-release/edk2-trabajo"),
                     help="caché de edk2 (Python.efi); se reutiliza entre builds")
     ap.add_argument("--cambios", default="U",
-                    help="tipo de cambio: U, P o S para todo, o kernel=S,system=S,bootloader=none")
+                    help="tipo de cambio: U, P, S o varios (P+S) para todo, o por componente: kernel=P+S,system=S,bootloader=none")
     ap.add_argument("--antirretroceso", default="",
                     help="índices anti-retroceso, p. ej. kernel=2,system=2 (los demás, 1)")
     ap.add_argument("--desde", default=None, help="versión mínima desde la que se actualiza (min_from)")
+    ap.add_argument("--anterior", required=True,
+                    help="última versión publicada de esta línea (p. ej. 2.0.1), o 'ninguna' si es la "
+                         "primera: se comprueba que la nueva sigue U.P.S. (P nunca reinicia S)")
+    ap.add_argument("--imagen-anterior", default=None,
+                    help="3.0: pyos-vX.img.gz PUBLICADA de la versión anterior (obligatoria si hay "
+                         "--anterior): se comprueba que una máquina con ella acepta la nueva")
     a = ap.parse_args(argv)
     claves = os.path.abspath(os.path.expanduser(a.claves))
+    if a.anterior.lower() != "ninguna":
+        if not a.imagen_anterior:
+            parar("falta --imagen-anterior: la pyos-v%s.img.gz publicada (bájala de su Release). "
+                  "Sin ella no se puede comprobar que las máquinas %s aceptarán esta versión"
+                  % (a.anterior, a.anterior))
+        if not os.path.isfile(os.path.expanduser(a.imagen_anterior)):
+            parar("no encuentro %s" % a.imagen_anterior)
     salida = os.path.abspath(os.path.expanduser(a.salida))
     zip_path = os.path.abspath(os.path.expanduser(a.zip))
     if os.path.exists(salida):
@@ -227,7 +260,9 @@ def main(argv=None):
         if shutil.which(tool) is None:
             parar("falta la herramienta %s (ver docs/PUBLICAR_2.0.0.md, paso 1)" % tool)
     version = comprobar_version()
-    print("[1/6] versión %s; comparando el código con %s" % (version, zip_path))
+    comprobar_ups(None if a.anterior.lower() == "ninguna" else a.anterior, version, a.cambios)
+    print("[1/6] versión %s (U.P.S. desde %s: correcta); comparando el código con %s"
+          % (version, a.anterior, zip_path))
     comprobar_zip(zip_path, version)
     print("[2/6] comprobando la carpeta de claves (ubicación y permisos)")
     comprobar_carpeta_claves(claves, salida)
@@ -258,10 +293,12 @@ def main(argv=None):
     ver = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ver)
     sello = os.path.join(salida, "sello")
-    rc = ver.main([pub, "--version", version, "--publicas", publicas, "--con-uc"]
-                  + (["--sello", sello] if os.path.isdir(sello) else []))
+    rc = ver.main([pub, "--version", version, "--publicas", publicas, "--con-uc", "--reproducir"]
+                  + (["--sello", sello] if os.path.isdir(sello) else [])
+                  + (["--anterior", os.path.abspath(os.path.expanduser(a.imagen_anterior))]
+                     if a.imagen_anterior else []))
     if rc == 0:
-        print("\nListo. Siguiente: arrancar la imagen (docs/PUBLICAR_2.0.1.md).")
+        print("\nListo. Siguiente: arrancar la imagen (docs/PUBLICAR_3.0.0.md).")
     return rc
 
 

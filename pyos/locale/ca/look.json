@@ -1,7 +1,6 @@
 {
  "\n\nHay cambios sin guardar en:\n": "\n\nHi ha canvis sense desar a:\n",
  "\n\nLa ventana se ha cerrado. El resto del escritorio sigue funcionando.": "\n\nLa finestra s'ha tancat. La resta de l'escriptori continua funcionant.",
- "\n(registro: /var/log/look.log)": "\n(registre: /var/log/look.log)",
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[procés acabat: %s] Retorn tanca la finestra\n",
  "   (%d pestañas)": "   (%d pestanyes)",
  "  Nuevo récord.": "  Nou rècord.",
@@ -235,7 +234,9 @@
  "Marca del teclado muy visible": "Marca del teclat molt visible",
  "Matar": "Matar",
  "Maximizar": "Maximitzar",
+ "Mayús": "Maj",
  "Medio": "Mitjà",
+ "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": "Memòria: total %d kB, lliure %d kB, en ús %d kB, memòria cau %d kB",
  "Mi": "Dc",
  "Minimizar": "Minimitzar",
  "Modo concentración": "Mode concentració",

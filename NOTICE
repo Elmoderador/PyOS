@@ -22,11 +22,13 @@ contienen además estos binarios compilados desde sus fuentes oficiales:
    Licencia BSD-2-Clause-Patent (licenses/edk2-BSD-2-Clause-Patent.txt).
 
 4. CPython 3.6.8 para UEFI (\EFI\Tools\Python.efi y \EFI\StdLib), de edk2-libc
-   (https://github.com/tianocore/edk2-libc), commit 73056078b60c9378af08dd122a29913e25e84e1c.
+   (https://github.com/tianocore/edk2-libc), commit b772bf0a7b2c3386f05c0e9c89c95cf69c65ecd9
+   (desde la 3.0.0; la 2.0.1 usó 73056078b60c9378af08dd122a29913e25e84e1c).
    CPython: Copyright (c) 2001-2018 Python Software Foundation, licencia PSF-2.0
    (licenses/CPython-3.6.8-PSF.txt). Adaptación UEFI: TianoCore and contributors,
    licencia BSD-2-Clause-Patent (licenses/edk2-libc-BSD-2-Clause-Patent.txt).
-   PyOS aplica a edk2module.c el parche pyos/uefi/patches/0001-edk2module-tamanos-ssize.patch
-   (tamaños de los argumentos; va en el .zip de cada Release). El UEFI Shell va sin modificar.
+   PyOS aplica a edk2module.c los parches de pyos/uefi/patches (van en el .zip de cada
+   Release): 0001 (tamaños de los argumentos) y, desde la 3.0.0, 0002 (acceso a RDRAND y a
+   EFI_RNG_PROTOCOL). El UEFI Shell va sin modificar.
 
 Dentro de cada imagen estas licencias están en \LICENSES.

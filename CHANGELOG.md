@@ -6,12 +6,38 @@ Cada versión de PyOS es `U.P.S`:
 
 | Número | Sube cuando… | Al subir… |
 |---|---|---|
-| **U** (Update) | hay funciones nuevas o cambios de comportamiento | P y S vuelven a 0 |
-| **P** (Patch) | se arreglan fallos, sin funciones nuevas | S vuelve a 0 |
-| **S** (Security) | **solo** arreglos de seguridad | — |
+| **U** (Update) | hay una actualización funcional o evolutiva (funciones nuevas, cambios de comportamiento) | P y S vuelven a 0 |
+| **P** (Patch) | hay correcciones generales de errores y mantenimiento que **no** son de seguridad | S **no cambia** |
+| **S** (Security) | hay correcciones o actualizaciones para resolver problemas de seguridad | P no cambia |
 
-Ejemplos: `1.0.0` → `1.0.1` (arreglo de seguridad) → `1.1.0` (arreglo de fallos) → `2.0.0`
-(funciones nuevas). Una versión que lleve funciones nuevas y arreglos sube U.
+**P nunca reinicia S.** Cada número cuenta lo suyo y conserva su continuidad:
+
+- Un Patch no incorpora correcciones de seguridad por definición. Si un Patch introduce sin
+  querer una vulnerabilidad, sigue siendo un Patch: no es una actualización de seguridad ni la ha
+  solucionado.
+- Una corrección de seguridad cuenta en S aunque el código que cambia parezca un arreglo general.
+- Una versión con correcciones generales **y** de seguridad sube P y S a la vez (cada componente
+  del manifiesto de UC declara la suya, p. ej. `kernel=S,system=P`).
+- Una versión con cambios funcionales sube U, lleve lo que lleve además.
+
+Ejemplos: `2.0.0` → `2.0.1` (seguridad) → `2.1.1` (patch: S sigue en 1) → `2.1.2` (seguridad)
+→ `2.2.3` (patch y seguridad) → `3.0.0` (update).
+
+Lo comprueba `pyos/tools/ups.py`, y `scripts/release/construir_release.py --anterior <versión>`
+se niega a construir una Release mal numerada (pruebas: `tests/test_ups.py`).
+
+**Tipo en el manifiesto de UC (3.0).** `type` lista todos los tipos de la versión en el orden
+U, P, S unidos con `+` (`type: P+S`), y es exactamente la unión de los `change` de sus
+componentes, que admiten la misma forma (`change=P+S`). Una corrección de seguridad nunca queda
+oculta por otro tipo: con `uc.tipos=S`, una versión `P+S` se instala sola. Compatibilidad:
+- un manifiesto de un solo tipo se escribe igual que antes, byte a byte: los analizadores de la
+  2.x (kernel y bootloader) lo leen. La 3.0.0 se anuncia como `type: U`;
+- uno combinado lo rechaza un analizador 2.x (falla cerrado: nunca lo lee mal). El bootloader de
+  la 3.0.0 lleva el analizador nuevo;
+- un manifiesto antiguo con un solo `type` que era el mayor de sus componentes (p. ej. `type: P`
+  con un componente `change=S`) se sigue aceptando, pero se lee por sus componentes (`P+S`).
+
+Pruebas: `tests/test_uc_tipos.py`.
 
 **Compatibilidad.** U.P.S. no dice por sí solo si algo deja de funcionar, así que las interfaces
 de las que dependen otros llevan su propio número:
@@ -24,6 +50,148 @@ Cuando una versión rompe alguna de ellas, su entrada empieza con **⚠ Cambio i
 dice qué hay que cambiar.
 
 Las versiones se etiquetan en Git como `vU.P.S` y cada una tiene su Release con las imágenes de disco.
+
+---
+
+## 3.0.0 · Update
+
+Versión U (`type: U` en el manifiesto de UC). Incluye todo lo preparado para la 2.1.0, que no
+llegó a publicarse por separado, y las correcciones de durabilidad que también afectan a la
+2.0.1. Detalles del modelo de seguridad en `docs/SEGURIDAD_3.0.md`; límites conocidos al final
+de esta sección.
+
+### ⚠ Cambio incompatible: usuarios y permisos
+- **Cuentas e inicio de sesión.** El primer arranque pide crear la cuenta de administrador (si
+  `/root` tiene tus datos de la 2.x, pasan a ella). Después, cada arranque pide usuario y
+  contraseña, en la consola o en una pantalla gráfica con LOOK. Hay sesión de invitado
+  (desactivada por defecto), entrada automática opcional (un solo usuario, como la 2.x) y una
+  entrada «PyOS (recuperación)» en el menú de arranque para una contraseña olvidada.
+- **Lo que lanzas ya no es administrador.** Tus programas tienen solo `power`, `lx` e
+  `ipc.register:*`. Configurar la red, arrancar o parar servicios, instalar paquetes o
+  actualizaciones y cambiar la configuración del sistema se piden con
+  **`elevar orden ...`**: authd pide la contraseña de un administrador en una pantalla de
+  confianza (encima de LOOK, si está abierto) y ejecuta la orden. Qué cambiar en tus guiones:
+  `svc start x` → `elevar svc start x`; `pkg install p` → `elevar pkg install p`;
+  `uc instalar` → `elevar uc instalar`; `conf set uc.auto no` → `elevar conf set uc.auto no`.
+  `uc buscar`, `uc descargar`, `uc estado` y cambiar el idioma o la accesibilidad siguen sin
+  permiso.
+- **Permisos en los ficheros.** Dueño y permisos al estilo Unix (con grupos: ver «Grupos» más abajo). Tu carpeta es solo
+  tuya (700); `/etc`, `/var` y `/usr/local` son del sistema; `/tmp` es de todos con bit pegajoso.
+  Los ficheros de una 2.x quedan como «heredados» (de uid 0, legibles por todos) y los de tu
+  carpeta pasan a ti. Volver a la 2.0.1 y regresar no estropea nada.
+- **ABI 3** (syscalls 114–122: getuid, cred_info, tty_claim, secure_begin, secure_end, chmod,
+  chown, audit_read, audit_log). Ninguna syscall anterior cambia de número. `kill`,
+  `cap_get` de otro proceso y `setfg` ya no actúan sobre procesos de otro usuario o sesión
+  (`-EPERM`), y los ficheros ajenos dan `-EACCES`.
+- **LOOK_API no cambia.** Las apps de terceros siguen funcionando; si guardaban algo en
+  `/root` o `/etc`, deben usar `home_dir()`. Instalarlas en `/usr/local/share/look/apps` es
+  cosa del administrador.
+
+### Nuevo
+- **PySecurity**: `pysecurity` y la ventana *Seguridad* de LOOK (Sistema…). Muestran el estado
+  de verificación, el anti-retroceso, el sello de tiempo de UC y las alertas, y los sucesos de
+  seguridad (denegaciones, elevaciones, sesiones, contraseñas fallidas) que guarda el kernel.
+- `usuarios` (crear, quitar, cambiar la contraseña) y `elevar`.
+- LOOK: «Cerrar sesión» en el menú PyOS; ajustes, ventanas abiertas y registro por cuenta
+  (`~/.look.conf`, `~/.look.workspace`, `~/.look.log`).
+- `wget` con `https://` y para ficheros grandes (hasta 64 MiB, escribe según llega, muestra el
+  progreso y no deja ficheros a medias). Antes, más de 1 MiB fallaba.
+
+### Seguridad
+- **Cifrado de los datos: EXPERIMENTAL, NO VALIDADO y opcional.** `usuarios cifrar` (con un
+  administrador, tras un aviso) cifra el volumen de datos con su contraseña y da una clave de
+  recuperación (hay que apuntarla). Al encender, el kernel pide la contraseña de cualquier
+  cuenta o la clave antes de montar nada. Lo que ya había se cifra en segundo plano y aguanta
+  cortes de luz. `usuarios cifrado | cifrar | clave-recuperacion`. Con los datos cifrados no se
+  puede volver a una 2.x. Syscalls 124–127 (`vol_info`, `vol_setup`, `vol_slot`,
+  `vol_recovery`). La construcción (`wb4-shake256-blake2b`) es propia de PyOS, sin revisión
+  externa ni autenticación por bloque: **no la uses como única protección de datos sensibles**
+  (especificación y riesgos: `docs/CIFRADO_VOLUMEN.md`).
+- **Entropía de hardware.** Python.efi lleva un parche nuevo (`rdrand64`, `efi_rng`) y el kernel
+  mezcla EFI_RNG_PROTOCOL o RDRAND en su depósito al arrancar. Las claves del cifrado solo se
+  crean con entropía fresca de hardware: sin ella, `usuarios cifrar` se niega.
+- **Contraseñas de 12 caracteres como mínimo** (antes 4) y PBKDF2-HMAC-SHA256 con 600 000
+  iteraciones (antes 30 000 en las cuentas y 100 000 en el cifrado). Las cuentas ya creadas
+  siguen entrando con su contraseña.
+- **Servicios sin root.** eventd, confd, logd, httpd y ucd corren cada uno con su usuario y solo
+  son dueños de lo que escriben; los de `/etc/svc` usan `uid:` o el 99. Antes eran uid 0 y un
+  fallo en uno (httpd atiende la red) daba escritura sobre `/etc/pyos/users` y todo lo de root.
+  `spawn` acepta `limits` (`mem`, `cpu`; solo más bajos).
+- **La copia de /etc de una actualización dejaba leer las contraseñas** (en el desarrollo de la
+  3.0, con el código de copia heredado de la 2.x; la 2.0.1 no tiene cuentas y no le afecta):
+  se hacía sin permisos, así que hasta confirmar la versión nueva cualquiera leía los hashes de
+  `/etc/pyos/users`, y tras una vuelta atrás ese fichero quedaba con 644. Ahora la hace init al
+  empezar la prueba, solo para root y con dueños y permisos, y la restauración los conserva.
+- Credenciales selladas en los canales: confd, svcd, ucd, eventd y authd saben quién les habla
+  sin poder ser engañados con un pid reutilizado (antes `cap_get(pid)`); confd ya no deja
+  cambiar la configuración del sistema a cualquiera.
+- `/dev/hda` (el disco en bruto) exige la capacidad `disk.raw`.
+- `uc volver` exige permiso de administrador; uc-lite ya no gana `update.stage` al ejecutarse.
+- El volumen de sistema ocupa un 36 % menos (3,8 MiB → 2,4 MiB con el mismo contenido): cabe de sobra en un fichero
+  de PyFS y se descarga antes.
+
+### Grupos
+- Cada cuenta con su grupo propio (gid = uid) y grupos compartidos en `/etc/pyos/groups`; el
+  VFS aplica los bits de grupo. Órdenes nuevas `chgrp` y `chmod`; `usuarios grupos` y
+  `usuarios grupo crear|quitar|añadir|sacar` (con administrador); `ls -l` enseña el gid.
+- Syscall 123 `chgrp`; `spawn` acepta grupos (sin `auth`, solo los propios).
+
+### Tecla de atención segura (Ctrl+Alt+Supr)
+- Ctrl+Alt+Supr ya no reinicia: abre la **pantalla segura** de PyOS (volver, bloquear, cerrar la
+  sesión, reiniciar, apagar), a la que el kernel da teclado y pantalla antes de que corra nada
+  más. Durante una petición de authd, la marca como comprobada.
+- Durante el modo seguro, nadie más escribe en la consola (antes, solo se impedía leer).
+- El log del kernel limpia los caracteres de control: una ruta denegada con secuencias ANSI ya
+  no llega a la consola (permitía pintar una petición falsa a través del kernel).
+
+### Durabilidad (prueba de los tres apagones en QEMU+OVMF)
+- **`sync` no llegaba al disco en UEFI (también en 2.0.1).** El driver FAT del firmware guarda
+  las escrituras en su caché del volumen hasta `Flush()`/`Close()` y `FatFileDisk.flush()` solo
+  hacía `fflush`: un fichero guardado con `sync` desapareció tras un corte. Ahora `flush`
+  cierra y reabre `disk.img` (FatClose vacía esa caché).
+- **La caché de bloques se escribe cada 5 s** aunque nadie haga `sync` (antes, solo al apagar o
+  al llenarse: un corte a los 5 s de crear la primera cuenta la perdía y el siguiente arranque
+  volvía a ofrecer el asistente). Las cuentas se guardan con `sync` antes y después del
+  `rename`.
+- Pruebas: `test_v3_apagones.py` (corte de luz en el guion emulado) y `test_uefi_disk_flush.py`.
+
+### Mejorado
+- **LOOK abre 5,8 veces más rápido: 8,6 s → 1,5 s** (QEMU con OVMF, la configuración del QA;
+  el escritorio queda listo a los 4,7 s de arrancar el kernel en vez de a los 13,5 s). El código
+  del sistema ya no se compila cada vez que se abre: `mkimage` lo compila al construir la
+  imagen y lo guarda en `/lib/pyos/pvmcode`, dentro del volumen de sistema verificado y firmado.
+  El kernel solo lo usa si la fuente es idéntica byte a byte; si falta, está dañado o es de
+  otra versión del compilador, compila como antes. Tus propios programas se compilan igual
+  que siempre.
+- **Mismos números de línea en el host y en UEFI.** El AST de CPython 3.6 (el de UEFI) y el de
+  3.8+ numeraban distinto docstrings, tuplas y decoradores; ahora el compilador da lo mismo en
+  los dos, y los errores señalan la misma línea en el emulador y en la máquina real.
+- **Catálogos de idioma un 39 % más pequeños** (521 KB → 319 KB): los textos originales van una
+  sola vez en `/usr/share/locale/<dominio>.ids` y cada idioma guarda solo sus traducciones
+  (formato `#PYOS-CAT 2`). Las actualizaciones pesan menos y se descargan antes. Si la lista y
+  un catálogo no coinciden, ese catálogo se ignora: mejor en castellano que traducido mal.
+- **Estados de los procesos traducidos** en Procesos y en `monitor` (antes salían `running`,
+  `blocked`... en inglés). La línea de memoria de Procesos sale en el idioma del usuario.
+- **Nombres de los iconos del escritorio en dos líneas** cuando no caben, en vez de pisar el
+  icono de al lado (pasaba en euskera, alemán...).
+- **Teclas fijas con indicador:** la barra de tareas enseña qué modificadores esperan a la
+  próxima tecla («Ctrl + Mayús +»). Era una de las limitaciones de la 2.0.0.
+
+### Update Center
+- **Varios tipos a la vez** en el manifiesto (`type: P+S`) y `uc.tipos=S` instala una versión
+  con correcciones de seguridad aunque traiga también un Patch; un U nunca se instala solo.
+  Term, LOOK (ventana, centro de avisos) y `notify --historial` dicen siempre si trae arreglos
+  de seguridad. Ver «Tipo en el manifiesto de UC» arriba.
+- La 3.0.0 se publica como `type: U` (un solo tipo): la lee el UC de la 2.0.1.
+
+### Límites conocidos de la 3.0.0
+- El cifrado es experimental (ver Seguridad). Un equipo que se **actualiza desde la 2.0.1** por
+  UC conserva su Python.efi (UC no lo cambia), sin entropía de hardware: en él no se puede
+  activar el cifrado hasta instalar la 3.0.0 desde la imagen.
+- Los equipos sin RDRAND ni EFI_RNG_PROTOCOL no pueden cifrar.
+- Con 600 000 iteraciones, comprobar una contraseña dentro de Python.efi es lento sin
+  aceleración (medido en QEMU sin KVM: `docs/qa/REGRESION_3.0.0.md`); en un PC real no se ha
+  medido.
 
 ---
 

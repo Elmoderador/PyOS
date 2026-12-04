@@ -43,3 +43,31 @@ def chan_recv(fd):
 
 def chan_info(fd):
     return _check(syscall(SYS_CHAN_INFO, fd))
+
+
+_HOME = []
+
+
+def home_dir():
+    """3.0: la carpeta de la cuenta de este proceso (authd da la lista de cuentas a cualquiera).
+    uid 0 (servicios) -> /root. Sin authd -> la carpeta actual."""
+    if _HOME:
+        return _HOME[0]
+    uid = syscall(114)                      # getuid
+    home = "/root" if uid == 0 else None
+    if home is None:
+        try:
+            fd = chan_connect("auth")
+            try:
+                chan_send(fd, {"op": "users"})
+                for u in chan_recv(fd).get("users", []):
+                    if u["uid"] == uid:
+                        home = u["casa"]
+            finally:
+                close(fd)
+        except (OSError, EOFError):
+            pass
+    if home is None:
+        home = "/home/.invitado-%d" % uid if type(uid) is int and uid >= 60000 else getcwd()
+    _HOME.append(home)
+    return home

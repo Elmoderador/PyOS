@@ -62,9 +62,16 @@ foreach ($c in "gh", "wsl.exe") {
     if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Falla "falta $c" }
 }
 if (-not (Sale0 "gh" @("auth", "status"))) { Falla "gh sin sesión: ejecuta  gh auth login" }
-$Claves = (Resolve-Path $Claves).Path
-$Zip = (Resolve-Path $Zip).Path
-$Build = (Resolve-Path $Build).Path
+# 3.0: una ruta que no existe se explica (antes salía el error en inglés de Resolve-Path).
+function Ruta([string] $p, [string] $nombre, [string] $que) {
+    if (-not (Test-Path -LiteralPath $p)) {
+        Falla "-$nombre no existe: $p`n         ($que)"
+    }
+    return (Resolve-Path -LiteralPath $p).Path
+}
+$Claves = Ruta $Claves "Claves" "la carpeta (o el USB) donde guardas timestamp.key"
+$Zip = Ruta $Zip "Zip" "el PyOS-vX.Y.Z.zip del código de la versión publicada"
+$Build = Ruta $Build "Build" "la carpeta publicar de la build oficial, p. ej. Documents\PyOS\pyos-release\v2.0.1-oficial\publicar"
 if (-not (Test-Path (Join-Path $Claves "timestamp.key"))) { Falla "no está timestamp.key en ${Claves}" }
 if (Test-Path $Salida) { Falla "$Salida ya existe: elige otra -Salida" }
 $Ultima = ((& gh release view --repo $Repo --json tagName --jq ".tagName") -join "").Trim()

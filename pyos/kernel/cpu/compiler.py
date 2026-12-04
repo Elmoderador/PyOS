@@ -10,6 +10,7 @@ Diferencias semánticas documentadas respecto a CPython:
   - no hay async/await, import, match ni metaclases.
 """
 import ast
+import sys
 
 from .isa import *  # noqa: F401,F403
 from .isa import BINOP_INDEX, CMP_INDEX, UNARY_INDEX, Code
@@ -1283,5 +1284,113 @@ def compile_steps(source, filename, parse=None):
     except SyntaxError as e:
         raise CompileError(filename, e.lineno, "error de sintaxis: %s" % e.msg)
     yield
+    if _NEW_AST:
+        yield from _glines_as_36(tree, source)
     scopes = yield from ScopeBuilder(filename).gbuild(tree)
     return (yield from Compiler(filename).gcompile_module(tree, scopes))
+
+
+# ------------------------------------------------------------------ números de línea
+# El kernel corre en CPython 3.6 (UEFI) y en el del host (3.8+), y sus AST no numeran igual
+# algunos nodos. En 3.8+ se rehace la numeración de 3.6, así el código compilado es el mismo
+# en las dos y el precompilado del sistema (pvmcode, hecho en el host) coincide con lo que
+# compilaría UEFI. Lo que cambia en 3.6 (comprobado contra su ast; tests/test_pvmcache.py):
+# - un nodo que empieza por una cadena de varias líneas lleva la línea donde acaba esa cadena;
+# - tupla, expresión generadora y lista por comprensión llevan la línea de su primer elemento,
+#   no la del paréntesis o corchete;
+# - función o clase con decoradores: la línea del primer «@»;
+# - las porciones (a:b) no llevan línea.
+_NEW_AST = sys.version_info >= (3, 8)
+_STR_TYPES = (str, bytes)
+
+
+def _first_token_end(lines, node):
+    """Línea (1-based) donde acaba el primer token de la cadena que empieza en `node`."""
+    import io
+    import tokenize
+    first = lines[node.lineno - 1]
+    head = first.encode("utf-8")[node.col_offset:].decode("utf-8", "replace")
+    text = head + "".join(lines[node.lineno:node.end_lineno])
+    depth = 0
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            name = tokenize.tok_name.get(tok.type, "")
+            if name == "STRING" and depth == 0:
+                return node.lineno + tok.end[0] - 1
+            if name == "FSTRING_START":
+                depth += 1
+            elif name == "FSTRING_END":
+                depth -= 1
+                if depth == 0:
+                    return node.lineno + tok.end[0] - 1
+    except (tokenize.TokenError, SyntaxError):
+        pass
+    return node.end_lineno
+
+
+STEP_NODES = 1023           # la renumeración cede el control cada 1024 nodos
+
+
+def _gpostorder(tree):
+    out, stack = [], [tree]
+    n = 0
+    while stack:
+        node = stack.pop()
+        out.append(node)
+        stack.extend(ast.iter_child_nodes(node))
+        n += 1
+        if n & STEP_NODES == STEP_NODES:
+            yield
+    out.reverse()                       # cada nodo después de todos sus descendientes
+    return out
+
+
+def _glines_as_36(tree, source):
+    """Generador de pasos acotados (como el resto de la compilación: compilejobs)."""
+    nodes = yield from _gpostorder(tree)
+    starts = {}
+    lines = None
+    n = 0
+    for node in nodes:
+        n += 1
+        if n & STEP_NODES == STEP_NODES:
+            yield
+        cls = node.__class__
+        if (cls is ast.Constant and type(node.value) in _STR_TYPES) or cls is ast.JoinedStr:
+            if node.end_lineno != node.lineno:
+                key = (node.lineno, node.col_offset)
+                if key not in starts:
+                    if lines is None:
+                        lines = source.splitlines(True)
+                    starts[key] = _first_token_end(lines, node)
+                    yield
+    if starts:
+        for node in nodes:
+            n += 1
+            if n & STEP_NODES == STEP_NODES:
+                yield
+            ln = getattr(node, "lineno", None)
+            if ln is not None:
+                fix = starts.get((ln, node.col_offset))
+                if fix is not None:
+                    node.lineno = fix
+    for node in nodes:                  # de dentro afuera: el primer elemento ya está hecho
+        n += 1
+        if n & STEP_NODES == STEP_NODES:
+            yield
+        cls = node.__class__
+        if cls is ast.Tuple:
+            if node.elts:
+                node.lineno = node.elts[0].lineno
+        elif cls is ast.GeneratorExp or cls is ast.ListComp:
+            node.lineno = node.elt.lineno
+        elif cls is ast.Slice:
+            if hasattr(node, "lineno"):
+                del node.lineno
+        elif getattr(node, "decorator_list", None):
+            node.lineno = node.decorator_list[0].lineno
+
+
+def _lines_as_36(tree, source):
+    """Renumera `tree` (de ast.parse de `source`, en 3.8+) como lo haría el ast de 3.6."""
+    _run(_glines_as_36(tree, source))
