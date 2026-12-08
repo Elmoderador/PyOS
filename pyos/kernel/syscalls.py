@@ -23,6 +23,7 @@ _SINCE: dict = {}          # número -> versión de la ABI que la introdujo
 _CAPS: dict = {}           # número -> capacidad necesaria (caps.py), si la hay
 FIRST_V2 = 80              # las de la 1.x son 0..79 y no cambian
 FIRST_V3 = 114             # 3.0: usuarios, permisos, auditoría
+FIRST_V4 = 128             # 4.0: cortafuegos (PyNet)
 
 
 def build_table() -> dict:
@@ -40,7 +41,7 @@ def syscall(num: int, name: str, cap=None):
         if any(entry[0] == name for entry in _TABLE.values()):
             raise RuntimeError(f"nombre de syscall duplicado {name}")
         _TABLE[num] = (name, fn)
-        _SINCE[num] = 1 if num < FIRST_V2 else 2 if num < FIRST_V3 else 3
+        _SINCE[num] = 1 if num < FIRST_V2 else 2 if num < FIRST_V3 else 3 if num < FIRST_V4 else 4
         if cap is not None:
             _CAPS[num] = cap
         return fn
@@ -743,8 +744,8 @@ def sys_connect(k, p, fd, ip, port):
 @syscall(68, "bind")
 def sys_bind(k, p, fd, port):
     port = _int(port, 0, 65535)
-    if 0 < port < 1024 and _caps.NET_ADMIN not in p.caps:
-        raise KError(EPERM, "los puertos < 1024 necesitan net.admin")
+    if 0 < port < 1024 and _caps.NET_BIND not in p.caps and _caps.NET_ADMIN not in p.caps:
+        raise KError(EPERM, "los puertos < 1024 necesitan net.bind (o net.admin)")
     return _net(k).bind(p, _fd(p, fd), port)
 
 
@@ -920,8 +921,9 @@ def sys_poll(k, p, rfds, wfds=(), timeout_ms=None):
 
 
 # ---------------------------------------------------------------- 2.0: información del sistema
-ABI_VERSION = 3           # nivel de la ABI: el mayor `since` de la tabla. Las 0..79 de la 1.x no
-                          # cambian de significado; 80..113 son ABI 2 y FIRST_V3 en adelante, ABI 3
+ABI_VERSION = 4           # nivel de la ABI: el mayor `since` de la tabla. Las 0..79 de la 1.x no
+                          # cambian de significado; 80..113 son ABI 2, 114..127 ABI 3 y FIRST_V4
+                          # (128) en adelante, ABI 4 (4.0.0). Ninguna anterior cambia.
 
 
 @syscall(80, "sysinfo")
@@ -1449,3 +1451,70 @@ def sys_audit_log(k, p, kind, detail, uid=None):
     detail = _str(detail, 1024)
     k.audit.record(kind, p, detail, None if uid is None else _int(uid, 0, 65535))
     return 0
+
+
+@syscall(128, "fw_set", cap=_caps.NET_ADMIN)
+def sys_fw_set(k, p, rules, default_in="allow", default_out="allow"):
+    """4.0.0 (PyNet): sustituye todas las reglas del cortafuegos (ver net/firewall.py). Todo o
+    nada: si una regla no vale, no cambia ninguna (EINVAL con el motivo)."""
+    from .net.firewall import FirewallError
+    fw = _net(k).stack.fw
+    try:
+        fw.load(rules, default_in, default_out)
+    except FirewallError as e:
+        raise KError(EINVAL, str(e))
+    k.audit.record("sistema", p, "cortafuegos: %d reglas (entrada %s, salida %s)"
+                   % (len(fw.rules), fw.default["in"], fw.default["out"]))
+    return len(fw.rules)
+
+
+@syscall(129, "fw_get")
+def sys_fw_get(k, p):
+    """Reglas, políticas por defecto y contadores del cortafuegos (de solo lectura)."""
+    return _net(k).stack.fw.describe()
+
+
+@syscall(130, "quota_set", cap=_caps.FS_ADMIN)
+def sys_quota_set(k, p, uid, mib=None):
+    """4.0.0 (PyStorage): cuota del volumen de datos para uid, en MiB (None la quita). Solo en
+    memoria: para que dure, la orden `cuota` la escribe también en /etc/pyos/quotas."""
+    from .fs.pyfs import BLOCK
+    fs = k.rootfs
+    q = dict(fs.quotas or {})
+    uid = _int(uid, 0, 65535)
+    if mib is None:
+        q.pop(uid, None)
+    else:
+        q[uid] = _int(mib, 0, 1 << 20) * (1 << 20) // BLOCK
+    fs.set_quotas(q)
+    k.audit.record("sistema", p, "cuota de disco del uid %d: %s" % (uid, "sin cuota" if mib is None else "%d MiB" % mib))
+    return 0
+
+
+@syscall(131, "quota_get")
+def sys_quota_get(k, p):
+    """{uid: (bloques usados, bloques máximos)} con cuotas; sin fs.admin ni audit, solo el tuyo.
+    Sin cuotas activas, {} (el uso no se cuenta)."""
+    fs = k.rootfs
+    if fs.quotas is None:
+        return {}
+    every = _caps.FS_ADMIN in p.caps or _caps.AUDIT in p.caps
+    out = {}
+    for uid in set(fs.quotas) | set(fs.usage or {}):
+        if every or uid == p.uid:
+            out[uid] = (fs.usage.get(uid, 0), fs.quotas.get(uid))
+    return out
+
+
+@syscall(132, "pkg_verify3")
+def sys_pkg_verify3(k, p, manifest, signature):
+    """4.0.0 (PyPackage): verifica el manifiesto `UCPKG 2` de un paquete PYOSPKG 3 con el anillo
+    de claves de TERCEROS (nunca con el del sistema). [True, manifiesto] o [False, motivo]. Las
+    capacidades declaradas solo pueden ser de las que authd concede (ELEVATABLE)."""
+    from .crypto.manifest import ManifestError, verify_pkgmanifest3
+    try:
+        m = verify_pkgmanifest3(_blob(manifest, 64 * 1024), _blob(signature, 1024), k.pkg_keyring(),
+                                _caps.ELEVATABLE)
+    except ManifestError as e:
+        return [False, str(e)]
+    return [True, m]

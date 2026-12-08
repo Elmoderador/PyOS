@@ -253,6 +253,31 @@ def pack2(meta: dict, files: dict, keys, channel="stable") -> bytes:
     return b"".join(out)
 
 
+def pack3(meta: dict, files: dict, key) -> bytes:
+    """PYOSPKG 3 (4.0.0): paquete de terceros. Manifiesto UCPKG 2 (emisor, conflictos,
+    capacidades declaradas y el hash de cada fichero) firmado con la clave del editor
+    (key = (key_id, seed, pub)); el sistema lo verifica con su anillo de claves de terceros."""
+    def words(k):
+        return " ".join(meta.get(k, "").replace(",", " ").split()) or "-"
+    lines = ["UCPKG 2", "name: " + meta["name"], "version: " + meta["version"],
+             "issuer: " + (meta.get("issuer") or key[0]), "key_id: " + key[0],
+             "depends: " + words("depends"), "conflicts: " + words("conflicts"), "caps: " + words("caps")]
+    for dest in sorted(files):
+        lines.append("file: %s sha256=%s size=%d" % (dest, hashlib.sha256(files[dest]).hexdigest(),
+                                                     len(files[dest])))
+    man = ("\n".join(lines) + "\nend\n").encode("ascii")
+    sig = ed25519sign.ucsig(key[0], key[1], man)
+    out = [b"PYOSPKG 3\n", b"manifest %d\n" % len(man), man, b"sig %d\n" % len(sig), sig]
+    if meta.get("description"):
+        out.append(("description: %s\n" % meta["description"]).encode("utf-8"))
+    for dest in sorted(files):
+        out.append(("file %s %d\n" % (dest, len(files[dest]))).encode("utf-8"))
+        out.append(files[dest])
+        out.append(b"\n")
+    out.append(b"end\n")
+    return b"".join(out)
+
+
 def build_packages(src: Path = PACKAGES_DIR, keys=None) -> dict:
     """pyos/packages/<nombre>/PKGINFO + árbol de ficheros -> {'nombre-ver.pkg': bytes}."""
     result = {}

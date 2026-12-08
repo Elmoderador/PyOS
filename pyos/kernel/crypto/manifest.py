@@ -300,3 +300,69 @@ def verify_manifest(manifest_bytes, sig_bytes, keyring):
     if not ed25519.verify(key["pubkey"], manifest_bytes, sig):
         raise ManifestError("firma no válida")
     return m
+
+
+# ---------------------------------------------------------------- 4.0.0: paquetes de terceros
+def parse_pkgmanifest3(data, allowed_caps=()):
+    """`UCPKG 2` (PYOSPKG 3): como UCPKG 1 sin canal, con emisor (issuer), paquetes con los que
+    choca (conflicts) y las capacidades que el paquete declara (caps). Solo se admiten
+    capacidades de `allowed_caps` (las que authd puede conceder): un paquete no puede declarar
+    auth, update.commit ni system.write."""
+    order = ("name", "version", "issuer", "key_id", "depends", "conflicts", "caps", "file")
+    f = _fields(_lines(data, "UCPKG 2", MAX_PKG_BYTES), order, repeat=("file",))
+    if not _PKGNAME.match(f["name"]) or not _PKGVER.match(f["version"]):
+        raise ManifestError("nombre o versión de paquete no válidos")
+    if not _ID.match(f["issuer"]) or not _ID.match(f["key_id"]):
+        raise ManifestError("issuer o key_id no válidos")
+    lists = {}
+    for key in ("depends", "conflicts"):
+        lst = [] if f[key] == "-" else f[key].split(" ")
+        if any(not _PKGNAME.match(d) for d in lst) or len(set(lst)) != len(lst):
+            raise ManifestError("%s no válido" % key)
+        lists[key] = lst
+    caps = [] if f["caps"] == "-" else f["caps"].split(" ")
+    if len(set(caps)) != len(caps) or any(c not in allowed_caps for c in caps):
+        raise ManifestError("capacidad no permitida en un paquete: %s"
+                            % ", ".join(c for c in caps if c not in allowed_caps)[:200])
+    if f["name"] in lists["depends"] or f["name"] in lists["conflicts"]:
+        raise ManifestError("un paquete no puede depender de sí mismo ni chocar consigo")
+    m = parse_pkgmanifest(("UCPKG 1\nname: %s\nversion: %s\nchannel: stable\nkey_id: %s\ndepends: %s\n%send\n" % (
+        f["name"], f["version"], f["key_id"], f["depends"],
+        "".join("file: %s\n" % x for x in f.get("file", [])))).encode("ascii"))
+    m.pop("channel")
+    m.update({"issuer": f["issuer"], "conflicts": lists["conflicts"], "caps": caps})
+    return m
+
+
+def verify_pkgmanifest3(data, sig_bytes, keyring, allowed_caps=()):
+    """keyring: SOLO el anillo de claves de terceros ({key_id: {"pubkey", "name"}}). El del
+    sistema no se consulta nunca aquí, y este anillo no se consulta nunca para UC."""
+    m = parse_pkgmanifest3(data, allowed_caps)
+    key_id, sig = parse_sig(sig_bytes)
+    if key_id != m["key_id"]:
+        raise ManifestError("la firma es de otra clave (%s) que la del paquete" % key_id)
+    key = keyring.get(key_id)
+    if key is None:
+        raise ManifestError("clave de terceros desconocida o revocada: %s" % key_id)
+    if not ed25519.verify(key["pubkey"], data, sig):
+        raise ManifestError("firma no válida")
+    m["publisher"] = key.get("name", key_id)
+    return m
+
+
+def parse_pkgkeys(text):
+    """/etc/pyos/pkgkeys (anillo de claves de terceros, lo mantiene el administrador):
+        key <key_id> <pubkey en hex (64)> <nombre del editor...>
+        revoke <key_id>
+    Una clave revocada no vale aunque vuelva a aparecer como «key» (hay que quitar la línea
+    revoke a propósito). Devuelve ({key_id: {"pubkey", "name"}}, revocadas)."""
+    keys, revoked = {}, set()
+    for line in text.splitlines():
+        w = line.split("#", 1)[0].split()
+        if len(w) >= 3 and w[0] == "key" and _ID.match(w[1]) and _HEX64.match(w[2]):
+            keys[w[1]] = {"pubkey": bytes.fromhex(w[2]), "name": " ".join(w[3:])[:64] or w[1]}
+        elif len(w) == 2 and w[0] == "revoke" and _ID.match(w[1]):
+            revoked.add(w[1])
+    for k in revoked:
+        keys.pop(k, None)
+    return keys, revoked

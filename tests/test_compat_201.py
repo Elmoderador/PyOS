@@ -109,7 +109,7 @@ def test_la_201_publicada_instala_y_arranca_la_300(work):
     run_machine(info["img"], MEM, lambda: con, max_reboots=1)
     t = con.transcript
     assert "arranque de PRUEBA de PyOS 3.0.0" in t, t[-3000:]
-    assert "Bienvenido a PyOS 3.0" in t and "Tus ficheros de /root" in t
+    assert "Bienvenido a PyOS. Aún no hay ninguna cuenta." in t and "Tus ficheros de /root" in t
     assert "mis datos de la 2.0.1" in t
     assert "3.0.0 es ahora la versión buena" in t or "actualización confirmada: PyOS 3.0.0" in t
     assert "PyOS instalado:  3.0.0" in t.rsplit("# uc estado", 1)[1]

@@ -59,6 +59,57 @@ Las versiones se etiquetan en Git como `vU.P.S` y cada una tiene su Release con 
 
 ---
 
+## 4.0.0 · Update «Chaos Update»
+
+U: funciones nuevas y cambio de API (ABI 4: syscalls 128–132). Sin cambios incompatibles: las
+syscalls 0–127, los formatos de disco y de paquete 1/2 y los mensajes 3.x de los servicios
+siguen igual. Se instala por UC desde la 3.1.0, con arranque de prueba y vuelta atrás (probado
+con el código publicado de la 3.1.0). Desde la 3.0.0 no está probado: primero, a la 3.1.0.
+
+**Kernel y base**
+- PVM: el contador de instrucciones no contaba lo ejecutado antes de una syscall, de una
+  excepción o del final. Un bucle de excepciones de cualquier usuario congelaba el sistema
+  entero (corregido).
+- KCFS: pánicos clasificados, informe acotado y protegido contra fallos propios, visible con
+  LOOK en pantalla (antes el escritorio se quedaba congelado sin mensaje), guardado en la ESP
+  (dos ranuras) y avisado en el arranque siguiente. `/proc/kcfs` y contador de oops.
+- KCFS: pantalla de pánico gráfica (fondo de PyOS, qué ha pasado en palabras normales, qué
+  hacer y un recuadro con los detalles técnicos) encima del texto de siempre. Si no hay
+  framebuffer rápido o el dibujo falla, queda el texto.
+- PyCore: latido de servicios (svcd reinicia un servicio colgado en ≤ 9,4 s). Proveedores de
+  `/proc` separados del kernel principal.
+- Contratos de servicios versionados (`/lib/svcapi.py`, `docs/API_SERVICIOS.md`).
+
+**Seguridad**
+- `httpd` ya no puede configurar la red (`net.bind`).
+- authd ya no se queda bloqueado por un cliente que conecta y no envía nada.
+- Pantalla de contraseña en modo texto (`elevar`, login, Ctrl+Alt+Supr): lo tecleado antes de
+  que aparezca la petición se descarta siempre, y varias teclas que llegan en la misma lectura
+  ya no se pierden (con «ana⏎clave⏎» de golpe, se perdía «clave»).
+- Políticas por aplicación: techo de capacidades por programa (`/etc/pyos/apps.policy`).
+- Cortafuegos con estado (entrada y salida; protocolo, puerto, uid y red), `netd` y
+  `cortafuegos`. Por defecto, todo permitido, como en la 3.x.
+- Paquetes de terceros (PYOSPKG 3) con un anillo de claves propio, separado del del sistema y
+  que nunca vale para UC. Las capacidades declaradas las aplica el kernel.
+
+**Almacenamiento**: cuotas por usuario sin cambiar el formato (`almacenamiento cuota`).
+
+**LOOK y Control Center**
+- Control Center (Alt+C): Panel, Actualizaciones, Seguridad, Red y cortafuegos,
+  Almacenamiento, Desarrollo y paquetes, Monitor (con historial) y Registros. Todo con teclado;
+  las acciones administrativas piden confirmación y elevar.
+- Atajos configurables.
+- El buscador global (Alt+L) encuentra las secciones del Control Center.
+- Todos los temas cumplen WCAG 2.1 AA (el de contraste, AAA).
+
+**Idiomas**: los textos nuevos de la 4.0 (186) están traducidos a todos los idiomas de PyOS
+(en, pt, ca, eu, gl, de, fr e it), con sus variantes pt-BR, ca-valencia y es-419. Siguen en
+castellano en pt, ca, eu, gl, de, fr e it unos 200 textos de cuentas, cifrado y seguridad que ya
+lo estaban en la 3.x. Las traducciones no las ha revisado todavía ningún hablante nativo.
+
+**Aplazado** (ver `docs/INFORME_FINAL_4.0.0.md`): IPv6, diario de PyFS, `pkgd`, PyJIT,
+PyLang y acceso remoto por red.
+
 ## 3.1.0 · Patch
 
 Versión P (`type: P` en el manifiesto de UC): 3.0.0 → 3.1.0, S sigue en 0. Contenido opcional,

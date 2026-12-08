@@ -1,6 +1,6 @@
-# SDK de PyOS 3.0
+# SDK de PyOS 4.0
 
-Cómo escribir programas, servicios y apps de escritorio para PyOS 3.0, y cómo empaquetarlos.
+Cómo escribir programas, servicios y apps de escritorio para PyOS 4.0 (y 3.x), y cómo empaquetarlos.
 Herramientas del anfitrión: `python3 -m pyos.tools.sdk` (plantillas, paquetes, tabla de la ABI).
 
 ## 1. Programas
@@ -33,10 +33,11 @@ la PVM es un entorno aislado.
 
 Plantilla: `python3 -m pyos.tools.sdk nuevo holamundo texto`.
 
-## 2. Llamadas al sistema (ABI 3)
+## 2. Llamadas al sistema (ABI 4)
 
 Un número de syscall nunca cambia de significado (política U.P.S., `docs/DECISIONS.md` D11).
-Las 0–79 son de la 1.x; de la 80 a la 113, de la 2.0; de la 114 en adelante, de la 3.0. Si una
+Las 0–79 son de la 1.x; de la 80 a la 113, de la 2.0; de la 114 a la 127, de la 3.0; de la 128
+en adelante, de la 4.0 (cortafuegos, cuotas, paquetes de terceros). Si una
 syscall necesita una capacidad y el proceso no la tiene, devuelve `-EPERM` (-1).
 
 **3.0: usuarios.** Tu programa corre con el uid de la cuenta que lo lanza y solo con las
@@ -172,11 +173,16 @@ los límites del hijo desde que empieza (solo más bajos que los propios, si no 
 | 125 | `vol_setup` | 3 | `auth` |
 | 126 | `vol_slot` | 3 | `auth` |
 | 127 | `vol_recovery` | 3 | `auth` |
+| 128 | `fw_set` | 4 | `net.admin` |
+| 129 | `fw_get` | 4 | — |
+| 130 | `quota_set` | 4 | `fs.admin` |
+| 131 | `quota_get` | 4 | — |
+| 132 | `pkg_verify3` | 4 | — |
 
 ## 3. Capacidades (D2)
 
 Cada proceso tiene un conjunto de capacidades; los hijos lo heredan y solo pueden reducirlo
-(`cap_drop`, `spawn_caps(..., caps=[...])`). Lo que lanza el usuario tiene: `config`, `ipc.register:*`, `lx`, `net.admin`, `power`, `svc.admin`.
+(`cap_drop`, `spawn_caps(..., caps=[...])`). Desde la 3.0, lo que lanza el usuario tiene solo `ipc.register:*`, `lx` y `power`; el resto se pide con `elevar -c <capacidad> orden` (authd pide la contraseña de un administrador).
 
 | Capacidad | Permite |
 |---|---|
@@ -184,7 +190,8 @@ Cada proceso tiene un conjunto de capacidades; los hijos lo heredan y solo puede
 | `update.commit` | Confirmar un arranque de prueba: solo init (PID 1) |
 | `system.write` | Reservada al kernel |
 | `disk.raw` | Operaciones de bloque |
-| `net.admin` | Configurar la red, escuchar en puertos < 1024 |
+| `net.admin` | Configurar la red (syscall 65) y escuchar en puertos < 1024 |
+| `net.bind` | (4.0.0) Solo escuchar en puertos < 1024 (`bind`), sin poder configurar la red: la que tiene `httpd`. `net.admin` también lo permite |
 | `power` | Apagar y reiniciar |
 | `sys.nice` | Subir la prioridad, también de otros procesos |
 | `config` | Escribir la configuración del sistema |
@@ -204,10 +211,16 @@ Los programas del volumen de sistema pueden tener capacidades de fichero
 | `config` | confd | `get`, `set` (necesita `config`), `list`, suscripción |
 | `events` | eventd | `pub`, `sub`, `history` |
 | `uc` | ucd | `estado`, `historial`, `volver` |
+| `net` | netd (4.0) | `estado`, `reglas`, `aplicar` (necesita `net.admin`), `diagnostico` |
 | `desktop` | LOOK | `open`, `draw`, `title`, `close` (ver §6) |
 
+4.0: todos estos servicios (menos `svc` y `desktop`) hablan el contrato versionado de
+`docs/API_SERVICIOS.md` (`{"v": 1, "op": ...}`, errores con código); `/lib/svcapi.py` trae
+`svc_call(canal, op, args)`.
+
 Un servicio propio se define en `/etc/svc/<nombre>.svc` (`name`, `exec`, `args`, `description`,
-`requires`, `restart`, `ready: chan <canal>`, `mem`, `cpu`) y se habilita en `/etc/svc/enabled`.
+`requires`, `restart`, `ready: chan <canal>`, `mem`, `cpu`, y desde la 4.0 `heartbeat: <canal>`:
+svcd le pide `contrato` cada 5 s y lo reinicia si se cuelga) y se habilita en `/etc/svc/enabled`.
 Recibe las capacidades de usuario.
 
 ## 5. Bus de eventos
@@ -249,9 +262,32 @@ El kernel verifica la firma con el almacén de claves (syscall 110) y pkg compru
 `python3 -m pyos.tools.sdk firmar <dir> <clave>`: el sistema solo lo acepta si la clave está en
 su almacén (la añade la raíz). Si no, distribuya el paquete sin firma.
 
+**`PYOSPKG 3`** (4.0, paquetes de TERCEROS): como el 2, con un manifiesto `UCPKG 2`
+(`name`, `version`, `issuer`, `key_id`, `depends`, `conflicts`, `caps`, `file: ...`). Se firma
+con TU clave de editor, no con las de PyOS:
+
+```
+python3 -m pyos.tools.sdk clave mi.editor mi.key     # imprime «key mi.editor <pubkey hex>»
+python3 -m pyos.tools.sdk firmar3 miapp mi.key       # PKGINFO: name, version, description,
+                                                     # depends, conflicts, caps, issuer
+```
+
+El kernel lo verifica (syscall 132) solo con el anillo de claves de terceros de cada equipo
+(`/etc/pyos/pkgkeys`), que mantiene su administrador: `elevar pkg clave añadir mi.editor <pubkey>
+"Mi nombre"` / `pkg clave revocar mi.editor`. Ese anillo nunca vale para las actualizaciones
+del sistema. `caps` son las capacidades que tus programas podrán tener como mucho (de las que
+authd concede: nunca `auth`, `update.commit` ni `system.write`). pkg las escribe como techo en
+`/etc/pyos/apps.policy` y el kernel lo aplica aunque el programa se eleve. Repositorio remoto:
+una carpeta con `INDEX` (`<paquete> <versión> <fichero.pkg> <sha256>`) y los `.pkg`, servida por
+https; el usuario la añade a `/etc/pyos/repos`.
+
 pkg instala en `/usr/local/...` lo que el paquete declara en `/bin`, `/sbin`, `/lib` o
 `/usr/share` (el sistema es de solo lectura) y el sistema lo encuentra en su sitio por la ruta
-de respaldo. No puede tocar `/var/pkg`, `/proc`, `/dev` ni ficheros de otros paquetes.
+de respaldo. No puede tocar `/var/pkg`, `/proc`, `/dev` ni ficheros de otros paquetes. Un
+paquete de terceros (`PYOSPKG 3`) solo puede traer ficheros en `/bin`, `/sbin`, `/lib`,
+`/usr/share`, `/usr/local` y `/opt`: nada en `/etc` ni en `/home` (4.0.0: un `.svc` o un
+`/etc/pyos/repos` de un paquete se saltaba el techo de lo que declaró). `PYOSPKG 1` y `2`
+(locales sin firma o del sistema) los instala root a sabiendas y siguen como en la 3.x.
 
 ## 8. Actualizaciones del sistema
 

@@ -34,7 +34,11 @@ sys.path.insert(0, ROOT)
 
 import tests.uefi_smoke as us  # noqa: E402
 
-PROMPT = "root@pyos:/root# "
+PROMPT = "@pyos:"                 # 3.0: el de la cuenta que haya (root@ o la de validación)
+# 3.0 (D19): una imagen nueva arranca sin cuentas y, antes del escritorio, login pide crear la de
+# administrador. El validador la crea con el teclado PS/2, como lo haría una persona. Solo
+# letras y cifras: no dependen de la distribución del teclado.
+CUENTA, CLAVE = "qa", "pyosvalidacion2026"
 
 
 def sha256(path):
@@ -53,6 +57,12 @@ def ppm_to_png(src, dst):
         return dst
     except Exception:
         return src
+
+
+def bright(path):
+    """Muestras casi blancas (cada 8 px): el formulario de login es un recuadro blanco."""
+    w, h, px = us.read_ppm(path)
+    return sum(1 for y in range(0, h, 8) for x in range(0, w, 8) if sum(px(x, y)) > 600)
 
 
 def lit(path):
@@ -137,6 +147,29 @@ def main(argv=None):
             fase = "kernel"
             vm.expect("init: lanzado /sbin/init.py", 600)
             rec["fases_s"]["kernel"] = round(time.time() - t0, 1)
+            fase = "primera cuenta"
+            vm.expect("gfx: pantalla", 600)
+            end, prev = time.time() + 900, None
+            while time.time() < end and b"escritorio listo" not in vm.log:
+                vm.pause(5)                       # lee la consola serie mientras espera
+                p = os.path.join(a.salida, "_sondeo.ppm")
+                vm.monitor("screendump " + p)
+                vm.pause(1)
+                n = bright(p)
+                os.unlink(p)
+                if n > 1000 and n == prev:        # recuadro blanco dibujado y quieto
+                    shot("1b-primera-cuenta")
+                    vm.sendkeys(CUENTA)
+                    vm.monitor("sendkey tab")
+                    vm.sendkeys(CLAVE)
+                    vm.monitor("sendkey tab")
+                    vm.sendkeys(CLAVE)
+                    vm.monitor("sendkey ret")
+                    rec["fases_s"]["primera_cuenta"] = round(time.time() - t0, 1)
+                    rec["avisos"].append("imagen sin cuentas: el validador creó la cuenta «%s» "
+                                         "con el teclado PS/2" % CUENTA)
+                    break
+                prev = n
             fase = "LOOK"
             vm.expect("escritorio listo", 900)
             rec["fases_s"]["look"] = round(time.time() - t0, 1)

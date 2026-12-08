@@ -327,6 +327,8 @@ def kbdlayout(layout=None):
 
 
 SYS_KBDOPTS = 113
+# 4.0 (ABI 4): cortafuegos (netd, cortafuegos) y cuotas (almacenamiento)
+SYS_FW_SET, SYS_FW_GET, SYS_QUOTA_SET, SYS_QUOTA_GET = 128, 129, 130, 131
 
 
 def kbdopts(opts=None):

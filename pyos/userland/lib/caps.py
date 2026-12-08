@@ -4,7 +4,7 @@ SYS_CAP_GET, SYS_CAP_DROP = 99, 100
 # (red, configuración, servicios...) se pide a authd con `elevar` (D20).
 USER_CAPS = ["ipc.register:*", "lx", "power"]
 # Las que authd puede conceder tras la contraseña de un administrador (caps.ELEVATABLE).
-ELEVATABLE = ["audit", "config", "disk.raw", "fs.admin", "net.admin", "proc.admin", "svc.admin",
+ELEVATABLE = ["audit", "config", "disk.raw", "fs.admin", "net.admin", "net.bind", "proc.admin", "svc.admin",
               "sys.nice", "update.stage"]
 
 
@@ -31,7 +31,7 @@ def spawn_caps(path, argv=None, fds=None, cwd=None, pgid=None, caps=None):
 
 
 def system_services():
-    """{nombre: {"exec", "essential", "mandatory", "ready", "caps", "uid", "owns"}} de
+    """{nombre: {"exec", "essential", "mandatory", "ready", "caps", "uid", "owns", "heartbeat"}} de
     /lib/pyos/services."""
     out = {}
     try:
@@ -43,7 +43,7 @@ def system_services():
         if len(parts) < 2 or line.lstrip().startswith("#"):
             continue
         d = {"exec": parts[1], "essential": False, "mandatory": False, "ready": "", "caps": [],
-             "uid": 0, "owns": []}
+             "uid": 0, "owns": [], "heartbeat": ""}
         for kv in parts[2:]:
             k, _, v = kv.partition("=")
             if k == "essential":
@@ -56,7 +56,62 @@ def system_services():
                 d["caps"] = [c for c in v.split(",") if c]
             elif k == "uid" and v.isdigit():         # 3.0: el usuario del servicio
                 d["uid"] = int(v)
+            elif k == "heartbeat":                   # 4.0: canal con contrato v1 que svcd sondea
+                d["heartbeat"] = v
             elif k == "owns":                        # 3.0: lo que puede escribir
                 d["owns"] = [o for o in v.split(",") if o.startswith("/")]
         out[parts[0]] = d
     return out
+
+
+# 4.0.0 (auditoría, A9): authd aplica el techo de /etc/pyos/apps.policy también al script que
+# ejecuta un intérprete elevado (el kernel solo ve /bin/python.py). Es el MISMO análisis que
+# kernel/caps.py parse_apppolicy (tests/test_auditoria_400.py comprueba que coinciden).
+APP_POLICY = "/etc/pyos/apps.policy"
+CAP_NAMES = ["update.stage", "update.commit", "system.write", "disk.raw", "net.admin", "net.bind",
+             "power", "sys.nice", "config", "svc.admin", "lx", "ipc.register:*", "auth",
+             "proc.admin", "fs.admin", "display", "audit"]
+RESERVED_CHANNELS = ["uc", "config", "events", "svc", "notify", "desktop", "auth", "net"]
+
+
+def cap_valid_name(c):
+    if type(c) is not str or not 0 < len(c) <= 48:
+        return False
+    if c in CAP_NAMES or c in ["ipc.register:" + n for n in RESERVED_CHANNELS]:
+        return True
+    if c.startswith("ipc.register:"):
+        n = c[len("ipc.register:"):]
+        return len(n) > 0 and all(ch.isalnum() or ch in "._-" for ch in n)
+    return False
+
+
+def parse_apppolicy(text):
+    out = {}
+    for line in text.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split(None, 1)
+        path = parts[0]
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        if not path.startswith("/") or not rest.startswith("max=") or path.startswith("/sbin/"):
+            continue
+        spec = rest[4:].strip()
+        if spec == "-":
+            out[path] = []
+            continue
+        out[path] = sorted(set(c for c in [x.strip() for x in spec.split(",") if x.strip()]
+                               if cap_valid_name(c)))
+    return out
+
+
+def app_ceiling(path):
+    """Techo de apps.policy para `path` (ruta absoluta normalizada) o None. Como el kernel: el
+    fichero solo cuenta si es de root y nadie más puede escribirlo."""
+    try:
+        st = stat(APP_POLICY)
+        if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
+            return None
+        return parse_apppolicy(read_file(APP_POLICY).decode("utf-8")).get(path)
+    except (OSError, ValueError):
+        return None

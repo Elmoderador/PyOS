@@ -14,8 +14,18 @@
 # cualquiera; "from" dice quién fue.
 # Avisos (G6): los temas notify., uc. y sys.service.failed se guardan en
 # /var/lib/notify/history (los últimos 200) y {"op": "history", "n": N} los devuelve.
+# 4.0.0: con "v": 1 en el mensaje, el contrato de /lib/svcapi.py (docs/API_SERVICIOS.md): pub,
+# sub e history contestan siempre {"v": 1, "ok": ...}; los eventos llegan con el mismo formato
+# de arriba (se distinguen porque traen "topic"). Sin "v", exactamente como en la 3.x.
 include("/lib/chan.py")
 include("/lib/caps.py")
+include("/lib/svcapi.py")
+
+OPS = {
+    "pub": {"cap": None, "desc": "publica data en topic (uc.: update.stage; sys.: servicios del sistema)"},
+    "sub": {"cap": None, "desc": "se suscribe a una lista de prefijos de tema (topics)"},
+    "history": {"cap": None, "desc": "últimos n avisos guardados (notify., uc., sys.service.failed)"},
+}
 
 HISTORY = "/var/lib/notify/history"
 HISTORY_KEEP = 200
@@ -40,6 +50,7 @@ class Client:
     def __init__(self, fd, pid):
         self.fd = fd
         self.pid = pid
+        self.uid = None
         self.subs = []
         try:
             self.caps = chan_info(fd).get("peer_caps") or []   # 3.0: sellado al conectar
@@ -108,15 +119,16 @@ def deliver(clients, ev, stats):
 
 
 def handle(c, msg, clients, stats):
+    """None si fue bien; si no, [texto, código] (el código solo se usa con el contrato v1)."""
     if type(msg) is not dict:
-        return tr("el mensaje debe ser un dict")
+        return [tr("el mensaje debe ser un dict"), E_REQUEST]
     op = msg.get("op")
     if op == "pub":
         topic = msg.get("topic")
         if not valid_topic(topic):
-            return tr("tema no válido")
+            return [tr("tema no válido"), E_VALUE]
         if not may_publish(c, topic):
-            return tr("sin permiso para publicar en %s") % topic
+            return [tr("sin permiso para publicar en %s") % topic, E_PERM]
         stats["seq"] += 1
         stats["published"] += 1
         ev = {"topic": topic, "data": msg.get("data"), "from": c.pid, "seq": stats["seq"]}
@@ -134,13 +146,31 @@ def handle(c, msg, clients, stats):
     if op == "sub":
         topics = msg.get("topics")
         if type(topics) is not list or len(topics) > SUBS_MAX:
-            return tr("topics debe ser una lista de hasta %d prefijos") % SUBS_MAX
+            return [tr("topics debe ser una lista de hasta %d prefijos") % SUBS_MAX, E_VALUE]
         for t in topics:
             if not valid_topic(t, prefix=True):
-                return tr("prefijo no válido")
+                return [tr("prefijo no válido"), E_VALUE]
         c.subs = list(topics)
         return None
-    return tr("operación desconocida")
+    return [tr("operación desconocida"), E_OP]
+
+
+def handle_v1(c, msg, clients, stats):
+    """Contrato v1: siempre una respuesta."""
+    bad = svc_check(msg, OPS)
+    if bad is not None:
+        return bad
+    op = msg["op"]
+    if op == "contrato":
+        return svc_contract("events", OPS)
+    if op == "history":
+        n = msg.get("n", 50)
+        n = n if type(n) is int and 0 < n <= HISTORY_KEEP else 50
+        return svc_ok({"lines": stats["mem"][-n:]})
+    err = handle(c, dict((k, x) for k, x in msg.items() if k != "v"), clients, stats)
+    if err is not None:
+        return svc_err(err[1], err[0])
+    return svc_ok({"seq": stats["seq"]} if op == "pub" else None)
 
 
 def save_stats(clients, stats):
@@ -171,8 +201,12 @@ def main(argv):
                     fd, pid = chan_accept(lst)
                 except OSError:
                     break
-                set_nonblock(fd)
-                clients[fd] = Client(fd, pid)
+                # 4.0.0 (auditoría, B2): con límite (antes, un usuario le agotaba los descriptores
+                # y svcd lo mataba por el latido). LOOK mantiene varias suscripciones: más margen.
+                got = svc_admit(fd, [x.uid for x in clients.values()], 40, 12)
+                if got is not None:
+                    clients[fd] = Client(fd, pid)
+                    clients[fd].uid = got[1]
         for fd in r:
             c = clients.get(fd)
             if c is None:
@@ -186,10 +220,16 @@ def main(argv):
                     break
                 except OSError:
                     break                     # EAGAIN: no hay más por ahora
+                if svc_is_v(msg):
+                    try:
+                        chan_send(fd, handle_v1(c, msg, clients, stats))
+                    except OSError:
+                        pass
+                    continue
                 err = handle(c, msg, clients, stats)
                 if err is not None:
                     try:
-                        chan_send(fd, {"op": "error", "error": err})
+                        chan_send(fd, {"op": "error", "error": err[0]})
                     except OSError:
                         pass
         save_stats(clients, stats)

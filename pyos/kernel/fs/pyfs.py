@@ -274,6 +274,9 @@ class PyFS:
 
     def _free_inode(self, ino: int) -> None:
         self.truncate(ino, 0)
+        if self.quotas is not None:
+            uid = self.iget(ino).owner()[0]
+            self.iusage[uid] = max(0, self.iusage.get(uid, 0) - 1)
         self.iput(ino, Inode())
         self._bit_set(self.sb["ibmap_start"], ino, 0)
         self.sb["free_inodes"] += 1
@@ -294,6 +297,7 @@ class PyFS:
         if idx < NDIRECT:
             b = inode.direct[idx]
             if not b and alloc:
+                self._charge(inode)
                 b = inode.direct[idx] = self._balloc()
             return b
         idx -= NDIRECT
@@ -302,10 +306,12 @@ class PyFS:
         if not inode.indirect:
             if not alloc:
                 return 0
+            self._charge(inode)
             inode.indirect = self._balloc()
         ib = self.cache.read(inode.indirect)
         b = int.from_bytes(ib[idx * 4:idx * 4 + 4], "little")
         if not b and alloc:
+            self._charge(inode)
             b = self._balloc()
             ib = self.cache.read(inode.indirect)
             ib[idx * 4:idx * 4 + 4] = b.to_bytes(4, "little")
@@ -364,6 +370,7 @@ class PyFS:
     def truncate(self, ino: int, size: int) -> None:
         self._rw()
         inode = self.iget(ino)
+        before = len(self._blocks(inode)) if self.quotas is not None and size < inode.size else 0
         if size >= inode.size:
             inode.size = size
             self.iput(ino, inode)
@@ -394,6 +401,83 @@ class PyFS:
         inode.size = size
         inode.mtime = self.clock()
         self.iput(ino, inode)
+        if before:
+            self._credit(inode, before - len(self._blocks(inode)))
+
+    # ------------------------------------------------------------ cuotas (4.0.0, PyStorage)
+    # En memoria, sin cambiar el formato: el uso por uid se cuenta recorriendo los inodos cuando
+    # se activa la primera cuota y después se mantiene en cada asignación y liberación. Sin
+    # cuotas (quotas None) no se cuenta nada: el camino de siempre no cambia.
+    quotas = None               # {uid: bloques como máximo}
+    usage = None                # {uid: bloques en uso}
+    iusage = None               # {uid: inodos en uso} (4.0.0, auditoría B7)
+
+    def set_quotas(self, q):
+        q = dict((int(u), int(b)) for u, b in q.items() if b is not None)
+        if not q:
+            self.quotas = self.usage = self.iusage = None
+            return
+        if self.usage is None:
+            self.usage = self.scan_usage()
+            self.iusage = self.scan_inodes()
+        self.quotas = q
+
+    def scan_usage(self) -> dict:
+        use = {}
+        s = self.sb
+        for ino in range(1, s["inode_count"]):
+            if not self._bit_get(s["ibmap_start"], ino):
+                continue
+            i = self.iget(ino)
+            if i.mode:
+                uid = i.owner()[0]
+                use[uid] = use.get(uid, 0) + len(self._blocks(i))
+        return use                  # los huérfanos siguen en el mapa de inodos: ya contados
+
+    def scan_inodes(self) -> dict:
+        use = {}
+        s = self.sb
+        for ino in range(1, s["inode_count"]):
+            if self._bit_get(s["ibmap_start"], ino):
+                i = self.iget(ino)
+                if i.mode:
+                    uid = i.owner()[0]
+                    use[uid] = use.get(uid, 0) + 1
+        return use
+
+    def inode_limit(self, uid):
+        """4.0.0 (B7): una cuota de bloques limita también los inodos, en la misma proporción
+        del volumen (al menos 16). Sin esto, quien tenía cuota creaba ficheros vacíos (0 bloques)
+        hasta agotar los inodos de todos, root incluido."""
+        lim = self.quotas.get(uid) if self.quotas is not None else None
+        if lim is None:
+            return None
+        s = self.sb
+        return max(16, s["inode_count"] * lim // max(1, s["total_blocks"]))
+
+    def _charge_inode(self, uid):
+        if self.quotas is None:
+            return
+        used = self.iusage.get(uid, 0)
+        lim = self.inode_limit(uid)
+        if lim is not None and used + 1 > lim:
+            raise KError(ENOSPC, "cuota de ficheros agotada (uid %d: %d de %d)" % (uid, used, lim))
+
+    def _charge(self, inode, n=1):
+        if self.quotas is None:
+            return
+        uid = inode.owner()[0]
+        used = self.usage.get(uid, 0)
+        lim = self.quotas.get(uid)
+        if lim is not None and used + n > lim:
+            raise KError(ENOSPC, "cuota de disco agotada (uid %d: %d de %d bloques)" % (uid, used, lim))
+        self.usage[uid] = used + n
+
+    def _credit(self, inode, n):
+        if self.quotas is None or n <= 0:
+            return
+        uid = inode.owner()[0]
+        self.usage[uid] = max(0, self.usage.get(uid, 0) - n)
 
     # ------------------------------------------------------------ directorios
     def _dir_iter(self, dino: int):
@@ -461,7 +545,11 @@ class PyFS:
         check_name(name)
         if self._dir_lookup(dino, name):
             raise KError(EEXIST)
+        uid = owner[0] if owner is not None else 0
+        self._charge_inode(uid)
         ino = self._ialloc(typ)
+        if self.quotas is not None:
+            self.iusage[uid] = self.iusage.get(uid, 0) + 1
         if owner is not None:
             inode = self.iget(ino)
             inode.uid, inode.perm = owner[0], owner[1] & 0o7777
@@ -533,6 +621,12 @@ class PyFS:
         i = self.iget(ino)
         cur_uid, cur_perm, _ = i.owner()
         cur_gid = i.group()
+        if self.quotas is not None and uid is not None and uid != cur_uid:
+            n = len(self._blocks(i))        # los bloques pasan al nuevo dueño (sin límite: es root)
+            self.usage[cur_uid] = max(0, self.usage.get(cur_uid, 0) - n)
+            self.usage[uid] = self.usage.get(uid, 0) + n
+            self.iusage[cur_uid] = max(0, self.iusage.get(cur_uid, 0) - 1)
+            self.iusage[uid] = self.iusage.get(uid, 0) + 1
         i.uid = cur_uid if uid is None else uid
         i.gid = cur_gid if gid is None else gid
         i.perm = (cur_perm if perm is None else perm) & 0o7777

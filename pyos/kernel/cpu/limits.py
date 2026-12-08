@@ -121,15 +121,38 @@ def _is_int(v):
     return isinstance(v, int)
 
 
+_SEQ = (str, bytes, bytearray, list, tuple)
+
+
+def _index(v):
+    """Convierte a entero, una sola vez, lo que C convertiría con __index__.
+
+    Las guardas comprueban tamaños sobre enteros; un objeto con __index__ (clase de
+    usuario) no es int y se saltaba la comprobación, pero C sí lo convertía después:
+    `[0] * A()` reservaba lo que A.__index__ quisiera sin pasar por la cuota.
+    Se llama al gancho aquí y a C se le pasa el int resultante (nunca dos llamadas:
+    un gancho con estado podría devolver un valor pequeño y luego uno enorme)."""
+    if isinstance(v, int):
+        return v
+    try:
+        return operator.index(v)
+    except TypeError:
+        if hasattr(type(v), "__index__"):
+            raise               # el gancho existe y ha fallado: C no debe volver a llamarlo
+        return v                # sin __index__: C no lo convertirá (TypeError o __rmul__)
+
+
 def g_mul(a, b):
     if _is_int(a) and _is_int(b):
         if _int_bits(a) + _int_bits(b) > MAX_INT_BITS:
             _fail_int()
-    elif _is_int(b) and type(a) in (str, bytes, bytearray, list, tuple):
-        if b > 0:
+    elif type(a) in _SEQ:
+        b = _index(b)
+        if _is_int(b) and b > 0:
             need(_size_of_seq(a) * b)
-    elif _is_int(a) and type(b) in (str, bytes, bytearray, list, tuple):
-        if a > 0:
+    elif type(b) in _SEQ:
+        a = _index(a)
+        if _is_int(a) and a > 0:
             need(_size_of_seq(b) * a)
     return a * b
 
@@ -197,8 +220,10 @@ def g_mod(a, b):
 
 
 def g_imul(a, b):
-    if type(a) is list and _is_int(b) and b > 0:
-        need(_size_of_seq(a) * b)
+    if type(a) in (list, bytearray):
+        b = _index(b)
+        if _is_int(b) and b > 0:
+            need(_size_of_seq(a) * b)
         a *= b
         return a
     return g_mul(a, b)
@@ -270,6 +295,7 @@ def b_pow(a, b, m=None):
 def b_round(x, n=None):
     if n is None:
         return round(x)
+    n = _index(n)
     # round(5, -10**8) calcula 10**(10**8): si -n supera los dígitos de x, el resultado es 0
     if _is_int(x) and _is_int(n) and n < 0 and -n > x.bit_length() * 0.30103 + 2:
         return type(x)(0) if type(x) is not bool else 0
@@ -386,6 +412,7 @@ def _m_pad(o, name):
     meth = getattr(o, name)
 
     def w(width, *a):
+        width = _index(width)
         if _is_int(width) and width > len(o):
             need(width * (4 if type(o) is str else 1))
         return meth(width, *a)
@@ -396,8 +423,9 @@ def _m_expandtabs(o, name):
     meth = getattr(o, name)
 
     def w(tabsize=8):
+        tabsize = _index(tabsize)
         if _is_int(tabsize) and tabsize > 0:
-            need(len(o) * min(tabsize, MAX_WIDTH))
+            need(o.count("\t" if type(o) is str else b"\t") * tabsize + len(o))
         return meth(tabsize)
     return w
 
@@ -406,6 +434,7 @@ def _m_replace(o, name):
     meth = getattr(o, name)
 
     def w(old, new, count=-1):
+        count = _index(count)
         try:
             n = (len(o) + 1) if not old else o.count(old)
             if _is_int(count) and count >= 0:
@@ -488,6 +517,7 @@ def _m_to_bytes(o, name):
     meth = getattr(o, name)
 
     def w(length, *a, **k):
+        length = _index(length)
         if _is_int(length):
             need(length)
         return meth(length, *a, **k)

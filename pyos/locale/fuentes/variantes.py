@@ -406,6 +406,75 @@ V["ca-valencia"] = {"sistema": {
 V["ca-AD"] = {"look": {}, "sistema": {}}
 
 
+
+# ---------------------------------------------------------------- 4.0.0: textos nuevos
+V["pt-BR"]["look"].update({
+    "update center uc buscar descargar instalar volver historial versión": "update center uc procurar baixar instalar reverter histórico versão",
+    "security pysecurity cuentas usuarios grupos elevaciones auditoría sucesos políticas capacidades integridad": "security pysecurity contas usuários grupos elevações auditoria eventos políticas capacidades integridade",
+    "storage disco volumen espacio cuotas cifrado inodos caché fsck": "storage disco volume espaço cotas criptografia inodes cache fsck",
+    "Registros y diagnóstico": "Registros e diagnóstico",
+    "Buscando actualizaciones": "Procurando atualizações",
+    "Descargando": "Baixando",
+    "Se instalará la versión descargada y el próximo arranque será de prueba.\nHace falta la contraseña de un administrador.": "A versão baixada será instalada e a próxima inicialização será de teste.\nÉ preciso a senha de um administrador.",
+    "El próximo arranque usará la otra versión instalada.\nHace falta la contraseña de un administrador.": "A próxima inicialização usará a outra versão instalada.\nÉ preciso a senha de um administrador.",
+    "el fichero tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)": "o arquivo tem de ser do root e mais ninguém pode escrever nele; /sbin não é limitado)",
+    "Poner cuota": "Definir cota",
+    "Leyendo el estado del sistema...": "Lendo o estado do sistema...",
+    "Descargar": "Baixar",
+    "Guardar registro": "Salvar registro",
+    "Ejecutando el diagnóstico...": "Executando o diagnóstico...",
+    "Comprobando...": "Verificando...",
+    "Borrar regla": "Excluir regra",
+    "Preguntando a netd...": "Perguntando ao netd...",
+    "Aplicando (pantalla de confianza)...": "Aplicando (tela de confiança)...",
+    "Midiendo...": "Medindo...",
+    "Ninguna sección coincide con la búsqueda.": "Nenhuma seção corresponde à pesquisa.",
+    "desde el arranque · ver Registros": "desde a inicialização · ver Registros",
+    "Volviendo a la versión anterior": "Voltando à versão anterior",
+    "Registro del kernel (klog_read) · %d líneas": "Registro do kernel (klog_read) · %d linhas",
+    "¿Quitar la regla %d?": "Excluir a regra %d?",
+    "Cuota": "Cota",
+    "midiendo (hacen falta dos lecturas)": "medindo (são precisas duas leituras)",
+    "arranque de prueba sin confirmar": "inicialização de teste sem confirmar",
+    "Conjunto activo: %s · arranque de prueba: %s": "Conjunto ativo: %s · inicialização de teste: %s",
+    "Guardado en ": "Salvo em "
+})
+V["pt-BR"]["sistema"].update({
+    "Cuotas: ninguna": "Cotas: nenhuma",
+    "Caché de bloques: %s kB pendientes de escribir": "Cache de blocos: %s kB a gravar",
+    "Cifrado del volumen de datos: %s": "Criptografia do volume de dados: %s",
+    "Cuota uid %-5d %5d MiB de %s": "Cota uid %-5d %5d MiB de %s",
+    "almacenamiento: cuota del uid %d: %s": "almacenamiento: cota do uid %d: %s",
+    "Por defecto: entrada %s, salida %s": "Padrão: entrada %s, saída %s",
+    "pkg: descargando %s %s de %s": "pkg: baixando %s %s de %s",
+    "pkg: no se pudo anotar el historial: %s": "pkg: não foi possível registrar o histórico: %s"
+})
+VAL_LOOK_BY_CA.update({
+    "update center uc cercar baixar instal·lar tornar historial versió": "update center uc buscar baixar instal·lar tornar historial versió",
+    "logs dmesg kernel errors avisos diagnòstic kcfs oops desar": "logs dmesg kernel errors avisos diagnòstic kcfs oops guardar",
+    "Cercant actualitzacions": "Buscant actualitzacions",
+    "S'instal·larà la versió baixada i la propera arrencada serà de prova.\nCal la contrasenya d'un administrador.": "S'instal·larà la versió baixada i la pròxima arrancada serà de prova.\nCal la contrasenya d'un administrador.",
+    "La propera arrencada farà servir l'altra versió instal·lada.\nCal la contrasenya d'un administrador.": "La pròxima arrancada utilitzarà l'altra versió instal·lada.\nCal la contrasenya d'un administrador.",
+    "Desar el registre": "Guardar el registre",
+    "No hi ha res a mostrar amb aquest filtre.": "No hi ha res a mostrar amb este filtre.",
+    "Cap secció no coincideix amb la cerca.": "Cap secció no coincidix amb la busca.",
+    "des de l'arrencada · vegeu Registres": "des de l'arrancada · vegeu Registres",
+    "Vols treure la regla %d?": "Vols traure la regla %d?",
+    "arrencada de prova sense confirmar": "arrancada de prova sense confirmar",
+    "Conjunt actiu: %s · arrencada de prova: %s": "Conjunt actiu: %s · arrancada de prova: %s",
+    "Desat a ": "Guardat en ",
+    "Cercar ( / )": "Buscar ( / )"
+})
+V["ca-valencia"]["sistema"].update({
+    " (no se pudieron guardar: se pierden al reiniciar)": " (no s'han pogut guardar: es perden en reiniciar)",
+    "%s: no coincide con el sha256 del índice de %s": "%s: no coincidix amb el sha256 de l'índex de %s",
+    "pkg: %s está revocada; quita antes la línea «revoke %s» de %s si de verdad quieres": "pkg: %s està revocada; si de veres ho vols, trau abans la línia «revoke %s» de %s"
+})
+V["es-419"]["look"].update({
+    "el fichero tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)": "el archivo tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)"
+})
+
+
 def valencia_look():
     ca = json.loads((LOCALE / "ca" / "look.json").read_text("utf-8"))
     out = {}

@@ -8,9 +8,13 @@
 # uid=<n> (3.0): el usuario con el que corre (cada servicio el suyo; ninguno es root salvo
 # authd, que guarda las cuentas). owns=<ruta,ruta> (3.0): lo único que puede escribir; svcd se lo
 # da (y lo crea si falta: una ruta acabada en / es un directorio) antes de lanzarlo.
-authd /sbin/authd.py essential=yes mandatory=yes ready=auth caps=auth,ipc.register:auth,fs.admin,proc.admin,audit,net.admin,config,svc.admin,sys.nice,disk.raw,update.stage
-eventd /sbin/eventd.py essential=yes uid=3 owns=/var/lib/notify/,/var/run/eventd.stats caps=ipc.register:events
-confd /sbin/confd.py essential=yes uid=4 owns=/etc/pyos.conf,/var/lib/confd/ caps=ipc.register:config,config
+# heartbeat=<canal> (4.0): svcd le pide {"v": 1, "op": "contrato"} cada 5 s; si no responde dos
+# veces seguidas (2 s cada una), lo da por colgado (en ≤ 9,4 s), lo mata y aplica su restart:. Solo
+# para servicios cuyo bucle nunca espera al usuario (authd sí espera: pantalla de confianza).
+authd /sbin/authd.py essential=yes mandatory=yes ready=auth caps=auth,ipc.register:auth,fs.admin,proc.admin,audit,net.admin,net.bind,config,svc.admin,sys.nice,disk.raw,update.stage
+eventd /sbin/eventd.py essential=yes heartbeat=events uid=3 owns=/var/lib/notify/,/var/run/eventd.stats caps=ipc.register:events
+confd /sbin/confd.py essential=yes heartbeat=config uid=4 owns=/etc/pyos.conf,/var/lib/confd/ caps=ipc.register:config,config
 logd /sbin/logd.py essential=no uid=5 owns=/var/log/kernel.log,/var/log/kernel.log.1 caps=
-httpd /sbin/httpd.py essential=no uid=6 caps=net.admin
-ucd /sbin/ucd.py essential=yes uid=7 owns=/var/lib/uc/ caps=ipc.register:uc,update.stage
+httpd /sbin/httpd.py essential=no uid=6 caps=net.bind
+ucd /sbin/ucd.py essential=yes heartbeat=uc uid=7 owns=/var/lib/uc/ caps=ipc.register:uc,update.stage
+netd /sbin/netd.py essential=no mandatory=yes ready=net heartbeat=net uid=8 owns=/etc/pyos/firewall.rules caps=ipc.register:net,net.admin

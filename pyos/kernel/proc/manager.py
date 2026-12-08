@@ -34,6 +34,7 @@ class ProcessManager(object):
         self.release_hooks = []
         self.exited_hooks = []
         self.file_caps = None    # f(path) -> frozenset de capacidades de fichero (2.0, D2)
+        self.app_ceiling = None  # f(path, cwd) -> techo de capacidades del programa (4.0) o None
 
     # ---------------------------------------------------------------- creación
     def spawn(self, parent, path, argv, fds, cwd="/", pgid=None, image=None, lib=None, caps=None,
@@ -46,7 +47,8 @@ class ProcessManager(object):
         cambiar de uid, el grupo propio pasa a ser el del usuario (gid = uid) y, sin `groups`,
         no hay adicionales. limits (3.0): {"mem": bytes, "cpu": s} que el hijo tiene desde el
         principio (solo más bajos que los del padre; lo comprueba quien llama)."""
-        self.table.check_capacity("demasiados procesos")
+        self.table.check_capacity("demasiados procesos",
+                                  uid if uid is not None else (parent.uid if parent is not None else None))
         if self.is_halting():
             raise KError(EAGAIN, "el sistema se está apagando")
         if pgid and (parent is None or not self.table.group(pgid, parent.sid)):
@@ -82,7 +84,7 @@ class ProcessManager(object):
         return p
 
     def fork(self, parent):
-        self.table.check_capacity()
+        self.table.check_capacity(uid=parent.uid)
         pid = self.table.alloc_pid()
         child = Process(pid, parent, parent.name, parent.argv, parent.cwd)
         try:
@@ -118,6 +120,10 @@ class ProcessManager(object):
             extra = self.file_caps(path, p.cwd)
             if extra:
                 p.caps = frozenset(p.caps | extra)
+        if self.app_ceiling is not None and p.pid != 1:
+            top = self.app_ceiling(path, p.cwd)
+            if top is not None:
+                p.caps = frozenset(c for c in p.caps if c in top)
 
     def _load(self, p, path, argv, image, lib):
         """Contrato con el cargador: load(p, path, argv); los bytes ya leídos y compilados por
@@ -186,7 +192,7 @@ class ProcessManager(object):
         for hook in self.exited_hooks:
             hook(p)
         if p.pid == 1 and not self.is_halting():
-            raise KernelPanic("init terminó inesperadamente (estado %d)" % status)
+            raise KernelPanic("init terminó inesperadamente (estado %d)" % status, "init")
 
     def reap(self, parent, pid, nohang):
         cands = [c for c in parent.children if pid == -1 or c.pid == pid]

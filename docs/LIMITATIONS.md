@@ -125,6 +125,19 @@ El detalle está en `docs/SEGURIDAD_3.0.md`. En resumen:
   propia (SHAKE256 + BLAKE2b, Feistel de 4 vueltas) que nadie de fuera ha revisado: AES en
   Python puro es demasiado lento dentro de Python.efi. Ver `docs/SEGURIDAD_3.0.md`.
 
+## 6 ter. Lo que deja la auditoría de la candidata 4.0.0
+Detalle en `docs/qa/AUDITORIA_4.0.0.md`.
+- **Lo elevado lo heredan sus descendientes** sin caducidad (como `sudo` con un programa que
+  lanza otros): un programa elevado con `fs.admin` que deja un proceso hijo en marcha le pasa
+  esa capacidad. Se muestra en la pantalla de aprobación; no se ha cambiado.
+- **Cuota de ficheros proporcional**: quien tiene cuota de disco puede tener como mucho
+  `inodos del volumen × su cuota / bloques del volumen` ficheros (al menos 16). Las entradas
+  de directorio que crea en una carpeta común (`/tmp`) cuentan para el dueño de la carpeta.
+- **Paquetes `PYOSPKG 1`/`2`** pueden escribir en `/etc`: los instala root a sabiendas. Solo los
+  de terceros (`PYOSPKG 3`) están limitados.
+- Una definición de `/etc/svc` escrita por root puede usar el uid de un servicio del sistema
+  (las pruebas lo usan para simular un servicio comprometido): es configuración de root.
+
 ## 7. Siguientes pasos posibles
 - PyOS Term sobre el framebuffer (consola gráfica propia con colores), sin la consola
   de texto del firmware.

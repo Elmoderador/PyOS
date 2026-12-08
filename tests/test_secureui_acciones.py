@@ -11,7 +11,10 @@ def ns(keys=(), tty=b""):
     g = {"tr": lambda s: s, "ttyctl": lambda *a: None, "gfx_draw": lambda cmds: g["dibujos"].append(cmds),
          "gfx_poll": lambda ms: {"keys": lotes.pop(0) if lotes else b""}, "dibujos": [],
          "read": lambda fd, n: datos.pop(0) if datos else b"", "write": lambda fd, s: None,
-         "STDOUT": 1, "STDIN": 0, "open": None}
+         "STDOUT": 1, "STDIN": 0, "open": None,
+         # 4.0.0: TtyUI.ask descarta lo tecleado antes de mostrar la petición (_drain); aquí lo
+         # de `tty` se teclea después de verla, así que en ese momento no hay nada pendiente
+         "poll": lambda r, w=(), ms=None: ([], [])}
     exec(compile(SRC, "secureui.py", "exec"), g)
     return g
 
@@ -42,3 +45,20 @@ def test_tty_accion():
     ui._w = lambda s: ui.out.append(s)
     r = ui.ask("t", ["linea"], [("user", "Usuario", False)], [("f2", "F2 · INVITADO", "invitado")])
     assert r == {"_accion": "invitado"} and "  >> F2 · INVITADO <<\r\n" in ui.out
+
+
+def test_tty_lo_tecleado_antes_se_descarta_y_lo_de_despues_no_se_pierde():
+    """4.0.0 (fallo intermitente de test_elevar_programa_ajeno…): antes, si «ana⏎clave⏎» llegaba
+    en una sola lectura, ask() se quedaba con «ana» y tiraba «clave»; y lo tecleado antes de que
+    saliera la petición se usaba o se perdía según el momento. Ahora: lo de antes se descarta
+    siempre y lo de después se reparte entre los campos."""
+    g = ns(tty=b"ana\rclave\r")
+    antes = [b"tecleado-antes\r"]
+    g["poll"] = lambda r, w=(), ms=None: (list(r), []) if antes else ([], [])
+    leer = g["read"]
+    g["read"] = lambda fd, n: antes.pop(0) if antes else leer(fd, n)
+    ui = g["TtyUI"].__new__(g["TtyUI"])
+    ui.fd, ui.hint, ui.out = 0, False, []
+    ui._w = lambda s: ui.out.append(s)
+    r = ui.ask("t", [], [("user", "Usuario", False), ("password", "Contraseña", True)])
+    assert r == {"user": "ana", "password": "clave"}

@@ -1,4 +1,5 @@
 """Kernel de PyOS: un solo hilo, procesos sobre la CPU virtual PVM."""
+import sys
 import traceback
 from collections import deque
 
@@ -9,6 +10,8 @@ from .drivers.chardevs import DiskDevice, NullDevice, RandomDevice, ZeroDevice
 from .drivers.devices import DeviceManager
 from .drivers.ps2kbd import PS2Keyboard
 from .drivers.tty import TTY
+from .kcfs import Kcfs
+from .procinfo import ProcInfo
 from .errors import KError, KernelPanic, EAGAIN, EIO, ENOEXEC, ENOMEM, ESRCH
 from .fs.buffercache import BufferCache
 from .fs.cryptvol import BootConsole, CryptVolume, PowerOffRequest
@@ -93,7 +96,7 @@ class IoDisk(object):
         return getattr(self._d, name)
 
 
-class Kernel(object):
+class Kernel(ProcInfo):
     def __init__(self, bootinfo):
         self.bi = bootinfo
         self.m = bootinfo.machine
@@ -119,6 +122,7 @@ class Kernel(object):
                                (self.builtins,) + tuple(self.builtins.values()), self.hz,
                                lambda p: self.send_signal(p, SIGKILL), lambda *a: self.log(*a))
         self.t0 = self.m.clock()
+        self.kcfs = Kcfs()                  # 4.0: antes que nada que pueda fallar en _boot
 
     def clock(self):
         return self.m.clock() - self.t0
@@ -141,10 +145,8 @@ class Kernel(object):
                 return 1
             self.m.power_off()
             return 0
-        except KernelPanic as e:
-            return self._panic_screen(str(e))
-        except Exception:
-            return self._panic_screen("excepción en el kernel:\n" + traceback.format_exc())
+        except Exception as e:              # KernelPanic incluido: KCFS (kernel/kcfs.py)
+            return self.kcfs.panic(self, e)
 
     def _boot(self):
         m = self.m
@@ -158,7 +160,7 @@ class Kernel(object):
         bad = hal_contract.check(m)
         if bad:
             raise KernelPanic("la HAL no cumple el contrato v%d: falta %s"
-                              % (hal_contract.HAL_CONTRACT_VERSION, ", ".join(bad)))
+                              % (hal_contract.HAL_CONTRACT_VERSION, ", ".join(bad)), "hal")
         log("hal: contrato v%d; opcionales: %s" % (hal_contract.HAL_CONTRACT_VERSION,
                                                     ", ".join(hal_contract.capabilities(m)) or "ninguno"))
         log("kernel: %d bytes sha256=%s" % (self.bi.kernel_size, self.bi.kernel_sha256[:16]))
@@ -169,6 +171,8 @@ class Kernel(object):
 
         self.idt = IDT()
         self.intc = InterruptController(self.idt, log)
+        self.intc.on_oops = lambda irq, name, e: self.kcfs.oops("irq", "irq %d (%s)" % (irq, name), e,
+                                                                0, self.clock())
         self.idt.set_gate(VEC_PAGE_FAULT, self._page_fault, "page-fault")
         self.idt.set_gate(VEC_SYSCALL, self._syscall_gate, "syscall")
 
@@ -254,7 +258,7 @@ class Kernel(object):
             try:
                 self.crypt.open(BootConsole(self))
             except CryptError as e:
-                raise KernelPanic("cifrado del volumen de datos: %s" % e)
+                raise KernelPanic("cifrado del volumen de datos: %s" % e, "almacenamiento")
             self.bcache = BufferCache(self.datadisk, 0, BLOCK, nb)
         else:                       # máquinas de prueba sin formato v2 (solo pruebas unitarias)
             nblocks = (self.disk.sectors - self.bi.fs_lba) * 512 // BLOCK
@@ -272,6 +276,7 @@ class Kernel(object):
         self.vfs.on_deny = lambda cred, what: self.audit.record("denegado", cred, what)
         self.sysfs = None
         self.file_caps = {}
+        self.app_policy, self._app_policy_key = {}, None
         if boot.get("sys"):
             sv = boot["sys"]
             self.sysdisk = VerityDisk(self.disk, sv["lba"], sv["nblocks"], sv["tree_lba"], sv["root"])
@@ -293,6 +298,11 @@ class Kernel(object):
             self.vfs.mount("/", self.rootfs)
         self.vfs.mount("/dev", DevFS(self.devices))
         self.vfs.mount("/proc", ProcFS(self))
+        self._load_quotas()
+        try:
+            self.kcfs.load_previous(self)               # 4.0: informe del pánico anterior (ESP)
+        except Exception as e:                          # la ESP no es imprescindible para arrancar
+            log("kcfs: no se pudo leer el informe anterior: %s" % e, "warn")
         self._seed_load()
 
         self.image_loader = ImageLoader(self.vfs, self.pmm, self.loader, self.builtins, self.idt,
@@ -307,6 +317,7 @@ class Kernel(object):
                                            self.compiler.release, self.cryptojobs.release))
         self.update = UpdateManager(self, self.disk, boot, anchors, self.clock, m.wall)
         self.procman.file_caps = self._file_caps
+        self.procman.app_ceiling = self._app_ceiling
         self.procman.exited_hooks.append(self.update.process_exited)
         self.procman.exited_hooks.append(self._forget_current)
         self.procman.exited_hooks.append(self.net.process_exited)
@@ -327,7 +338,8 @@ class Kernel(object):
         except KError as e:
             if e.args[0] == EIO and self.sysfs is not None:
                 raise KernelPanic("el volumen de sistema está dañado (%s). Arranca «PyOS (versión "
-                                  "anterior)» en el menú o reinstala PyOS" % e.args[1])
+                                  "anterior)» en el menú o reinstala PyOS" % e.args[1],
+                                  "almacenamiento")
             raise
         log("init: lanzado %s (pid 1)" % init)
         try:
@@ -394,6 +406,7 @@ class Kernel(object):
             return -syscalls.EINVAL
         except Exception:
             self.log("Oops en syscall %s (pid %d):\n%s" % (entry[0], p.pid, traceback.format_exc()), "err")
+            self.kcfs.oops("syscall", entry[0], sys.exc_info()[1], p.pid, self.clock())
             self.send_signal(p, SIGKILL)
             return -syscalls.EFAULT
         finally:
@@ -572,6 +585,103 @@ class Kernel(object):
             log("pvmcode: %d programas precompilados (ABI %d)"
                 % (len(self.loader.prebuilt.index), pvmcache.PVMC_ABI))
 
+    QUOTAS = "/etc/pyos/quotas"
+    PKGKEYS = "/etc/pyos/pkgkeys"
+
+    def pkg_keyring(self):
+        """4.0.0, PyPackage: anillo de claves de terceros (/etc/pyos/pkgkeys). Separado del del
+        sistema: solo lo usa pkg_verify3, y UC no lo mira nunca. Como las políticas, solo vale
+        si es de root y nadie más puede escribirlo. Se relee si cambia."""
+        from .crypto.manifest import parse_pkgkeys
+        try:
+            st = self.vfs.stat(self.PKGKEYS)
+        except KError:
+            return {}
+        key = (st.get("mtime"), st.get("ctime"), st.get("size"), st.get("ino"), st.get("uid"), st.get("perm"))
+        if key == getattr(self, "_pkgkeys_key", None):
+            return self._pkgkeys
+        self._pkgkeys_key, self._pkgkeys = key, {}
+        if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
+            self.log("paquetes: %s no es solo de root; no se confía en ninguna clave de terceros"
+                     % self.PKGKEYS, "warn")
+            return {}
+        try:
+            of = self.vfs.open(self.PKGKEYS, O_RDONLY)
+            try:
+                self._pkgkeys = parse_pkgkeys(of.read(65536).decode("utf-8"))[0]
+            finally:
+                of.close()
+        except (KError, UnicodeDecodeError) as e:
+            self.log("paquetes: no se pudo leer %s: %s" % (self.PKGKEYS, e), "warn")
+        return self._pkgkeys
+
+    def parse_quotas(self, text):
+        """«<uid> <MiB>» por línea -> {uid: bloques}."""
+        out = {}
+        for line in text.splitlines():
+            w = line.split("#", 1)[0].split()
+            if len(w) == 2 and w[0].isdigit() and w[1].isdigit() and int(w[0]) < 65536:
+                out[int(w[0])] = int(w[1]) * (1 << 20) // BLOCK
+        return out
+
+    def _load_quotas(self):
+        """4.0.0, PyStorage: cuotas por uid del volumen de datos (/etc/pyos/quotas, de root)."""
+        try:
+            st = self.vfs.stat(self.QUOTAS)
+        except KError:
+            return
+        if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
+            self.log("almacenamiento: %s no es solo de root; cuotas ignoradas" % self.QUOTAS, "warn")
+            return
+        try:
+            of = self.vfs.open(self.QUOTAS, O_RDONLY)
+            try:
+                q = self.parse_quotas(of.read(65536).decode("utf-8"))
+            finally:
+                of.close()
+            self.rootfs.set_quotas(q)
+            self.log("almacenamiento: %d cuotas por usuario" % len(q))
+        except (KError, UnicodeDecodeError) as e:
+            self.log("almacenamiento: no se pudo leer %s: %s" % (self.QUOTAS, e), "warn")
+
+    def _app_ceiling(self, path, cwd):
+        """4.0.0: techo de capacidades del programa según /etc/pyos/apps.policy (o None). Se
+        relee cuando cambia el fichero. Solo vale si es de root y nadie más puede escribirlo; si
+        no, se ignora entero y se avisa (una vez por versión del fichero)."""
+        try:
+            st = self.vfs.stat(caps.APP_POLICY)
+        except KError:
+            self.app_policy, self._app_policy_key = {}, None
+            return None
+        key = (st.get("mtime"), st.get("ctime"), st.get("size"), st.get("ino"), st.get("uid"), st.get("perm"))
+        if key != self._app_policy_key:
+            self._app_policy_key = key
+            self.app_policy = {}
+            if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
+                self.log("seguridad: %s no es solo de root; políticas por aplicación ignoradas"
+                         % caps.APP_POLICY, "warn")
+            else:
+                try:
+                    of = self.vfs.open(caps.APP_POLICY, O_RDONLY)
+                    try:
+                        text = of.read(65536).decode("utf-8")
+                    finally:
+                        of.close()
+                    warns = []
+                    self.app_policy = caps.parse_apppolicy(text, warns)
+                    self.log("seguridad: %d políticas por aplicación" % len(self.app_policy))
+                    for n, why in warns[:20]:
+                        self.log("seguridad: %s, línea %d: %s" % (caps.APP_POLICY, n, why), "warn")
+                except (KError, UnicodeDecodeError) as e:
+                    self.log("seguridad: no se pudo leer %s: %s" % (caps.APP_POLICY, e), "warn")
+        if not self.app_policy:
+            return None
+        try:
+            _, _, p = self.vfs.resolve(path, cwd)
+        except KError:
+            return None
+        return self.app_policy.get(p)
+
     def _file_caps(self, path, cwd):
         """Capacidades de fichero: solo si la ruta es del volumen de sistema verificado."""
         if not self.file_caps:
@@ -668,151 +778,8 @@ class Kernel(object):
         return 0
 
     def _panic_screen(self, msg):
-        try:
-            self.intc.cli()
-        except Exception:
-            pass
-        trial = bool((getattr(self.bi, "boot", None) or {}).get("trial"))
-        text = "\n*** KERNEL PANIC: %s\n*** %s\n" % (
-            msg, "Arranque de prueba de una actualización: reiniciando (el bootloader volverá a "
-                 "la versión anterior si no se confirma)." if trial else "Sistema detenido.")
-        try:
-            self.log.buf.append(text.strip())
-        except AttributeError:
-            pass
-        self._screen(text.encode("utf-8", "replace"))
-        return 1 if trial else 2        # 1 = EXIT_REBOOT: sin nadie delante, sigue sola (UC-50)
-
-    # ================================================================ /proc
-    def proc_meminfo(self):
-        pmm = self.pmm
-        live = [p for p in self.procs.values() if p.aspace is not None]
-        user = sum(p.aspace.rss for p in live) * PAGE_SIZE
-        pts = sum(p.aspace.pt_pages for p in live) * PAGE_SIZE
-        rows = [("MemTotal", pmm.total_bytes), ("MemFree", pmm.free_bytes),
-                ("MemUsed", pmm.total_bytes - pmm.free_bytes), ("Reserved", pmm.reserved * PAGE_SIZE),
-                ("UserPages", user), ("PageTables", pts),
-                ("BufferCache", len(self.bcache._c) * BLOCK), ("Dirty", self.bcache.dirty_count * BLOCK)]
-        return "".join("%-14s%10d kB\n" % (k + ":", v // 1024) for k, v in rows) + \
-            "%-14s%10d\n%-14s%10d\n" % ("FrameAllocs:", pmm.allocs, "FrameFrees:", pmm.frees)
-
-    def proc_uptime(self):
-        return "%.2f %.2f\n" % (self.sched.ticks / float(self.hz), self.sched.idle_ticks / float(self.hz))
-
-    def proc_interrupts(self):
-        lines = ["%4s %10s  %s" % ("VEC", "COUNT", "NAME")]
-        for vec, name, count in self.intc.stats():
-            lines.append("%4d %10d  %s" % (vec, count, name))
-        lines.append("sondeos: %d" % self.intc.polls)
-        return "\n".join(lines) + "\n"
-
-    def proc_mounts(self):
-        return "".join("%s %s %s %s 0 0\n" % (getattr(fs, "tag", fs.name), mp, fs.name,
-                                              "ro" if getattr(fs, "readonly", False) else "rw")
-                       for mp, fs in sorted(self.vfs.mounts.items()))
-
-    def proc_devices(self):
-        return "".join("%3d,%-3d %-8s %s\n" % (d.major, d.minor, d.name, d.description) for d in self.devices.all())
-
-    def proc_version(self):
-        import sys
-        return "PyOS %s (CPython %s, %s) kernel-sha256 %s\n" % (
-            VERSION, sys.version.split()[0], self.m.kind, self.bi.kernel_sha256[:16])
-
-    def proc_cmdline(self):
-        return self.bi.cmdline + "\n"
-
-    def proc_filesystems(self):
-        return "pyfs\nnodev devfs\nnodev procfs\n"
-
-    def proc_stat(self):
-        insns = sum(p.vm.icount for p in self.procs.values() if p.vm is not None)
-        return ("ctxt %d\nticks %d\nprocesses %d\nsyscalls %d\npagefaults %d\n"
-                "pvm_instructions %d\ncode_cache %d/%d\ncompile_ms %d\n" % (
-                    self.sched.switches, self.sched.ticks, self.forks, self.idt.counts[VEC_SYSCALL],
-                    self.idt.counts[VEC_PAGE_FAULT], insns, self.loader.hits, self.loader.misses,
-                    self.loader.compile_ms) + self._pvmcode_stat())
-
-    def _pvmcode_stat(self):
-        pb = self.loader.prebuilt
-        if pb is None:
-            return "pvmcode 0/0\npvmcode_ms 0\n"
-        return "pvmcode %d/%d\npvmcode_ms %d\n" % (pb.hits, pb.hits + len(pb.index), pb.decode_ms)
-
-    def proc_cpuinfo(self):
-        info = self.m.info()
-        keys = ("platform", "cpu", "timer", "firmware", "kbd", "uart")
-        out = "".join("%-10s: %s\n" % (k, info[k]) for k in keys if k in info)
-        return out + "pvm       : CPU virtual de PyOS, ISA de pila, apropiación por instrucciones\n"
-
-    def proc_net(self):
-        return self.net.proc_text()
-
-    def proc_gfx(self):
-        return self.gfx.proc_text()
-
-    def proc_linux(self):
-        return self.linux.listing()
-
-    def proc_latency(self):
-        """Huecos entre sondeos de interrupciones (us): el máximo desde que arrancó el bucle
-        del kernel y el de cada segundo reciente. Más el paso de compilación más largo."""
-        lines = ["max_gap_us %d" % int(self._gap_max * 1e6),
-                 self.gcpolicy.text(),
-                 "compile_max_step_us %d" % int(self.compiler.max_step_s * 1e6),
-                 "compile_jobs %d completed %d cancelled %d inflight_bytes %d" % (
-                     len(self.compiler.jobs), self.compiler.completed, self.compiler.cancelled,
-                     self.compiler.inflight)]
-        slow = sorted(self._slow_sys.items(), key=lambda kv: -kv[1])[:8]
-        if self.kdiag:
-            lines.append("slow_syscalls " + " ".join("%s=%d" % (n, int(t * 1e6)) for n, t in slow))
-        for what, (t, pid, name, n) in sorted(self.executor.slow.items()):
-            lines.append("slow_%s_us %d pid %d %s insns %d" % (what, int(t * 1e6), pid, name, n))
-        for sec, gap in list(self._gaps) + [(self._gap_sec, self._gap_sec_max)]:
-            if sec >= 0:
-                lines.append("s %d %d" % (sec, int(gap * 1e6)))
-        return "\n".join(lines) + "\n"
-
-    def proc_channels(self):
-        return "".join("%-24s %6d %4d\n" % row for row in self.ipc.listing())
-
-    def proc_pci(self):
-        return "".join(line + "\n" for line in self.m.info().get("pci", [])) or "(sin bus PCI)\n"
-
-    def proc_process_file(self, p, what):
-        a = p.aspace
-        if what == "status":
-            rss = a.rss * 4 if a else 0
-            pts = a.pt_pages * 4 if a else 0
-            insns = p.vm.icount if p.vm is not None else 0
-            acct = p.vm.mem if p.vm is not None else None
-            cpu = p.rlimits.get("cpu")
-            return ("Name:\t%s\nPid:\t%d\nPPid:\t%d\nUid:\t%d\nState:\t%s\nWChan:\t%s\nCpuTicks:\t%d\n"
-                    "Instructions:\t%d\nSyscalls:\t%d\nVmRSS:\t%d kB\nVmPTE:\t%d kB\nFaults:\t%d\n"
-                    "VmHeap:\t%d kB\nVmHeapPeak:\t%d kB\nMemQuota:\t%d kB\nCpuLimit:\t%s\n"
-                    "Cwd:\t%s\nSignals:\t%s\nPgid:\t%d\nSid:\t%d\nNice:\t%d\nCaps:\t%s\n" % (
-                        p.name, p.pid, p.ppid, p.uid, p.state, p.wait_channel or "-", p.cpu_ticks, insns,
-                        p.syscalls, rss, pts, a.faults if a else 0,
-                        (acct.used >> 10) if acct else 0, (acct.peak >> 10) if acct else 0,
-                        (p.rlimits.get("mem") or 0) >> 10, "%d s" % cpu if cpu else "sin límite",
-                        p.cwd, ",".join(str(s) for s in sorted(p.sighandlers)) or "-",
-                        p.pgid, p.sid, p.nice, ",".join(sorted(p.caps)) or "-"))
-        if what == "maps":
-            return a.maps() if a else ""
-        if what == "cmdline":
-            return " ".join(p.argv) + "\n"
-        if what == "fd":
-            return "".join("%d %s\n" % (fd, of.path) for fd, of in sorted(p.fds.items()))
-        if what == "stack":
-            if p.vm is None:
-                return ""
-            out = []
-            for f in p.vm.frames:
-                pc = max(f.pc - 1, 0)
-                line = f.code.lines[pc] if f.code.lines else 0
-                out.append("%s:%d %s" % (f.code.filename, line, f.code.name))
-            return "\n".join(reversed(out)) + "\n"
-        raise KError(ENOEXEC)
+        """Compatibilidad con la 3.x: un pánico con este mensaje, por KCFS."""
+        return self.kcfs.panic(self, KernelPanic(msg))
 
 
 def kernel_main(bootinfo):

@@ -64,11 +64,14 @@ def _keys_text(data):
 
 
 class TtyUI:
+    deadline = None                  # 4.0.0 (A12): también si se crea sin __init__ (pruebas, otros)
+
     def __init__(self, raw=False):
         """raw=True (login): pone la consola en modo crudo para que no repita lo tecleado. En una
         petición de confianza (authd) ya lo hace el kernel."""
         self.fd = open("/dev/tty", O_RDWR)
         self.raw = raw
+        self.deadline = None         # 4.0.0 (A12): uptime_ms() a partir del cual ask() se rinde
         self.hint = not raw          # en las peticiones de authd (login usa raw=True)
         if raw:
             ttyctl("raw", "nosig")
@@ -84,8 +87,17 @@ class TtyUI:
         while off < len(data):
             off += write(self.fd, data[off:])
 
+    def _drain(self):
+        """4.0.0: descarta lo tecleado ANTES de que aparezca la petición. Lo que llega antes de
+        verla no va dirigido a ella (p. ej. lo que se tecleaba para la petición anterior)."""
+        while True:
+            r = poll([self.fd], [], 0)
+            if not r[0] or not read(self.fd, 64):
+                break
+
     def ask(self, title, lines, fields, acciones=None):
         acts = dict((k, v) for k, label, v in (acciones or []))
+        self._drain()
         self._w("\r\n=== %s ===\r\n" % title)
         for l in lines:
             self._w("  %s\r\n" % l)
@@ -94,15 +106,25 @@ class TtyUI:
         if self.hint:
             self._w("  (%s)\r\n" % _sak_hint())
         got = {}
+        pending = []                 # 4.0.0: teclas leídas tras un Intro (p. ej. «ana⏎clave⏎» de golpe)
         for key, label, secret in fields:
             self._w("  %s: " % label)
             text = ""
             done = False
             while not done:
-                data = read(self.fd, 64)
-                if not data:
-                    return None
-                for k in _keys_text(data):
+                if not pending:
+                    if self.deadline is not None:
+                        left = self.deadline - uptime_ms()
+                        r = poll([self.fd], [], left) if left > 0 else ([], [])
+                        if not r[0]:
+                            self._w("\r\n  " + tr("Tiempo agotado.") + "\r\n")
+                            return None
+                    data = read(self.fd, 64)
+                    if not data:
+                        return None
+                    pending = _keys_text(data)
+                while pending:
+                    k = pending.pop(0)
                     if k == "sak":
                         self._w("\r\n  [OK] " + _sak_ok() + "\r\n  %s: %s" % (label, ("*" * len(text)) if secret else text))
                         continue
@@ -136,6 +158,7 @@ class GfxUI:
     BG = 0x0B1426          # todo el fondo: la petición tapa el escritorio entero
     PANEL = 0xFFFFFF
     TITLE = 0x123A8C
+    deadline = None        # 4.0.0 (A12): también si se crea sin __init__
     INK = 0x000000
     QUIET = 0x404040
     FIELD = 0xF2F2F2
@@ -149,6 +172,7 @@ class GfxUI:
         self.msg = ""
         self.raw = raw
         self.sak_ok = False
+        self.deadline = None         # 4.0.0 (A12): uptime_ms() a partir del cual ask() se rinde
         if raw:
             ttyctl("raw", "nosig")
 
@@ -208,6 +232,9 @@ class GfxUI:
         values = ["" for _ in fields]
         focus = 0
         while True:
+            if self.deadline is not None and uptime_ms() >= self.deadline:
+                self.msg = ""
+                return None
             self._draw(title, lines, fields, values, focus, acciones)
             ev = gfx_poll(500)
             for k in _keys_text(ev.get("keys") or b""):

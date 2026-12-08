@@ -32,8 +32,11 @@
  "      sin dirección (DHCP: %s)": [
   "userland/bin/ifconfig.py:27"
  ],
- "     (repositorio local en %s; PyOS no tiene red)": [
-  "userland/sbin/pkg.py:428"
+ "     (repositorio local en %s; remotos en %s)": [
+  "userland/sbin/pkg.py:655"
+ ],
+ "     claves | clave añadir <id> <pubkey> [editor] | clave revocar <id> | historial [n] | repos | actualizar": [
+  "userland/sbin/pkg.py:654"
  ],
  "     instalar | auto": [
   "userland/sbin/uc-lite.py:142"
@@ -64,6 +67,9 @@
  ],
  "  [ESCAPE] %-28s -> %r": [
   "userland/bin/sandbox.py:5"
+ ],
+ "  [REVOCADA]": [
+  "userland/sbin/pkg.py:515"
  ],
  "  [bloqueado] %-25s %s": [
   "userland/bin/sandbox.py:8"
@@ -98,6 +104,9 @@
  " (en prueba: %s, %d intentos)": [
   "userland/lib/uclib.py:359"
  ],
+ " (no se pudieron guardar: se pierden al reiniciar)": [
+  "userland/bin/cortafuegos.py:38"
+ ],
  " (reintento en %d s)": [
   "userland/bin/sh.py:526"
  ],
@@ -117,17 +126,35 @@
  " Vidas %s ": [
   "packages/arcade/bin/breakout.py:81"
  ],
+ " del uid %d": [
+  "userland/lib/fwrules.py:68"
+ ],
+ " desde %s": [
+  "userland/lib/fwrules.py:70"
+ ],
+ " hacia %s": [
+  "userland/lib/fwrules.py:70"
+ ],
  " iteraciones": [
   "userland/bin/spin.py:11"
  ],
  " kB (aún sin tocar)": [
   "userland/bin/memtest.py:12"
  ],
+ " puerto %d": [
+  "userland/lib/fwrules.py:66"
+ ],
  " solo lectura": [
   "userland/lib/sysmon.py:93"
  ],
  " y descargada: instálala con 'uc instalar'": [
-  "userland/sbin/eventd.py:69"
+  "userland/sbin/eventd.py:80"
+ ],
+ " · colgado %d veces": [
+  "userland/sbin/svcd.py:540"
+ ],
+ " · solo lectura": [
+  "userland/bin/almacenamiento.py:27"
  ],
  " — ARRANQUE DE PRUEBA sin confirmar": [
   "userland/lib/uclib.py:347"
@@ -135,17 +162,30 @@
  "%-10s %-10s reinicios %d": [
   "userland/bin/diag.py:99"
  ],
+ "%-5s %-8s %5d de %5d MiB usados (%d %%) · inodos libres %d de %d%s": [
+  "userland/bin/almacenamiento.py:25"
+ ],
+ "%-5s no disponible: %s": [
+  "userland/bin/almacenamiento.py:22"
+ ],
  "%d ESCAPES": [
   "userland/bin/sandbox.py:29"
  ],
  "%d KiB": [
   "userland/bin/wget.py:34"
  ],
+ "%d MiB": [
+  "userland/bin/almacenamiento.py:43",
+  "userland/bin/almacenamiento.py:73"
+ ],
  "%d avisos, %d errores%s": [
   "userland/bin/diag.py:114"
  ],
  "%d bytes": [
   "userland/lib/ucb.py:147"
+ ],
+ "%d coincidencias": [
+  "userland/bin/cortafuegos.py:23"
  ],
  "%d comprobaciones fallidas": [
   "userland/bin/uc.py:108"
@@ -161,6 +201,9 @@
  ],
  "%d errores en el log del kernel": [
   "userland/bin/diag.py:117"
+ ],
+ "%d ms": [
+  "userland/sbin/netd.py:61"
  ],
  "%d peticiones de administrador rechazadas en los últimos sucesos": [
   "userland/bin/pysecurity.py:77"
@@ -178,7 +221,8 @@
   "userland/lib/ucnet.py:263"
  ],
  "%s no coincide con su hash firmado": [
-  "userland/sbin/pkg.py:82"
+  "userland/sbin/pkg.py:105",
+  "userland/sbin/pkg.py:137"
  ],
  "%s no es privado (uid %s, permisos %o)": [
   "userland/bin/pysecurity.py:60"
@@ -192,6 +236,9 @@
  ],
  "%s no verifica": [
   "userland/lib/uclib.py:268"
+ ],
+ "%s tiene que ser un número": [
+  "userland/lib/fwrules.py:23"
  ],
  "%s ya no está en el grupo %s (desde su siguiente sesión)": [
   "userland/bin/usuarios.py:125"
@@ -211,6 +258,9 @@
  "%s: más datos de los que dice el manifiesto": [
   "userland/lib/ucb.py:138"
  ],
+ "%s: no coincide con el sha256 del índice de %s": [
+  "userland/sbin/pkg.py:601"
+ ],
  "%s: tamaño no válido": [
   "userland/lib/uctime.py:83"
  ],
@@ -221,17 +271,29 @@
   "userland/sbin/init.py:147"
  ],
  "(definición inválida)": [
-  "userland/sbin/svc.py:115",
-  "userland/sbin/svcd.py:379"
+  "userland/sbin/svc.py:124",
+  "userland/sbin/svcd.py:532"
  ],
  "(del sistema, verificado)": [
-  "userland/sbin/authd.py:180"
+  "userland/sbin/authd.py:280"
+ ],
+ "(historial vacío)": [
+  "userland/sbin/pkg.py:677"
+ ],
+ "(ninguna clave de terceros: solo se instalan paquetes del sistema y locales sin firma)": [
+  "userland/sbin/pkg.py:517"
+ ],
+ "(ninguno)": [
+  "userland/sbin/pkg.py:680"
  ],
  "(ningún paquete instalado)": [
-  "userland/sbin/pkg.py:444"
+  "userland/sbin/pkg.py:689"
  ],
  "(no hay sucesos que puedas ver)": [
   "userland/bin/pysecurity.py:90"
+ ],
+ "(repositorio %s)": [
+  "userland/sbin/pkg.py:697"
  ],
  "(sin actualizaciones todavía)": [
   "userland/bin/uc.py:122"
@@ -241,6 +303,9 @@
  ],
  "(sin información de arranque)": [
   "userland/bin/diag.py:35"
+ ],
+ "(sin reglas)": [
+  "userland/bin/cortafuegos.py:21"
  ],
  "(sin supervisor svcd)": [
   "userland/bin/diag.py:104"
@@ -252,7 +317,7 @@
   "userland/bin/diag.py:38"
  ],
  "(trae arreglos de seguridad)": [
-  "userland/sbin/eventd.py:67"
+  "userland/sbin/eventd.py:78"
  ],
  "(ucd no está en marcha: uc importar y uc volver siguen funcionando con uc-lite)": [
   "userland/bin/uc.py:58"
@@ -288,7 +353,7 @@
   "userland/bin/ping.py:37"
  ],
  ": es una versión mayor, instálala con 'uc instalar'": [
-  "userland/sbin/eventd.py:70"
+  "userland/sbin/eventd.py:81"
  ],
  ": ningún proceso": [
   "userland/bin/kill.py:25"
@@ -306,11 +371,11 @@
   "userland/sbin/httpd.py:17"
  ],
  "ARRANQUE": [
-  "userland/sbin/svc.py:109",
-  "userland/sbin/svc.py:163"
+  "userland/sbin/svc.py:118",
+  "userland/sbin/svc.py:172"
  ],
  "AVISO: el cifrado de PyOS es EXPERIMENTAL y no está validado. Dificulta": [
-  "userland/sbin/authd.py:365"
+  "userland/sbin/authd.py:464"
  ],
  "Administrador": [
   "userland/sbin/login.py:122"
@@ -335,16 +400,19 @@
   "userland/sbin/sak.py:84"
  ],
  "Apúntala en papel y guárdala lejos del equipo. Si olvidas todas las": [
-  "userland/sbin/authd.py:301"
+  "userland/sbin/authd.py:400"
  ],
  "Añadir a %s al grupo «%s»": [
-  "userland/sbin/authd.py:573"
+  "userland/sbin/authd.py:679"
  ],
  "Baja 1ms": [
   "userland/bin/sh.py:127"
  ],
- "Bienvenido a PyOS 3.0. Aún no hay ninguna cuenta.": [
+ "Bienvenido a PyOS. Aún no hay ninguna cuenta.": [
   "userland/sbin/login.py:57"
+ ],
+ "Bloqueados: %d de entrada, %d de salida": [
+  "userland/bin/cortafuegos.py:25"
  ],
  "Bloquear": [
   "userland/sbin/sak.py:80"
@@ -358,11 +426,17 @@
  "CAÍDO": [
   "userland/bin/ifconfig.py:22"
  ],
+ "Caché de bloques: %s kB pendientes de escribir": [
+  "userland/bin/almacenamiento.py:31"
+ ],
  "Calentando el intérprete": [
   "userland/bin/turbo.py:12"
  ],
  "Cancelado.": [
-  "userland/lib/secureui.py:110"
+  "userland/lib/secureui.py:117"
+ ],
+ "Carpeta de trabajo: %s": [
+  "userland/sbin/authd.py:285"
  ],
  "Cerrar la sesión": [
   "userland/sbin/sak.py:80"
@@ -376,11 +450,14 @@
  "CertificateVerify no válido (algoritmo 0x%04x)": [
   "userland/lib/tls.py:342"
  ],
+ "Cifrado del volumen de datos: %s": [
+  "userland/bin/almacenamiento.py:35"
+ ],
  "Cifrando los datos: %d%% hecho (sigue solo; se puede apagar).": [
   "userland/bin/usuarios.py:140"
  ],
  "Cifrar el volumen de datos de este equipo.": [
-  "userland/sbin/authd.py:363"
+  "userland/sbin/authd.py:462"
  ],
  "Claves:         raíz %s, %d de firma": [
   "userland/bin/pysecurity.py:47"
@@ -389,7 +466,7 @@
   "userland/lib/secureui.py:17"
  ],
  "Contraseña": [
-  "userland/sbin/authd.py:116",
+  "userland/sbin/authd.py:188",
   "userland/sbin/login.py:92"
  ],
  "Contraseña (mínimo %d caracteres)": [
@@ -402,11 +479,11 @@
   "userland/sbin/login.py:134"
  ],
  "Contraseña de %s": [
-  "userland/sbin/authd.py:113",
+  "userland/sbin/authd.py:185",
   "userland/sbin/sak.py:57"
  ],
  "Contraseña incorrecta.": [
-  "userland/sbin/authd.py:126",
+  "userland/sbin/authd.py:198",
   "userland/sbin/sak.py:63"
  ],
  "Contraseña nueva (mínimo %d caracteres)": [
@@ -419,19 +496,25 @@
   "userland/sbin/login.py:58"
  ],
  "Crear el grupo «%s»": [
-  "userland/sbin/authd.py:535"
+  "userland/sbin/authd.py:641"
  ],
  "Crear la cuenta «%s» (%s)": [
-  "userland/sbin/authd.py:478"
+  "userland/sbin/authd.py:584"
  ],
  "Crear una clave de recuperación nueva. La anterior dejará de servir.": [
-  "userland/sbin/authd.py:387"
+  "userland/sbin/authd.py:486"
  ],
  "Ctrl+Alt+Supr: pantalla segura": [
   "userland/sbin/init.py:148"
  ],
  "Cuenta de administrador": [
-  "userland/sbin/authd.py:115"
+  "userland/sbin/authd.py:187"
+ ],
+ "Cuota uid %-5d %5d MiB de %s": [
+  "userland/bin/almacenamiento.py:43"
+ ],
+ "Cuotas: ninguna": [
+  "userland/bin/almacenamiento.py:40"
  ],
  "DER fuera de su contenedor": [
   "userland/lib/x509.py:56"
@@ -441,19 +524,22 @@
   "userland/lib/x509.py:47"
  ],
  "DESCRIPCIÓN": [
-  "userland/sbin/svc.py:109",
-  "userland/sbin/svc.py:164"
+  "userland/sbin/svc.py:118",
+  "userland/sbin/svc.py:173"
+ ],
+ "Diario (journal): no (PyFS 1; cada escritura de metadatos va directa al disco)": [
+  "userland/bin/almacenamiento.py:37"
  ],
  "Dirección: %s": [
   "userland/bin/nslookup.py:19"
  ],
  "ESTADO": [
   "userland/bin/top.py:10",
-  "userland/sbin/svc.py:109",
-  "userland/sbin/svc.py:163"
+  "userland/sbin/svc.py:118",
+  "userland/sbin/svc.py:172"
  ],
  "El programa %s": [
-  "userland/sbin/authd.py:179"
+  "userland/sbin/authd.py:279"
  ],
  "Elige una opción": [
   "userland/sbin/sak.py:93"
@@ -531,6 +617,9 @@
  "HTTP %d — %d bytes en %.1f s (%.1f KiB/s) -> %s": [
   "userland/bin/wget.py:78"
  ],
+ "HTTP %s en %s": [
+  "userland/sbin/pkg.py:562"
+ ],
  "Has pulsado Ctrl+Alt+Supr. Esta pantalla es de PyOS:": [
   "userland/sbin/sak.py:75"
  ],
@@ -551,7 +640,7 @@
   "userland/bin/sandbox.py:17"
  ],
  "Intro: aceptar · Tab: siguiente · Esc: cancelar": [
-  "userland/lib/secureui.py:161"
+  "userland/lib/secureui.py:169"
  ],
  "Intro: otra   Q: salir": [
   "packages/arcade/lib/tui.py:224"
@@ -595,10 +684,13 @@
   "userland/bin/usuarios.py:137"
  ],
  "Los datos de este equipo están cifrados. Para abrirlos al encender hace falta": [
-  "userland/sbin/authd.py:298"
+  "userland/sbin/authd.py:397"
  ],
  "Los programas que abras a partir de ahora ya usan este idioma. Reinicia para cambiarlo en todo el sistema.": [
   "userland/bin/idioma.py:40"
+ ],
+ "Límite de %s (apps.policy): %s": [
+  "userland/sbin/authd.py:287"
  ],
  "Líneas  %d": [
   "packages/arcade/bin/tetris.py:142"
@@ -610,6 +702,7 @@
   "userland/sbin/dev.py:8"
  ],
  "MAL": [
+  "userland/bin/cortafuegos.py:49",
   "userland/bin/uc.py:102",
   "userland/bin/uc.py:106"
  ],
@@ -628,8 +721,8 @@
  "Modo recuperación: contraseña nueva para un administrador.": [
   "userland/sbin/login.py:117"
  ],
- "Motivo: %s": [
-  "userland/sbin/authd.py:186"
+ "Motivo (lo escribe quien lo pide): %s": [
+  "userland/sbin/authd.py:291"
  ],
  "NOMBRE": [
   "userland/bin/usuarios.py:62"
@@ -647,7 +740,7 @@
   "packages/arcade/bin/breakout.py:16"
  ],
  "No coincide: escribe las 5 primeras letras de la clave.": [
-  "userland/sbin/authd.py:310"
+  "userland/sbin/authd.py:409"
  ],
  "No hay ninguna sesión abierta en esta pantalla.": [
   "userland/sbin/sak.py:83"
@@ -656,7 +749,7 @@
   "userland/sbin/sak.py:103"
  ],
  "No se volverá a enseñar (sí se puede crear otra: usuarios clave-recuperacion).": [
-  "userland/sbin/authd.py:303"
+  "userland/sbin/authd.py:402"
  ],
  "Nombre (minúsculas, sin espacios)": [
   "userland/sbin/login.py:64"
@@ -672,6 +765,9 @@
  ],
  "Opción no válida.": [
   "userland/sbin/sak.py:99"
+ ],
+ "Orden:": [
+  "userland/sbin/authd.py:283"
  ],
  "P   pausa": [
   "packages/arcade/bin/tetris.py:148"
@@ -692,10 +788,13 @@
   "userland/bin/idioma.py:18"
  ],
  "Para seguir, escribe su primer grupo": [
-  "userland/sbin/authd.py:307"
+  "userland/sbin/authd.py:406"
  ],
  "Pong": [
   "packages/arcade/bin/arcade.py:5"
+ ],
+ "Por defecto: entrada %s, salida %s": [
+  "userland/bin/cortafuegos.py:17"
  ],
  "Puliendo el milisegundo quitado": [
   "userland/bin/turbo.py:13"
@@ -716,10 +815,10 @@
   "userland/lib/uctime.py:180"
  ],
  "PyOS %s disponible%s": [
-  "userland/sbin/eventd.py:68"
+  "userland/sbin/eventd.py:79"
  ],
  "PyOS %s preparado: reinicia para usarlo": [
-  "userland/sbin/eventd.py:64"
+  "userland/sbin/eventd.py:75"
  ],
  "PyOS %s · ABI %d · %d syscalls · %s": [
   "userland/bin/diag.py:68"
@@ -743,22 +842,22 @@
   "userland/lib/uclib.py:345"
  ],
  "PyOS · Cifrar los datos": [
-  "userland/sbin/authd.py:362"
+  "userland/sbin/authd.py:461"
  ],
  "PyOS · Clave de recuperación": [
-  "userland/sbin/authd.py:306"
+  "userland/sbin/authd.py:405"
  ],
  "PyOS · Clave de recuperación nueva": [
-  "userland/sbin/authd.py:386"
+  "userland/sbin/authd.py:485"
  ],
  "PyOS · Crear un grupo": [
-  "userland/sbin/authd.py:535"
+  "userland/sbin/authd.py:641"
  ],
  "PyOS · Crear una cuenta": [
-  "userland/sbin/authd.py:477"
+  "userland/sbin/authd.py:583"
  ],
  "PyOS · Grupos": [
-  "userland/sbin/authd.py:574"
+  "userland/sbin/authd.py:680"
  ],
  "PyOS · Iniciar sesión": [
   "userland/sbin/login.py:91"
@@ -767,16 +866,16 @@
   "userland/sbin/sak.py:93"
  ],
  "PyOS · Permiso de administrador": [
-  "userland/sbin/authd.py:190"
+  "userland/sbin/authd.py:293"
  ],
  "PyOS · Primera cuenta": [
   "userland/sbin/login.py:63"
  ],
  "PyOS · Quitar un grupo": [
-  "userland/sbin/authd.py:551"
+  "userland/sbin/authd.py:657"
  ],
  "PyOS · Quitar una cuenta": [
-  "userland/sbin/authd.py:498"
+  "userland/sbin/authd.py:604"
  ],
  "PyOS · Recuperación": [
   "userland/sbin/login.py:121"
@@ -800,16 +899,16 @@
   "userland/bin/turbo.py:13"
  ],
  "Quitar a %s del grupo «%s»": [
-  "userland/sbin/authd.py:573"
+  "userland/sbin/authd.py:679"
  ],
  "Quitar el grupo «%s». Sus ficheros conservan el número de grupo.": [
-  "userland/sbin/authd.py:552"
+  "userland/sbin/authd.py:658"
  ],
  "Quitar la cuenta «%s». Su carpeta se conserva.": [
-  "userland/sbin/authd.py:499"
+  "userland/sbin/authd.py:605"
  ],
  "REINICIOS": [
-  "userland/sbin/svc.py:163"
+  "userland/sbin/svc.py:172"
  ],
  "ROL": [
   "userland/bin/usuarios.py:62"
@@ -835,8 +934,8 @@
   "packages/arcade/lib/tui.py:220"
  ],
  "SERVICIO": [
-  "userland/sbin/svc.py:109",
-  "userland/sbin/svc.py:163"
+  "userland/sbin/svc.py:118",
+  "userland/sbin/svc.py:172"
  ],
  "SHA-256 %s": [
   "userland/lib/ucb.py:156"
@@ -857,7 +956,7 @@
   "packages/juegos/bin/adivina.py:21"
  ],
  "Se usará tu contraseña y se creará una clave de recuperación.": [
-  "userland/sbin/authd.py:364"
+  "userland/sbin/authd.py:463"
  ],
  "Sello de tiempo: %s%s": [
   "userland/bin/pysecurity.py:53"
@@ -900,6 +999,9 @@
  ],
  "Tetris": [
   "packages/arcade/bin/arcade.py:4"
+ ],
+ "Tiempo agotado.": [
+  "userland/lib/secureui.py:107"
  ],
  "Tiempo: %d s": [
   "packages/arcade/bin/minas.py:16"
@@ -1029,10 +1131,10 @@
   "userland/sbin/svc.py:20"
  ],
  "activo:%d": [
-  "userland/sbin/svc.py:113"
+  "userland/sbin/svc.py:122"
  ],
  "actualización rechazada: %s": [
-  "userland/sbin/eventd.py:72"
+  "userland/sbin/eventd.py:83"
  ],
  "administración:": [
   "userland/bin/sh.py:128"
@@ -1042,6 +1144,12 @@
  ],
  "algoritmo de firma no admitido: ": [
   "userland/lib/x509.py:167"
+ ],
+ "almacenamiento: %s": [
+  "userland/bin/almacenamiento.py:70"
+ ],
+ "almacenamiento: cuota del uid %d: %s": [
+  "userland/bin/almacenamiento.py:72"
  ],
  "almacén de claves: ": [
   "userland/bin/diag.py:54",
@@ -1057,7 +1165,7 @@
   "userland/bin/diag.py:40"
  ],
  "arrancar o parar servicios necesita la capacidad svc.admin": [
-  "userland/sbin/svcd.py:419"
+  "userland/sbin/svcd.py:579"
  ],
  "arranque de prueba de una actualización todavía sin confirmar": [
   "userland/bin/pysecurity.py:42"
@@ -1070,6 +1178,11 @@
  ],
  "automáticas:     %s (tipos %s)": [
   "userland/bin/uc.py:47"
+ ],
+ "bloquear": [
+  "userland/bin/cortafuegos.py:18",
+  "userland/bin/cortafuegos.py:19",
+  "userland/lib/fwrules.py:62"
  ],
  "bloques alterados: %s%s": [
   "userland/bin/diag.py:25"
@@ -1092,11 +1205,11 @@
  "buscaminas clásico": [
   "packages/arcade/bin/arcade.py:9"
  ],
- "cabecera PYOSPKG 1 o 2 no encontrada": [
-  "userland/sbin/pkg.py:91"
+ "cabecera PYOSPKG 1, 2 o 3 no encontrada": [
+  "userland/sbin/pkg.py:148"
  ],
  "cabecera con UTF-8 no válido": [
-  "userland/sbin/pkg.py:106"
+  "userland/sbin/pkg.py:163"
  ],
  "cabecera de registro demasiado larga": [
   "userland/lib/ucb.py:45"
@@ -1123,7 +1236,10 @@
   "userland/bin/pysecurity.py:54"
  ],
  "cambiar %s necesita la capacidad config (usa: elevar conf ...)": [
-  "userland/sbin/confd.py:52"
+  "userland/sbin/confd.py:62"
+ ],
+ "cambiar el cortafuegos necesita la capacidad net.admin": [
+  "userland/sbin/netd.py:83"
  ],
  "canal cerrado": [
   "userland/lib/chan.py:40"
@@ -1168,7 +1284,7 @@
   "userland/lib/uctime.py:152"
  ],
  "clave no válida": [
-  "userland/sbin/confd.py:50"
+  "userland/sbin/confd.py:60"
  ],
  "clave o valor no válidos": [
   "userland/lib/conf.py:132"
@@ -1198,10 +1314,10 @@
   "userland/bin/conf.py:9"
  ],
  "confd: no se pudo recuperar la configuración a medias: %s": [
-  "userland/sbin/confd.py:72"
+  "userland/sbin/confd.py:89"
  ],
  "confd: se terminó de guardar una configuración que un corte dejó a medias": [
-  "userland/sbin/confd.py:70"
+  "userland/sbin/confd.py:87"
  ],
  "configuración del sistema (canal \"config\")": [
   "userland/etc/svc/confd.svc"
@@ -1226,10 +1342,17 @@
   "userland/lib/auth.py:292"
  ],
  "contraseñas y pierdes la clave, nadie podrá recuperar los datos.": [
-  "userland/sbin/authd.py:302"
+  "userland/sbin/authd.py:401"
  ],
  "copia: %s": [
   "userland/bin/gfxtest.py:19"
+ ],
+ "cortafuegos: %d reglas aplicadas%s": [
+  "userland/bin/cortafuegos.py:37"
+ ],
+ "cortafuegos: %s": [
+  "userland/bin/cortafuegos.py:69",
+  "userland/bin/cortafuegos.py:72"
  ],
  "cpu:     %s (consumidos %d s)": [
   "userland/bin/sh.py:148"
@@ -1268,6 +1391,12 @@
   "userland/lib/http.py:100",
   "userland/lib/https.py:156"
  ],
+ "demasiadas órdenes elevadas en marcha; prueba en un momento": [
+  "userland/sbin/authd.py:253"
+ ],
+ "demasiado grande: %s": [
+  "userland/sbin/pkg.py:564"
+ ],
  "demasiados certificados": [
   "userland/lib/tls.py:317"
  ],
@@ -1282,13 +1411,13 @@
   "userland/lib/json.py:31"
  ],
  "depende de:": [
-  "userland/sbin/pkg.py:464"
+  "userland/sbin/pkg.py:712"
  ],
  "dependencia de ": [
-  "userland/sbin/svcd.py:233"
+  "userland/sbin/svcd.py:294"
  ],
  "dependencia no válida: ": [
-  "userland/sbin/pkg.py:138"
+  "userland/sbin/pkg.py:197"
  ],
  "descarga cortada: %d de %d bytes": [
   "userland/lib/http.py:95"
@@ -1300,7 +1429,7 @@
   "userland/bin/pysecurity.py:53"
  ],
  "descripción:": [
-  "userland/sbin/pkg.py:464"
+  "userland/sbin/pkg.py:712"
  ],
  "dev: %s": [
   "userland/sbin/dev.py:35"
@@ -1342,7 +1471,8 @@
   "userland/lib/ucnet.py:168"
  ],
  "el mensaje debe ser un dict": [
-  "userland/sbin/eventd.py:112"
+  "userland/lib/svcapi.py:98",
+  "userland/sbin/eventd.py:124"
  ],
  "el registro %s no lleva su firma": [
   "userland/lib/uclib.py:308"
@@ -1369,7 +1499,7 @@
   "userland/lib/uctime.py:150"
  ],
  "el servicio %s %s": [
-  "userland/sbin/eventd.py:76"
+  "userland/sbin/eventd.py:87"
  ],
  "el servicio de autenticación (authd) no está en marcha": [
   "userland/lib/auth.py:309"
@@ -1399,7 +1529,7 @@
   "userland/lib/tls.py:228"
  ],
  "el volumen de datos ya está cifrado": [
-  "userland/sbin/authd.py:358"
+  "userland/sbin/authd.py:457"
  ],
  "elevar: %s": [
   "userland/bin/elevar.py:36"
@@ -1408,7 +1538,7 @@
   "userland/bin/elevar.py:32"
  ],
  "en curso": [
-  "userland/lib/libpy.py:645"
+  "userland/lib/libpy.py:647"
  ],
  "en línea:        última consulta %s, disponible %s": [
   "userland/bin/uc.py:50"
@@ -1416,11 +1546,14 @@
  "encaja piezas, haz líneas": [
   "packages/arcade/bin/arcade.py:4"
  ],
+ "entrada": [
+  "userland/lib/fwrules.py:63"
+ ],
  "entrada de fichero inválida: ": [
-  "userland/sbin/pkg.py:113"
+  "userland/sbin/pkg.py:170"
  ],
  "es el único administrador: no se puede quitar": [
-  "userland/sbin/authd.py:497"
+  "userland/sbin/authd.py:603"
  ],
  "escape \\u no válido": [
   "userland/lib/json.py:116"
@@ -1432,16 +1565,20 @@
   "packages/juegos/bin/adivina.py:15"
  ],
  "espera": [
-  "userland/lib/libpy.py:646"
+  "userland/lib/libpy.py:648"
+ ],
+ "espera unos segundos antes de volver a pedir permiso": [
+  "userland/sbin/authd.py:251",
+  "userland/sbin/authd.py:558"
  ],
  "esta máquina no puede cifrar el volumen de datos": [
-  "userland/sbin/authd.py:356"
+  "userland/sbin/authd.py:455"
  ],
  "esta sesión no tiene cuenta (invitado)": [
-  "userland/sbin/authd.py:452"
+  "userland/sbin/authd.py:551"
  ],
  "este equipo no tiene una fuente de entropía de hardware (RDRAND o EFI_RNG): PyOS no cifra con una clave que se podría adivinar": [
-  "userland/sbin/authd.py:360"
+  "userland/sbin/authd.py:459"
  ],
  "este sistema no trae claves de sello de tiempo": [
   "userland/lib/ucnet.py:324"
@@ -1450,7 +1587,7 @@
   "userland/lib/events.py:41"
  ],
  "eventd: escuchando en el canal 'events' (pid %d)": [
-  "userland/sbin/eventd.py:164"
+  "userland/sbin/eventd.py:194"
  ],
  "expulsada para hacer sitio": [
   "userland/sbin/httpd.py:133"
@@ -1462,17 +1599,20 @@
   "userland/sbin/svc.py:21"
  ],
  "falta el campo ": [
-  "userland/sbin/pkg.py:133"
+  "userland/sbin/pkg.py:192"
  ],
  "falta el changelog": [
   "userland/lib/ucb.py:150",
   "userland/lib/uclib.py:328"
  ],
  "falta el nombre del servicio": [
-  "userland/sbin/svcd.py:417"
+  "userland/sbin/svcd.py:577"
  ],
  "falta fichero tras ": [
   "userland/bin/sh.py:75"
+ ],
+ "falta la operación": [
+  "userland/lib/svcapi.py:106"
  ],
  "falta manifest.sig": [
   "userland/lib/ucb.py:111",
@@ -1494,10 +1634,10 @@
   "userland/lib/x509.py:253"
  ],
  "firma verificada: ": [
-  "userland/sbin/pkg.py:269"
+  "userland/sbin/pkg.py:347"
  ],
  "firma:": [
-  "userland/sbin/pkg.py:470"
+  "userland/sbin/pkg.py:718"
  ],
  "fsck: %s": [
   "userland/bin/diag.py:76"
@@ -1527,13 +1667,16 @@
   "userland/bin/edit.py:68"
  ],
  "ha fallado": [
-  "userland/sbin/eventd.py:76"
+  "userland/sbin/eventd.py:87"
  ],
  "hace %d h": [
   "userland/bin/uc.py:21"
  ],
  "hace %d min": [
   "userland/bin/uc.py:21"
+ ],
+ "hace %d ms": [
+  "userland/sbin/svcd.py:539"
  ],
  "handshake mal formado: %s": [
   "userland/lib/tls.py:405"
@@ -1545,7 +1688,7 @@
   "userland/lib/ucb.py:90"
  ],
  "hay una comprobación automática en curso; prueba en un momento": [
-  "userland/sbin/ucd.py:132"
+  "userland/sbin/ucd.py:156"
  ],
  "heap liberado, RSS: ": [
   "userland/bin/memtest.py:24"
@@ -1611,7 +1754,7 @@
   "userland/sbin/pyos.py:17"
  ],
  "instalado:": [
-  "userland/sbin/pkg.py:466"
+  "userland/sbin/pkg.py:714"
  ],
  "intento %d/7> ": [
   "packages/juegos/bin/adivina.py:9"
@@ -1632,32 +1775,38 @@
   "userland/lib/ucnet.py:170"
  ],
  "la actualización no se confirmó y se volvió a la versión anterior": [
-  "userland/sbin/eventd.py:74"
+  "userland/sbin/eventd.py:85"
  ],
  "la conexión se cerró a mitad de un registro": [
   "userland/lib/tls.py:151"
  ],
  "la contraseña actual no es correcta": [
-  "userland/sbin/authd.py:459"
+  "userland/sbin/authd.py:564"
  ],
  "la contraseña de una cuenta o esta clave de recuperación:": [
-  "userland/sbin/authd.py:299"
+  "userland/sbin/authd.py:398"
  ],
  "la contraseña nueva es demasiado corta (mínimo %d caracteres)": [
-  "userland/sbin/authd.py:455",
-  "userland/sbin/authd.py:604"
+  "userland/sbin/authd.py:554",
+  "userland/sbin/authd.py:710"
  ],
  "la fuente no publica sello de tiempo": [
   "userland/lib/ucnet.py:328"
  ],
+ "la orden es demasiado larga para mostrarla entera en la pantalla de confianza": [
+  "userland/sbin/authd.py:274"
+ ],
+ "latido:": [
+  "userland/sbin/svc.py:178"
+ ],
  "leer una copia del disco, pero no lo presentes como seguro frente a": [
-  "userland/sbin/authd.py:366"
+  "userland/sbin/authd.py:465"
  ],
  "libre %d kB de %d kB": [
   "userland/bin/diag.py:91"
  ],
  "listo": [
-  "userland/lib/libpy.py:645"
+  "userland/lib/libpy.py:647"
  ],
  "lo:   inet 127.0.0.1  (bucle local)": [
   "userland/bin/ifconfig.py:17"
@@ -1684,13 +1833,17 @@
   "userland/lib/x509.py:43"
  ],
  "los ficheros no son los del manifiesto firmado": [
-  "userland/sbin/pkg.py:79"
+  "userland/sbin/pkg.py:102",
+  "userland/sbin/pkg.py:134"
  ],
  "lx: falta la orden": [
   "userland/bin/lx.py:59"
  ],
  "lx: subsistema Linux no disponible.": [
   "userland/bin/lx.py:41"
+ ],
+ "línea %d: %s": [
+  "userland/lib/fwrules.py:38"
  ],
  "línea de cuenta no válida": [
   "userland/lib/auth.py:112"
@@ -1700,7 +1853,7 @@
   "userland/lib/auth.py:172"
  ],
  "línea inesperada: ": [
-  "userland/sbin/pkg.py:130"
+  "userland/sbin/pkg.py:189"
  ],
  "mala": [
   "userland/lib/uclib.py:341"
@@ -1754,6 +1907,9 @@
  "net0: no hay red: %s": [
   "userland/bin/ifconfig.py:19"
  ],
+ "netd solo habla el contrato v1 (docs/API_SERVICIOS.md)": [
+  "userland/sbin/netd.py:132"
+ ],
  "nice: %s": [
   "userland/bin/nice.py:20"
  ],
@@ -1772,9 +1928,9 @@
  "no": [
   "userland/sbin/dev.py:26",
   "userland/sbin/dev.py:26",
-  "userland/sbin/pkg.py:466",
-  "userland/sbin/svc.py:114",
-  "userland/sbin/svc.py:166"
+  "userland/sbin/pkg.py:714",
+  "userland/sbin/svc.py:123",
+  "userland/sbin/svc.py:175"
  ],
  "no debería llegar aquí": [
   "userland/bin/segv.py:12"
@@ -1789,24 +1945,27 @@
   "userland/lib/ucb.py:54"
  ],
  "no está listo": [
-  "userland/sbin/svcd.py:275"
+  "userland/sbin/svcd.py:340"
  ],
  "no existe %s": [
-  "userland/sbin/authd.py:176"
+  "userland/sbin/authd.py:257"
  ],
  "no existe esa cuenta": [
-  "userland/sbin/authd.py:495",
-  "userland/sbin/authd.py:569"
+  "userland/sbin/authd.py:601",
+  "userland/sbin/authd.py:675"
  ],
  "no existe ese grupo": [
-  "userland/sbin/authd.py:550",
-  "userland/sbin/authd.py:567"
+  "userland/sbin/authd.py:656",
+  "userland/sbin/authd.py:673"
  ],
  "no hay espacio en la caché: faltan %d bytes y quedan %d": [
   "userland/lib/ucnet.py:233"
  ],
  "no hay ningún administrador con ese nombre": [
-  "userland/sbin/authd.py:602"
+  "userland/sbin/authd.py:708"
+ ],
+ "no hay red": [
+  "userland/sbin/netd.py:56"
  ],
  "no instalado": [
   "userland/sbin/pyos.py:17"
@@ -1815,38 +1974,39 @@
   "userland/sbin/httpd.py:140"
  ],
  "no permitido": [
-  "userland/sbin/authd.py:424",
-  "userland/sbin/authd.py:597",
-  "userland/sbin/authd.py:616",
-  "userland/sbin/authd.py:639",
-  "userland/sbin/authd.py:658"
+  "userland/sbin/authd.py:523",
+  "userland/sbin/authd.py:703",
+  "userland/sbin/authd.py:722",
+  "userland/sbin/authd.py:745",
+  "userland/sbin/authd.py:764"
  ],
  "no se pudo ejecutar %s: %s": [
-  "userland/sbin/authd.py:200"
+  "userland/sbin/authd.py:850",
+  "userland/sbin/authd.py:881"
  ],
  "no se puede leer el estado de arranque: %s": [
   "userland/bin/pysecurity.py:33"
  ],
  "no se pueden conceder: %s": [
-  "userland/sbin/authd.py:171"
+  "userland/sbin/authd.py:246"
  ],
  "nombre de asset no válido": [
   "userland/lib/ucnet.py:241"
  ],
  "nombre de grupo no válido": [
-  "userland/sbin/authd.py:531"
+  "userland/sbin/authd.py:637"
  ],
  "nombre de paquete no válido: ": [
-  "userland/sbin/pkg.py:135"
+  "userland/sbin/pkg.py:194"
  ],
  "nombre no válido o contraseña demasiado corta (mínimo %d caracteres)": [
-  "userland/sbin/authd.py:430"
+  "userland/sbin/authd.py:529"
  ],
  "nombre no válido, rol desconocido o contraseña demasiado corta (mínimo %d caracteres)": [
-  "userland/sbin/authd.py:470"
+  "userland/sbin/authd.py:576"
  ],
  "nombre:": [
-  "userland/sbin/pkg.py:463"
+  "userland/sbin/pkg.py:711"
  ],
  "notify: %s": [
   "userland/bin/notify.py:31"
@@ -1858,7 +2018,7 @@
   "userland/bin/nslookup.py:12"
  ],
  "nuevo": [
-  "userland/lib/libpy.py:645"
+  "userland/lib/libpy.py:647"
  ],
  "número demasiado largo": [
   "userland/lib/json.py:146"
@@ -1869,25 +2029,32 @@
  "oleadas de alienígenas": [
   "packages/arcade/bin/arcade.py:7"
  ],
+ "opción no válida: %s": [
+  "userland/lib/fwrules.py:19"
+ ],
  "operación desconocida": [
-  "userland/sbin/authd.py:687",
-  "userland/sbin/confd.py:64",
-  "userland/sbin/eventd.py:143"
+  "userland/sbin/authd.py:800",
+  "userland/sbin/confd.py:75",
+  "userland/sbin/eventd.py:155"
+ ],
+ "operación desconocida: %s": [
+  "userland/lib/svcapi.py:108",
+  "userland/sbin/netd.py:99"
  ],
  "orden de grupo desconocida": [
   "userland/bin/usuarios.py:127"
  ],
  "orden desconocida: ": [
-  "userland/sbin/svcd.py:434"
+  "userland/sbin/svcd.py:594"
  ],
  "orden desconocida: %s": [
-  "userland/sbin/ucd.py:37"
+  "userland/sbin/ucd.py:47"
  ],
  "orden desconocida; 'h' para ayuda": [
   "userland/bin/edit.py:80"
  ],
  "origen:": [
-  "userland/sbin/pkg.py:468"
+  "userland/sbin/pkg.py:716"
  ],
  "pantalla demasiado pequeña: %dx%d (hace falta %dx%d)": [
   "packages/arcade/lib/tui.py:24"
@@ -1899,11 +2066,12 @@
   "userland/lib/ucb.py:33",
   "userland/lib/ucb.py:48",
   "userland/lib/ucb.py:82",
-  "userland/sbin/pkg.py:69",
-  "userland/sbin/pkg.py:102"
+  "userland/sbin/pkg.py:92",
+  "userland/sbin/pkg.py:121",
+  "userland/sbin/pkg.py:159"
  ],
  "parado": [
-  "userland/sbin/svc.py:113",
+  "userland/sbin/svc.py:122",
   "userland/sbin/svc.py:20"
  ],
  "parando": [
@@ -1913,25 +2081,39 @@
   "userland/lib/x509.py:251"
  ],
  "pedido por %s (proceso %s)": [
-  "userland/sbin/authd.py:182"
+  "userland/sbin/authd.py:282"
  ],
  "permiso denegado": [
-  "userland/sbin/authd.py:193",
-  "userland/sbin/authd.py:370",
-  "userland/sbin/authd.py:390",
-  "userland/sbin/authd.py:481",
-  "userland/sbin/authd.py:502",
-  "userland/sbin/authd.py:538",
-  "userland/sbin/authd.py:556",
-  "userland/sbin/authd.py:578"
+  "userland/sbin/authd.py:296",
+  "userland/sbin/authd.py:469",
+  "userland/sbin/authd.py:489",
+  "userland/sbin/authd.py:587",
+  "userland/sbin/authd.py:608",
+  "userland/sbin/authd.py:644",
+  "userland/sbin/authd.py:662",
+  "userland/sbin/authd.py:684"
+ ],
+ "permitir": [
+  "userland/bin/cortafuegos.py:18",
+  "userland/bin/cortafuegos.py:19",
+  "userland/lib/fwrules.py:62"
  ],
  "petición no válida": [
-  "userland/sbin/authd.py:164",
-  "userland/sbin/authd.py:166",
-  "userland/sbin/authd.py:677",
-  "userland/sbin/confd.py:37",
-  "userland/sbin/svcd.py:407",
-  "userland/sbin/ucd.py:21"
+  "userland/sbin/authd.py:239",
+  "userland/sbin/authd.py:241",
+  "userland/sbin/authd.py:249",
+  "userland/sbin/authd.py:767",
+  "userland/sbin/authd.py:788",
+  "userland/sbin/authd.py:791",
+  "userland/sbin/authd.py:876",
+  "userland/sbin/confd.py:47",
+  "userland/sbin/confd.py:117",
+  "userland/sbin/confd.py:117",
+  "userland/sbin/netd.py:135",
+  "userland/sbin/svcd.py:567",
+  "userland/sbin/svcd.py:654",
+  "userland/sbin/ucd.py:31",
+  "userland/sbin/ucd.py:182"
  ],
  "ping: %s": [
   "userland/bin/ping.py:30"
@@ -1943,88 +2125,121 @@
   "userland/bin/ping.py:18"
  ],
  "pkg: %s %s ya está instalado": [
-  "userland/sbin/pkg.py:231"
+  "userland/sbin/pkg.py:302"
+ ],
+ "pkg: %s choca con %s (instalado)": [
+  "userland/sbin/pkg.py:299"
+ ],
+ "pkg: %s choca con %s, que está instalado": [
+  "userland/sbin/pkg.py:295"
  ],
  "pkg: %s dañado en el repositorio: %s": [
-  "userland/sbin/pkg.py:159"
- ],
- "pkg: %s es parte del sistema y no se puede quitar": [
-  "userland/sbin/pkg.py:389"
- ],
- "pkg: %s es parte del sistema; para volver atrás: uc volver": [
-  "userland/sbin/pkg.py:360"
- ],
- "pkg: %s es parte del sistema; se actualiza con UC (uc estado)": [
-  "userland/sbin/pkg.py:223"
- ],
- "pkg: %s lo necesita %s; desinstala ese primero": [
-  "userland/sbin/pkg.py:394"
- ],
- "pkg: %s no está instalado": [
-  "userland/sbin/pkg.py:386",
-  "userland/sbin/pkg.py:405",
-  "userland/sbin/pkg.py:475"
- ],
- "pkg: %s vuelve a la versión %s": [
-  "userland/sbin/pkg.py:380"
- ],
- "pkg: %s: %d ficheros, %d con diferencias": [
-  "userland/sbin/pkg.py:421"
- ],
- "pkg: '%s' no está en el repositorio (pkg avail)": [
   "userland/sbin/pkg.py:218"
  ],
+ "pkg: %s es parte del sistema y no se puede quitar": [
+  "userland/sbin/pkg.py:613"
+ ],
+ "pkg: %s es parte del sistema; para volver atrás: uc volver": [
+  "userland/sbin/pkg.py:438"
+ ],
+ "pkg: %s es parte del sistema; se actualiza con UC (uc estado)": [
+  "userland/sbin/pkg.py:285"
+ ],
+ "pkg: %s está revocada; quita antes la línea «revoke %s» de %s si de verdad quieres": [
+  "userland/sbin/pkg.py:525"
+ ],
+ "pkg: %s lo necesita %s; desinstala ese primero": [
+  "userland/sbin/pkg.py:618"
+ ],
+ "pkg: %s no está instalado": [
+  "userland/sbin/pkg.py:610",
+  "userland/sbin/pkg.py:631",
+  "userland/sbin/pkg.py:723"
+ ],
+ "pkg: %s vuelve a la versión %s": [
+  "userland/sbin/pkg.py:458"
+ ],
+ "pkg: %s: %d ficheros, %d con diferencias": [
+  "userland/sbin/pkg.py:647"
+ ],
+ "pkg: %s: %s": [
+  "userland/sbin/pkg.py:578"
+ ],
+ "pkg: %s: índice actualizado (%d paquetes)": [
+  "userland/sbin/pkg.py:576"
+ ],
+ "pkg: '%s' no está en el repositorio (pkg avail)": [
+  "userland/sbin/pkg.py:280"
+ ],
+ "pkg: clave %s revocada: sus paquetes ya no se pueden instalar ni verificar": [
+  "userland/sbin/pkg.py:537"
+ ],
+ "pkg: clave de terceros %s añadida (solo para paquetes; nunca para UC)": [
+  "userland/sbin/pkg.py:531"
+ ],
+ "pkg: clave no válida (id: minúsculas y cifras; pubkey: 64 cifras hex)": [
+  "userland/sbin/pkg.py:522"
+ ],
  "pkg: completando una operación que quedó a medias": [
-  "userland/sbin/pkg.py:333"
+  "userland/sbin/pkg.py:411"
  ],
  "pkg: conflicto: %s pertenece a %s": [
-  "userland/sbin/pkg.py:244"
+  "userland/sbin/pkg.py:318"
  ],
  "pkg: conflicto: %s ya existe y no pertenece a ningún paquete": [
-  "userland/sbin/pkg.py:248"
+  "userland/sbin/pkg.py:322"
  ],
  "pkg: conflicto: %s ya existe y no pertenece a ningún paquete (es del sistema)": [
-  "userland/sbin/pkg.py:227"
+  "userland/sbin/pkg.py:289"
  ],
  "pkg: dependencia circular: %s": [
-  "userland/sbin/pkg.py:235"
+  "userland/sbin/pkg.py:306"
+ ],
+ "pkg: dependencia imposible: %s necesita %s, que no está en ningún repositorio": [
+  "userland/sbin/pkg.py:310"
+ ],
+ "pkg: descargando %s %s de %s": [
+  "userland/sbin/pkg.py:275"
  ],
  "pkg: desinstalado %s (pkg rollback %s lo reinstala)": [
-  "userland/sbin/pkg.py:399"
+  "userland/sbin/pkg.py:625"
  ],
  "pkg: falta el paquete": [
-  "userland/sbin/pkg.py:456"
+  "userland/sbin/pkg.py:704"
  ],
  "pkg: hay una operación a medias; se completa al arrancar o con: elevar pkg recuperar": [
-  "userland/sbin/pkg.py:437"
+  "userland/sbin/pkg.py:664"
  ],
  "pkg: instalado %s %s (%d ficheros, %s)": [
-  "userland/sbin/pkg.py:267"
+  "userland/sbin/pkg.py:345"
  ],
  "pkg: instalando dependencia %s": [
-  "userland/sbin/pkg.py:238"
+  "userland/sbin/pkg.py:312"
  ],
  "pkg: no hay copia de %s %s en el repositorio para comparar": [
-  "userland/sbin/pkg.py:409"
+  "userland/sbin/pkg.py:635"
  ],
  "pkg: no hay una versión anterior de %s": [
-  "userland/sbin/pkg.py:364"
+  "userland/sbin/pkg.py:442"
+ ],
+ "pkg: no se pudo anotar el historial: %s": [
+  "userland/sbin/pkg.py:495"
  ],
  "pkg: orden desconocida: ": [
-  "userland/sbin/pkg.py:491"
+  "userland/sbin/pkg.py:739"
  ],
  "pkg: paquete desconocido: ": [
-  "userland/sbin/pkg.py:461"
+  "userland/sbin/pkg.py:709"
  ],
  "pkg: paquete inválido: %s": [
-  "userland/sbin/pkg.py:489"
+  "userland/sbin/pkg.py:737"
  ],
  "posible ataque de congelación: %s": [
   "userland/lib/ucnet.py:386"
  ],
  "prefijo no válido": [
-  "userland/sbin/confd.py:45",
-  "userland/sbin/eventd.py:140"
+  "userland/sbin/confd.py:55",
+  "userland/sbin/eventd.py:152"
  ],
  "probando": [
   "userland/lib/uclib.py:340"
@@ -2048,7 +2263,10 @@
   "userland/bin/python.py:73"
  ],
  "quiere permiso para:": [
-  "userland/sbin/authd.py:183"
+  "userland/sbin/authd.py:288"
+ ],
+ "quitada": [
+  "userland/bin/almacenamiento.py:72"
  ],
  "ratón: %s  — mueve el ratón, una tecla sale": [
   "userland/bin/gfxtest.py:20"
@@ -2078,6 +2296,9 @@
  "registro sin tipo": [
   "userland/lib/tls.py:173"
  ],
+ "regla no válida: %s": [
+  "userland/lib/fwrules.py:14"
+ ],
  "reinicio": [
   "userland/sbin/svc.py:20"
  ],
@@ -2091,8 +2312,17 @@
  "respuesta de GitHub inesperada": [
   "userland/lib/ucnet.py:92"
  ],
+ "respuesta interna no válida": [
+  "userland/lib/svcapi.py:89"
+ ],
+ "respuesta no válida": [
+  "userland/sbin/svcd.py:446"
+ ],
  "respuesta no válida de authd": [
   "userland/lib/auth.py:317"
+ ],
+ "respuesta sin contrato de %s": [
+  "userland/lib/svcapi.py:149"
  ],
  "resultado": [
   "userland/bin/diag.py:118"
@@ -2107,13 +2337,18 @@
   "userland/bin/ping.py:43"
  ],
  "ruta no permitida: ": [
-  "userland/sbin/pkg.py:120"
+  "userland/sbin/pkg.py:177",
+  "userland/sbin/pkg.py:179"
  ],
  "récord": [
   "packages/arcade/bin/arcade.py:34"
  ],
+ "salida": [
+  "userland/lib/fwrules.py:63"
+ ],
  "se esperaba '%s <tamaño>'": [
-  "userland/sbin/pkg.py:65"
+  "userland/sbin/pkg.py:88",
+  "userland/sbin/pkg.py:117"
  ],
  "se esperaba '%s' y llegó '%s'": [
   "userland/lib/ucb.py:135",
@@ -2151,7 +2386,7 @@
   "userland/bin/diag.py:101"
  ],
  "servicio obligatorio del sistema": [
-  "userland/sbin/svcd.py:46"
+  "userland/sbin/svcd.py:77"
  ],
  "servicios": [
   "userland/bin/diag.py:94"
@@ -2175,28 +2410,38 @@
   "userland/bin/diag.py:76"
  ],
  "sin firma (PYOSPKG 1)": [
-  "userland/sbin/pkg.py:471"
+  "userland/sbin/pkg.py:719"
  ],
  "sin firma: paquete local": [
-  "userland/sbin/pkg.py:269"
+  "userland/sbin/pkg.py:347"
  ],
  "sin límite": [
+  "userland/bin/almacenamiento.py:44",
   "userland/bin/sh.py:148"
  ],
  "sin permiso para publicar en %s": [
-  "userland/sbin/eventd.py:119"
+  "userland/sbin/eventd.py:131"
  ],
  "sin petición a tiempo": [
   "userland/sbin/httpd.py:140"
  ],
+ "sin respuesta aún": [
+  "userland/sbin/svcd.py:538"
+ ],
  "sin respuesta de %s: seq=%d": [
   "userland/bin/ping.py:33"
+ ],
+ "sin respuesta en %d ms": [
+  "userland/sbin/svcd.py:471"
+ ],
+ "sin respuesta en 1 s": [
+  "userland/sbin/netd.py:61"
  ],
  "sintaxis: cmd args | cmd2 < in > out >> app &      Ctrl-C interrumpe, Ctrl-D sale": [
   "userland/bin/sh.py:129"
  ],
  "sistema (se actualiza con UC)": [
-  "userland/sbin/pkg.py:468"
+  "userland/sbin/pkg.py:716"
  ],
  "sistema de archivos": [
   "userland/bin/diag.py:70"
@@ -2205,7 +2450,7 @@
   "userland/bin/diag.py:78"
  ],
  "solo el inicio de sesión puede comprobar contraseñas": [
-  "userland/sbin/authd.py:408"
+  "userland/sbin/authd.py:507"
  ],
  "solo http:// aquí (para https:// usa /lib/https.py)": [
   "userland/lib/http.py:19"
@@ -2223,59 +2468,66 @@
   "packages/arcade/bin/arcade.py:8"
  ],
  "svc: %s arrancado (pid %d)": [
-  "userland/sbin/svc.py:89",
-  "userland/sbin/svcd.py:250"
+  "userland/sbin/svc.py:98",
+  "userland/sbin/svcd.py:315"
  ],
  "svc: %s deshabilitado en el arranque": [
-  "userland/sbin/svc.py:216"
+  "userland/sbin/svc.py:230"
  ],
  "svc: %s detenido (pid %d)": [
-  "userland/sbin/svc.py:103",
-  "userland/sbin/svcd.py:307"
+  "userland/sbin/svc.py:112",
+  "userland/sbin/svcd.py:372"
  ],
  "svc: %s es obligatorio y no se puede parar": [
-  "userland/sbin/svcd.py:291"
+  "userland/sbin/svcd.py:356"
  ],
  "svc: %s habilitado en el arranque": [
-  "userland/sbin/svc.py:215"
+  "userland/sbin/svc.py:229"
  ],
  "svc: %s no arranca: falta su dependencia %s": [
-  "userland/sbin/svcd.py:236"
+  "userland/sbin/svcd.py:297"
  ],
  "svc: %s no está en marcha": [
-  "userland/sbin/svc.py:96",
-  "userland/sbin/svcd.py:298"
+  "userland/sbin/svc.py:105",
+  "userland/sbin/svcd.py:363"
  ],
  "svc: %s ya está en marcha (pid %d)": [
-  "userland/sbin/svc.py:77",
-  "userland/sbin/svcd.py:226"
+  "userland/sbin/svc.py:86",
+  "userland/sbin/svcd.py:287"
  ],
  "svc: AVISO: %s no estuvo listo en %d ms (no registra el canal %s): no cuenta como sano": [
-  "userland/sbin/svcd.py:252"
+  "userland/sbin/svcd.py:317"
+ ],
+ "svc: dependencia circular: %s": [
+  "userland/sbin/svcd.py:273"
  ],
  "svc: el supervisor no respondió; servicios en modo 1.x": [
-  "userland/sbin/svc.py:150"
+  "userland/sbin/svc.py:159"
  ],
  "svc: falta el nombre del servicio": [
-  "userland/sbin/svc.py:197",
-  "userland/sbin/svc.py:191"
+  "userland/sbin/svc.py:211",
+  "userland/sbin/svc.py:205"
  ],
  "svc: no se pudo arrancar %s: %s": [
-  "userland/sbin/svc.py:84",
-  "userland/sbin/svcd.py:242"
+  "userland/sbin/svc.py:93",
+  "userland/sbin/svcd.py:303"
+ ],
+ "svc: nombre de servicio no válido: %s": [
+  "userland/sbin/svc.py:194",
+  "userland/sbin/svcd.py:270"
  ],
  "svc: orden desconocida: ": [
-  "userland/sbin/svc.py:218"
+  "userland/sbin/svc.py:232"
  ],
  "svc: servicio desconocido o mal definido: ": [
-  "userland/sbin/svc.py:73",
-  "userland/sbin/svcd.py:222"
+  "userland/sbin/svc.py:82",
+  "userland/sbin/svcd.py:283"
  ],
  "svc: servicio desconocido: ": [
-  "userland/sbin/svc.py:209"
+  "userland/sbin/svc.py:223"
  ],
  "svcd: no se pudo preparar %s para el uid %d: %s": [
-  "userland/sbin/svcd.py:111"
+  "userland/sbin/svcd.py:152"
  ],
  "syscall.pid (puerta)": [
   "userland/bin/sandbox.py:23"
@@ -2283,17 +2535,17 @@
  "sí": [
   "userland/sbin/dev.py:26",
   "userland/sbin/dev.py:26",
-  "userland/sbin/svc.py:114",
-  "userland/sbin/svc.py:166"
+  "userland/sbin/svc.py:123",
+  "userland/sbin/svc.py:175"
  ],
  "tamaño %d, el manifiesto dice %d": [
   "userland/lib/ucb.py:143"
  ],
  "tamaño incorrecto en ": [
-  "userland/sbin/pkg.py:122"
+  "userland/sbin/pkg.py:181"
  ],
  "tamaño no válido en ": [
-  "userland/sbin/pkg.py:116"
+  "userland/sbin/pkg.py:173"
  ],
  "teclado: distribución '%s'": [
   "userland/sbin/dev.py:28"
@@ -2305,7 +2557,7 @@
   "userland/sbin/dev.py:25"
  ],
  "tema no válido": [
-  "userland/sbin/eventd.py:117"
+  "userland/sbin/eventd.py:129"
  ],
  "texto de más tras el valor": [
   "userland/lib/json.py:200"
@@ -2314,7 +2566,7 @@
   "userland/lib/x509.py:127"
  ],
  "topics debe ser una lista de hasta %d prefijos": [
-  "userland/sbin/eventd.py:137"
+  "userland/sbin/eventd.py:149"
  ],
  "transacción:     %s %s -> %s (pid %d)": [
   "userland/lib/uclib.py:363"
@@ -2421,7 +2673,7 @@
   "userland/sbin/uc-lite.py:32"
  ],
  "ucd está haciendo otra cosa (%s); prueba en un momento": [
-  "userland/sbin/ucd.py:134"
+  "userland/sbin/ucd.py:159"
  ],
  "uid %d · sesión %d · proceso %d": [
   "userland/bin/usuarios.py:69"
@@ -2430,10 +2682,13 @@
   "userland/bin/sh.py:150"
  ],
  "un atacante con medios (docs/CIFRADO_VOLUMEN.md).": [
-  "userland/sbin/authd.py:367"
+  "userland/sbin/authd.py:466"
  ],
  "uptime: %d s": [
   "userland/sbin/pyos.py:9"
+ ],
+ "uso: almacenamiento [cuota <uid> <MiB>|quitar]": [
+  "userland/bin/almacenamiento.py:75"
  ],
  "uso: chgrp GRUPO FICHERO...": [
   "userland/bin/chgrp.py:21"
@@ -2443,6 +2698,9 @@
  ],
  "uso: conf get <clave> | conf set <clave> <valor> | conf list [prefijo]": [
   "userland/bin/conf.py:28"
+ ],
+ "uso: cortafuegos [ver | añadir <regla> | borrar <n> | defecto entrada|salida permitir|bloquear | vaciar | diagnostico]": [
+  "userland/bin/cortafuegos.py:64"
  ],
  "uso: cp ORIGEN DESTINO": [
   "userland/bin/cp.py:4"
@@ -2489,8 +2747,11 @@
  "uso: ping [-c N] host": [
   "userland/bin/ping.py:9"
  ],
+ "uso: pkg claves | pkg clave añadir <id> <pubkey hex> [editor] | pkg clave revocar <id>": [
+  "userland/sbin/pkg.py:539"
+ ],
  "uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P | recuperar": [
-  "userland/sbin/pkg.py:427"
+  "userland/sbin/pkg.py:653"
  ],
  "uso: ps [-l]": [
   "userland/bin/ps.py:12"
@@ -2502,7 +2763,7 @@
   "userland/bin/pysecurity.py:111"
  ],
  "uso: svc list | status [srv] | start|stop|restart|enable|disable srv | boot": [
-  "userland/sbin/svc.py:178"
+  "userland/sbin/svc.py:189"
  ],
  "uso: term     (Alt+N nueva sesión, Alt+1..9 cambia, Alt+X cierra, Alt+Q sale)": [
   "userland/bin/term.py:324"
@@ -2524,7 +2785,7 @@
   "userland/bin/wget.py:17"
  ],
  "usuario o contraseña incorrectos": [
-  "userland/sbin/authd.py:416"
+  "userland/sbin/authd.py:515"
  ],
  "usuarios: %s": [
   "userland/bin/usuarios.py:60",
@@ -2546,7 +2807,7 @@
  ],
  "valor no válido": [
   "userland/lib/json.py:144",
-  "userland/sbin/confd.py:56"
+  "userland/sbin/confd.py:67"
  ],
  "verificación del patrón: ": [
   "userland/bin/memtest.py:17"
@@ -2555,13 +2816,19 @@
   "userland/bin/uc.py:106"
  ],
  "verificada: %s": [
-  "userland/sbin/pkg.py:470"
+  "userland/sbin/pkg.py:718"
  ],
  "verity: %d bloques comprobados, %d alterados": [
   "userland/bin/diag.py:23"
  ],
+ "versión %d no soportada": [
+  "userland/lib/svcapi.py:103"
+ ],
+ "versión no válida: debe ser un número entero": [
+  "userland/lib/svcapi.py:101"
+ ],
  "versión:": [
-  "userland/sbin/pkg.py:463"
+  "userland/sbin/pkg.py:711"
  ],
  "volumen de sistema": [
   "userland/bin/diag.py:79"
@@ -2570,7 +2837,7 @@
   "userland/bin/diag.py:27"
  ],
  "volver a la versión anterior necesita permiso de administrador (elevar uc volver)": [
-  "userland/sbin/ucd.py:29"
+  "userland/sbin/ucd.py:39"
  ],
  "vuelca el log del kernel (dmesg) a /var/log/kernel.log": [
   "userland/etc/svc/logd.svc"
@@ -2579,29 +2846,29 @@
   "userland/bin/wget.py:66"
  ],
  "write: %s %s": [
-  "userland/sbin/pkg.py:374",
-  "userland/sbin/pkg.py:260"
+  "userland/sbin/pkg.py:452",
+  "userland/sbin/pkg.py:335"
  ],
  "ya existe la cuenta %s": [
-  "userland/sbin/authd.py:474"
+  "userland/sbin/authd.py:580"
  ],
  "ya existe una cuenta o un grupo que se llama %s": [
-  "userland/sbin/authd.py:534"
+  "userland/sbin/authd.py:640"
  ],
  "ya hay cuentas": [
-  "userland/sbin/authd.py:427"
+  "userland/sbin/authd.py:526"
  ],
  "ya hay un grupo que se llama %s": [
-  "userland/sbin/authd.py:476"
+  "userland/sbin/authd.py:582"
  ],
  "zombi": [
-  "userland/lib/libpy.py:646"
+  "userland/lib/libpy.py:648"
  ],
  "¡2048! Sigue si quieres": [
   "packages/arcade/bin/2048.py:103"
  ],
  "¡ATENCIÓN! No es un programa del sistema: puede haberlo escrito cualquiera.": [
-  "userland/sbin/authd.py:181"
+  "userland/sbin/authd.py:281"
  ],
  "¡Correcto en %d intentos!": [
   "packages/juegos/bin/adivina.py:18"

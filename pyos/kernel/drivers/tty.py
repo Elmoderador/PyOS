@@ -27,6 +27,11 @@ class _TTYOps(FileOps):
     def read(self, of, n):
         return self.tty.read(n)
 
+    def poll(self, of):
+        """4.0.0 (auditoría): antes heredaba «siempre listo» y un poll con plazo sobre la consola
+        no esperaba nada (la pantalla de confianza no podía rendirse si nadie contestaba)."""
+        return self.tty.readable_for(self.tty.k.current), True, self.tty.wq
+
     def write(self, of, data):
         # 3.0: durante una petición de confianza solo escribe quien la tiene (authd o la pantalla
         # segura): nadie puede tapar ni imitar lo que se ve. Los demás esperan a que termine.
@@ -210,6 +215,14 @@ class TTY(CharDevice):
             self.line.append(b)
             self._echo(bytes([b]))
         return False
+
+    def readable_for(self, proc):
+        """¿Una lectura de `proc` devolvería algo sin esperar?"""
+        if proc is None or not self.may_read(proc):
+            return False
+        if self.raw_owner is not None:
+            return bool(self.rawbuf)
+        return bool(self.cooked)
 
     def read(self, n):
         proc = self.k.current

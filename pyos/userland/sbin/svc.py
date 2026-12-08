@@ -22,7 +22,16 @@ def svc_state(st):
     return local + sep + pid
 
 
+def valid_name(name):
+    """4.0.0 (auditoría, A7): como en svcd, el nombre forma rutas: sin «/» ni «..»."""
+    ok = "abcdefghijklmnopqrstuvwxyz0123456789._-"
+    return (0 < len(name) <= 32 and name[0].isalnum() and all(c in ok for c in name)
+            and ".." not in name)
+
+
 def parse(name):
+    if not valid_name(name):
+        return None
     try:
         text = read_file(SVCDIR + "/" + name + ".svc").decode()
     except OSError:
@@ -165,6 +174,8 @@ def remote(fd, cmd, arg):
         for s in rep["services"]:
             print("%-10s %-10s %-8s %-8s %s" % (s["name"], svc_state(s["state"]), tr("sí") if s["boot"] else tr("no"),
                                                "%d/%s" % (s["restarts"], s["restart"]), tr(s["description"])))
+            if arg and s.get("heartbeat", "-") != "-":           # 4.0: solo con un nombre
+                print("%-10s %s %s" % ("", tr("latido:"), s["heartbeat"]))
         return 0
     rep = ask(fd, {"op": cmd, "name": arg})
     if rep is None:
@@ -179,6 +190,9 @@ def main(argv):
         return 0
     cmd = argv[1]
     arg = argv[2] if len(argv) > 2 else None
+    if arg is not None and not valid_name(arg):
+        print(tr("svc: nombre de servicio no válido: %s") % arg[:40])
+        return 2
     if cmd == "boot":
         if exists(SVCD) and svcd_connect() is None and boot_svcd() is not None:
             return 0

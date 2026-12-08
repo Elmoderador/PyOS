@@ -23,7 +23,7 @@ class FrameAllocator:
         bitmap_frames = (self.nframes + PAGE_SIZE - 1) // PAGE_SIZE
         self.reserved = 1 + bitmap_frames
         if self.reserved >= self.nframes:
-            raise KernelPanic("RAM insuficiente para el mapa de marcos")
+            raise KernelPanic("RAM insuficiente para el mapa de marcos", "memoria")
         ram.fill(BITMAP_BASE, self.nframes, 0)
         ram.fill(BITMAP_BASE, self.reserved, 1)  # marcos 0..reserved-1 usados
         self.free_count = self.nframes - self.reserved
@@ -42,7 +42,7 @@ class FrameAllocator:
         if idx < 0:
             idx = self.ram.find_byte(0, BITMAP_BASE + self.reserved, end)
         if idx < 0:  # pragma: no cover - free_count y bitmap desincronizados
-            raise KernelPanic("PMM: free_count > 0 pero el bitmap está lleno")
+            raise KernelPanic("PMM: free_count > 0 pero el bitmap está lleno", "memoria")
         pfn = idx - BITMAP_BASE
         self.ram.write(idx, b"\x01")
         self.free_count -= 1
@@ -54,9 +54,9 @@ class FrameAllocator:
 
     def free(self, pfn: int) -> None:
         if not self.reserved <= pfn < self.nframes:
-            raise KernelPanic(f"PMM: free de marco inválido/reservado {pfn}")
+            raise KernelPanic(f"PMM: free de marco inválido/reservado {pfn}", "memoria")
         if self._get(pfn) != 1:
-            raise KernelPanic(f"PMM: doble liberación del marco {pfn}")
+            raise KernelPanic(f"PMM: doble liberación del marco {pfn}", "memoria")
         self.ram.write(BITMAP_BASE + pfn, b"\x00")
         self.free_count += 1
         self.frees += 1

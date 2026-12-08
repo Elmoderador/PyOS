@@ -172,6 +172,7 @@ class KernelNet(object):
         if kind not in ("tcp", "udp"):
             raise KError(EINVAL)
         s = Socket(self.stack, kind)
+        s.uid = p.uid                               # 4.0: reglas de salida por uid
         return SocketFile(self, s)
 
     def sock_of(self, of):
@@ -284,7 +285,11 @@ class KernelNet(object):
             if ent is None and len(st.pings) >= PINGS_MAX and not st.ping_purge(PING_STALE_S):
                 raise KError(EAGAIN, "demasiados ping pendientes")
             p.deadline = now + timeout_ms / 1000.0
-            wq = st.ping_send(dst, ident, seq, owner=p.pid)
+            try:
+                wq = st.ping_send(dst, ident, seq, owner=p.pid, uid=p.uid)
+            except OSError as e:
+                p.deadline = None
+                raise KError(e.args[0], e.args[1])
         elif now >= p.deadline:
             p.deadline = None
             st.ping_forget(ident, seq)

@@ -5,7 +5,7 @@
 ## Supported versions
 
 Only the latest U.P release receives security fixes (the S number in U.P.S.; see
-[CHANGELOG.md](CHANGELOG.md)). Today that is **3.0.x**; 2.0.x and 1.x do not receive fixes.
+[CHANGELOG.md](CHANGELOG.md)). Today that is **4.0.x**; 3.x, 2.0.x and 1.x do not receive fixes.
 
 ## Reporting a vulnerability
 

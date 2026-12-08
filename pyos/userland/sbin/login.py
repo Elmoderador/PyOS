@@ -54,7 +54,7 @@ def has_user_data(path):
 
 
 def first_account(screen):
-    lines = [tr("Bienvenido a PyOS 3.0. Aún no hay ninguna cuenta."),
+    lines = [tr("Bienvenido a PyOS. Aún no hay ninguna cuenta."),
              tr("Crea la cuenta de administrador: podrá aprobar los cambios del sistema.")]
     keep = has_user_data("/root")
     if keep:

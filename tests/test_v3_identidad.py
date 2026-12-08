@@ -131,7 +131,7 @@ def test_capacidades_de_usuario_y_elevables():
         assert nums[name] == num and S._SINCE[num] == 3
     req = S.required_caps()
     assert req[116] == req[117] == req[118] == req[122] == C.AUTH and req[120] == C.FS_ADMIN
-    assert S.ABI_VERSION == 3
+    assert S.ABI_VERSION >= 3            # 4.0.0: ABI 4 añade 128+; las de la 3.0 siguen en 3
 
 
 def test_auditoria_acotada_y_por_usuario():

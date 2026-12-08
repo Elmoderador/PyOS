@@ -34,8 +34,20 @@ QUEUE_MAX_BYTES = 256 * 1024
 BACKLOG_MAX = 16              # conexiones pendientes de accept()
 SENDER_MAX_BYTES = 1 << 20    # mensajes en cola enviados por un mismo proceso (entre todos sus canales)
 TOTAL_MAX_BYTES = 8 << 20     # todos los mensajes en cola del sistema
+# 4.0.0 (auditoría, A6): las cuentas de personas (uid >= USER_UID_MIN) no pueden llenar la
+# memoria de mensajes del sistema. Cada uid tiene UID_MAX_BYTES y, entre todas, USERS_MAX_BYTES;
+# el resto queda para los servicios (uid < USER_UID_MIN), que así siguen respondiendo.
+USER_UID_MIN = 1000
+UID_MAX_BYTES = 2 << 20
+USERS_MAX_BYTES = 4 << 20
+# 4.0.0 (A2): conexiones pendientes de accept() de un mismo uid de persona en una escucha.
+USER_BACKLOG_MAX = 4
 
 _SCALAR = 16                  # coste estimado de un escalar o de la cabecera de un contenedor
+
+
+def _is_user(uid):
+    return uid is not None and uid >= USER_UID_MIN
 
 
 def check_name(name):
@@ -109,9 +121,34 @@ class _Link(object):
         """Descarta lo que queda en la cola hacia `side` y devuelve su memoria."""
         q = self.queues[side]
         while q:
-            _, size, sender = q.popleft()
-            self.registry.refund(sender, size)
+            _, size, sender, suid = q.popleft()
+            self.registry.refund(sender, size, suid)
         self.bytes[side] = 0
+
+    def hand_over(self, side):
+        """4.0.0 (auditoría, A3): el extremo `side` se cierra con mensajes suyos aún sin leer en
+        la otra cola. Siguen siendo entregables (el receptor los lee antes del EOF), pero ya no
+        cuentan contra el que los envió: pasan a la cuenta del receptor, que es quien decide
+        cuándo leerlos. Si el receptor es de una persona y no le caben, se descartan (no los
+        estaba leyendo). Así un cliente que no lee las respuestas no bloquea al servidor."""
+        peer = 1 - side
+        q = self.queues[peer]
+        if not q:
+            return
+        reg = self.registry
+        rpid = self.pids[peer]
+        cred = self.creds[peer]
+        ruid = cred.get("uid") if isinstance(cred, dict) else None
+        kept = deque()
+        while q:
+            data, size, sender, suid = q.popleft()
+            reg.refund(sender, size, suid)
+            if _is_user(ruid) and reg.by_uid.get(ruid, 0) + size > UID_MAX_BYTES:
+                self.bytes[peer] -= size
+                continue
+            reg.charge(rpid, size, ruid)
+            kept.append((data, size, rpid, ruid))
+        self.queues = (kept, self.queues[1]) if peer == 0 else (self.queues[0], kept)
 
 
 class Endpoint(FileOps):
@@ -142,6 +179,10 @@ class Endpoint(FileOps):
         reg = link.registry
         if reg.total + size > TOTAL_MAX_BYTES:
             raise KError(ENOBUFS, "no queda memoria para mensajes en cola")
+        uid = getattr(p, "uid", None)
+        if _is_user(uid) and (reg.by_uid.get(uid, 0) + size > UID_MAX_BYTES
+                              or reg.users_total + size > USERS_MAX_BYTES):
+            raise KError(ENOBUFS, "no queda memoria para mensajes en cola de este usuario")
         if (len(q) >= QUEUE_MAX_MSGS or link.bytes[peer] + size > QUEUE_MAX_BYTES
                 or reg.by_pid.get(p.pid, 0) + size > SENDER_MAX_BYTES):
             if of.flags & O_NONBLOCK:
@@ -150,9 +191,9 @@ class Endpoint(FileOps):
                 raise KError(EINTR)
             raise Block(link.wq if reg.by_pid.get(p.pid, 0) + size <= SENDER_MAX_BYTES
                         else reg.sender_wq(p.pid))
-        q.append((data, size, p.pid))
+        q.append((data, size, p.pid, uid))
         link.bytes[peer] += size
-        reg.charge(p.pid, size)
+        reg.charge(p.pid, size, uid)
         link.wq.wake_all()
         return 0
 
@@ -168,9 +209,9 @@ class Endpoint(FileOps):
             if p.pending_signals:
                 raise KError(EINTR)
             raise Block(link.wq)
-        data, size, sender = q.popleft()
+        data, size, sender, suid = q.popleft()
         link.bytes[me] -= size
-        link.registry.refund(sender, size)
+        link.registry.refund(sender, size, suid)
         link.wq.wake_all()
         return True, data
 
@@ -184,6 +225,7 @@ class Endpoint(FileOps):
     def close(self, of):
         self.link.closed[self.side] = True
         self.link.drop(self.side)            # nadie va a leer lo que venía hacia este extremo
+        self.link.hand_over(self.side)       # lo que envió y aún no se ha leído: a cuenta del otro
         self.link.wq.wake_all()
 
 
@@ -226,14 +268,26 @@ class ChannelRegistry(object):
         self.names = {}
         self.total = 0
         self.by_pid = {}                     # pid emisor -> bytes en cola
+        self.by_uid = {}                     # 4.0.0: uid de persona emisor -> bytes en cola
+        self.users_total = 0                 # 4.0.0: bytes en cola de todas las personas
         self._sender_wqs = {}
 
-    def charge(self, pid, size):
+    def charge(self, pid, size, uid=None):
         self.total += size
         self.by_pid[pid] = self.by_pid.get(pid, 0) + size
+        if _is_user(uid):
+            self.by_uid[uid] = self.by_uid.get(uid, 0) + size
+            self.users_total += size
 
-    def refund(self, pid, size):
+    def refund(self, pid, size, uid=None):
         self.total -= size
+        if _is_user(uid):
+            self.users_total -= size
+            left_u = self.by_uid.get(uid, 0) - size
+            if left_u > 0:
+                self.by_uid[uid] = left_u
+            else:
+                self.by_uid.pop(uid, None)
         left = self.by_pid.get(pid, 0) - size
         if left > 0:
             self.by_pid[pid] = left
@@ -270,6 +324,14 @@ class ChannelRegistry(object):
             raise KError(ENOENT, "no hay ningún servicio en el canal '%s'" % name)
         if len(lst.backlog) >= BACKLOG_MAX:
             raise KError(EAGAIN, "el canal '%s' tiene demasiadas conexiones pendientes" % name)
+        uid = cred.get("uid") if isinstance(cred, dict) else None
+        if _is_user(uid):
+            # 4.0.0 (A2): una persona no puede ocupar la cola de un servicio entera; quedan
+            # siempre huecos para los demás.
+            mine = sum(1 for ep in lst.backlog if isinstance(ep.link.creds[0], dict)
+                       and ep.link.creds[0].get("uid") == uid)
+            if mine >= USER_BACKLOG_MAX:
+                raise KError(EAGAIN, "demasiadas conexiones pendientes de este usuario en '%s'" % name)
         link = _Link(self, name)
         link.pids = [pid, lst.pid]
         link.creds = [cred, lst.cred]

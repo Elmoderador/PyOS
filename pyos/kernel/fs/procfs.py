@@ -21,7 +21,7 @@ class ProcFS:
     name = "procfs"
     GLOBAL = ("meminfo", "uptime", "interrupts", "mounts", "devices", "version",
               "cmdline", "stat", "filesystems", "cpuinfo", "pci", "linux", "gfx", "net",
-              "channels", "latency")
+              "channels", "latency", "kcfs")
     PERPROC = ("status", "maps", "cmdline", "fd", "stack")
 
     def __init__(self, kernel):

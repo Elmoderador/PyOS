@@ -22,4 +22,10 @@ class KError(Exception):
 
 
 class KernelPanic(Exception):
-    pass
+    """Fallo del kernel del que no se puede seguir (lo gestiona KCFS, kernel/kcfs.py).
+    kind: clase del fallo para KCFS ("hal", "memoria", "init", "almacenamiento",
+    "interrupcion"...). str(e) sigue siendo el mensaje, como en la 3.x."""
+
+    def __init__(self, msg="", kind="kernel"):
+        Exception.__init__(self, msg)
+        self.kcfs_kind = kind

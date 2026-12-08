@@ -811,6 +811,10 @@ class Launcher(Window):
         for name, icon, act in (self.items or []) + system_apps(self.wm):
             if not q or q in name.lower():
                 res.append((name, "app", act))
+        if q:                                   # 4.0: secciones del Control Center
+            for title, words in CC_INDEX:
+                if q in title.lower() or q in words.lower():
+                    res.append(("Control Center › " + title, "app", open_control_center(self.wm, title)))
         if q:
             for d in ("/bin", "/usr/local/bin"):
                 try:
@@ -1082,8 +1086,42 @@ class DesktopServer:
 
 
 # ================================================================== registro de las apps 2.0
+# Secciones del CC para el buscador global (Alt+L) sin cargar cc.py: (título, palabras).
+CC_INDEX = ((tr("Panel"), tr("estado resumen cpu memoria disco servicios sistema kcfs actualizaciones red")),
+            (tr("Actualizaciones"), tr("update center uc buscar descargar instalar volver historial versión")),
+            (tr("Seguridad"), tr("security pysecurity cuentas usuarios grupos elevaciones auditoría sucesos políticas capacidades integridad")),
+            (tr("Red y cortafuegos"), tr("network red ip dns gateway cortafuegos firewall reglas puertos diagnóstico")),
+            (tr("Almacenamiento"), tr("storage disco volumen espacio cuotas cifrado inodos caché fsck")),
+            (tr("Desarrollo y paquetes"), tr("developer sdk paquetes pkg claves editor firmar instalar historial repositorios")),
+            (tr("Monitor"), tr("monitor procesos cpu memoria historial gráfica rendimiento matar")),
+            (tr("Registros y diagnóstico"), tr("logs dmesg kernel errores avisos diagnóstico kcfs oops guardar")))
+
+
+def open_control_center(wm, section=None):
+    """4.0: el Control Center se compila la primera vez que se abre (no alarga el arranque).
+    section: título de la sección con la que abrir (desde el buscador)."""
+    def f():
+        t0 = uptime_ms()                            # la apertura se mide desde aquí
+        try:
+            cls = ControlCenter                     # noqa: F821 (lo define cc.py)
+        except NameError:
+            include("/lib/look/cc.py")
+            cls = ControlCenter                     # noqa: F821
+        w = wm.find(cls)
+        if w is None:
+            w = cls()
+            w.t_open = t0
+            wm.add(w)
+        else:
+            wm.focus(w)
+        if section is not None:
+            w.goto(section)
+    return f
+
+
 def system_apps(wm):
     return [
+        (tr("Control Center"), "settings", open_control_center(wm)),
         (tr("Explorador"), "folder", launch(wm, Explorer)),
         (tr("Monitor"), "procs", launch(wm, Monitor)),
         (tr("Diagnóstico"), "info", launch(wm, Diagnostics)),
