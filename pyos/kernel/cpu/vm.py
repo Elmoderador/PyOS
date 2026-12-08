@@ -285,6 +285,7 @@ class PVM(object):
         self.frames = []
         self.result = None
         self.icount = 0
+        self._partial = 0            # instrucciones de una llamada a _exec que acabó en excepción
         self.pending = None          # args de la syscall atrapada
         self.mem = None              # MemAccount del proceso (cuota de memoria)
 
@@ -420,25 +421,37 @@ class PVM(object):
             _nested_ctx.pop()
 
     def _run(self, budget):
+        # 4.0.0: si _exec termina con una excepción (_Trap en una syscall, _Done al acabar, o una
+        # excepción del programa), lo ejecutado en esa llamada queda en self._partial (lo deja
+        # _exec antes de propagarla). Antes se perdía: el programa entero podía contar 0
+        # instrucciones y, peor, un bucle que lanzaba y capturaba excepciones no agotaba nunca la
+        # rodaja y no se le podía expulsar de la CPU (congelaba el sistema).
         frames = self.frames
         icount = 0
         while True:
             if not frames:
                 self.icount += icount
                 return R_EXIT, self.result
+            if icount >= budget:            # p. ej. tras deshacer una excepción capturada
+                self.icount += icount
+                return R_BUDGET, None
             f = frames[-1]
+            self._partial = icount
             try:
                 icount = self._exec(f, budget - icount, icount)
                 if icount >= budget:
                     self.icount += icount
                     return R_BUDGET, None
             except _Trap:
+                icount = self._partial
                 self.icount += icount
                 return R_SYSCALL, self.pending
             except _Done:
+                icount = self._partial
                 self.icount += icount
                 return R_EXIT, self.result
             except BaseException as e:      # también KeyboardInterrupt/SystemExit del usuario
+                icount = self._partial
                 try:
                     self._unwind(e)
                 except GuestError as ge:
@@ -1066,7 +1079,7 @@ class PVM(object):
             return icount
         except BaseException:
             f.pc = pc
-            self.icount += 0
+            self._partial = icount          # lo ejecutado hasta aquí: lo suma _run (4.0.0)
             raise
 
     def _drain(self, gen):

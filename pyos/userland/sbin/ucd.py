@@ -5,6 +5,16 @@
 # en flujo); ucd NO confirma arranques (D17: solo init).
 include("/lib/uclib.py")
 include("/lib/events.py")
+include("/lib/svcapi.py")
+# 4.0.0: contrato versionado (/lib/svcapi.py, docs/API_SERVICIOS.md) para los mensajes con "v";
+# sin "v", exactamente como en la 3.x.
+OPS = {
+    "estado": {"cap": None, "desc": "versión instalada, conjuntos A/B e historial reciente"},
+    "historial": {"cap": None, "desc": "últimas n líneas del historial de actualizaciones"},
+    "volver": {"cap": "update.stage", "desc": "vuelve a la versión del otro conjunto (al reiniciar)"},
+    "buscar": {"cap": None, "desc": "consulta si hay versión nueva (uc-lite; respuesta al terminar)"},
+    "descargar": {"cap": None, "desc": "descarga y verifica la versión nueva (respuesta al terminar)"},
+}
 
 
 def notify(topic, data):
@@ -27,14 +37,14 @@ def handle(msg, caps=()):
     if op == "volver":
         if "update.stage" not in caps:            # 3.0: la identidad la sella el kernel
             return {"error": tr("volver a la versión anterior necesita permiso de administrador "
-                                "(elevar uc volver)")}
+                                "(elevar uc volver)"), "_code": E_PERM}
         ok, why = update_rollback()
         if ok:
             history_add(update_info().get("version"), why["version"], None, [], "volver",
                         "conjunto " + why["set"])
             notify("uc.reboot.required", {"version": why["version"]})
         return {"ok": ok, "result": why}
-    return {"error": tr("orden desconocida: %s") % op}
+    return {"error": tr("orden desconocida: %s") % op, "_code": E_OP}
 
 
 def announce():
@@ -74,6 +84,7 @@ def main(argv):
     announce()
     conns = []
     peers = {}
+    uids = {}
     worker = None
     job = None                           # {"op", "pid", "out" (fd), "buf", "clients": [fd...]}
     next_auto = uptime_ms() + 60 * 1000  # el primer intento, al minuto de arrancar
@@ -101,18 +112,17 @@ def main(argv):
                 rep = {"status": st, "output": job["buf"].decode("utf-8", "replace")}
                 for c in job["clients"]:
                     try:
-                        chan_send(c, rep)
+                        chan_send(c, svc_ok(rep) if c in job["v1"] else rep)
                     except OSError:
                         pass
                 job = None
         if lst in r:
             try:
                 fd, _pid = chan_accept(lst)
-                conns.append(fd)
-                try:
-                    peers[fd] = chan_info(fd).get("peer_caps") or []
-                except OSError:
-                    peers[fd] = []
+                got = svc_admit(fd, [uids.get(c) for c in conns])       # 4.0.0: B1
+                if got is not None:
+                    conns.append(fd)
+                    peers[fd], uids[fd] = got
             except OSError:
                 pass
         for fd in r:
@@ -126,28 +136,54 @@ def main(argv):
                 peers.pop(fd, None)
                 if job is not None and fd in job["clients"]:
                     job["clients"].remove(fd)
+                if job is not None and fd in job["v1"]:
+                    job["v1"].remove(fd)
                 continue
+            v1 = svc_is_v(msg)
+            if v1:
+                bad = svc_check(msg, OPS)
+                if bad is not None or msg.get("op") == "contrato":
+                    try:
+                        chan_send(fd, bad if bad is not None else svc_contract("uc", OPS))
+                    except OSError:
+                        close(fd)
+                        conns.remove(fd)
+                        peers.pop(fd, None)
+                        uids.pop(fd, None)
+                    continue
             if type(msg) is dict and msg.get("op") in ("buscar", "descargar"):
                 if worker is not None:
-                    rep = {"error": tr("hay una comprobación automática en curso; prueba en un momento")}
+                    rep = {"error": tr("hay una comprobación automática en curso; prueba en un momento"),
+                           "_code": E_BUSY}
                 elif job is not None and job["op"] != msg["op"]:
-                    rep = {"error": tr("ucd está haciendo otra cosa (%s); prueba en un momento") % job["op"]}
+                    rep = {"error": tr("ucd está haciendo otra cosa (%s); prueba en un momento") % job["op"],
+                           "_code": E_BUSY}
                 else:
                     if job is None:
                         try:
                             pid, out = start_job(msg["op"])
-                            job = {"op": msg["op"], "pid": pid, "out": out, "buf": b"", "clients": []}
+                            job = {"op": msg["op"], "pid": pid, "out": out, "buf": b"", "clients": [],
+                                   "v1": []}
                         except OSError as e:
-                            rep = {"error": str(e)}
+                            rep = {"error": str(e), "_code": E_FAIL}
                     if job is not None:
                         job["clients"].append(fd)      # la respuesta llega al acabar uc-lite
+                        if v1:
+                            job["v1"].append(fd)
                         continue
             else:
                 try:
-                    rep = handle(msg, peers.get(fd, []))
+                    rep = handle(dict((k, x) for k, x in msg.items() if k != "v") if v1 else msg,
+                                 peers.get(fd, []))
                 except OSError as e:
-                    rep = {"error": str(e)}
+                    rep = {"error": str(e), "_code": E_FAIL}
+                except Exception as e:                   # ninguna petición tira ucd
+                    klog("ucd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                    rep = {"error": tr("petición no válida"), "_code": E_REQUEST}
             try:
-                chan_send(fd, rep)
+                chan_send(fd, svc_from_legacy(rep) if v1 else svc_legacy(rep))
             except OSError:
-                pass
+                close(fd)                                # no lee sus respuestas (B1)
+                conns.remove(fd)
+                peers.pop(fd, None)
+                uids.pop(fd, None)

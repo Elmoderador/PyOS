@@ -365,7 +365,9 @@ def test_las_imagenes_llevan_formato_2_y_ocupan_menos():
     assert "/usr/share/locale/look.ids" in f and "/usr/share/locale/sistema.ids" in f
     assert f["/usr/share/locale/de/look.cat"].startswith(b"#PYOS-CAT 2 de look ")
     assert f["/usr/share/locale/en-GB/look.cat"].startswith(b"#PYOS-CAT 1")     # variante: claves
-    assert sum(len(v) for v in f.values()) < 360 * 1024
+    # 4.0.0: 360 KiB -> 460 KiB. Los ~190 textos nuevos de la 4.0 (Control Center, cortafuegos,
+    # paquetes de terceros) suben los catálogos; con los 8 idiomas traducidos se estiman ~430 KiB
+    assert sum(len(v) for v in f.values()) < 460 * 1024
 
 
 def test_nombres_largos_de_iconos_en_dos_lineas():

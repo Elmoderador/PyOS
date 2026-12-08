@@ -21,9 +21,18 @@
 # creciente (1 s, 2 s, 4 s... hasta 30 s; vuelve a 1 s si duró más de 60 s en marcha).
 # Mantiene /var/run/<n>.pid (compatibilidad con la 1.x), publica sys.service.* en eventd si
 # está en marcha y atiende peticiones en el canal "svc" (ver /sbin/svc.py).
+#
+# 4.0 (PyCore): latido. A un servicio con heartbeat=<canal> en /lib/pyos/services (o
+# «heartbeat: <canal>» en su .svc) svcd le pide {"v": 1, "op": "contrato"} cada HB_EVERY_MS,
+# sin bloquearse: conecta, envía y espera la respuesta en el mismo poll() que las peticiones.
+# Si no responde en HB_TIMEOUT_MS, se vuelve a probar en seguida; con HB_MISSES fallos seguidos
+# se da por colgado: evento sys.service.hung, SIGKILL y su política restart: de siempre. Un
+# servicio que se cuelga se detecta, como mucho, en HB_EVERY_MS + HB_MISSES × (HB_TIMEOUT_MS +
+# 200 ms del periodo del bucle) = 9,4 s, más lo que tarde svcd en tener CPU.
 include("/lib/events.py")
 include("/lib/jobs.py")
 include("/lib/caps.py")
+include("/lib/svcapi.py")
 
 SYS_CHMOD, SYS_CHOWN, SYS_CHGRP = 119, 120, 123
 SERVICE_UID = 99                     # servicios de /etc/svc sin uid: (ningún fichero es suyo)
@@ -35,18 +44,47 @@ STOP_GRACE_MS = 3000
 READY_WAIT_MS = 5000
 BACKOFF_MAX_MS = 30000
 STABLE_MS = 60000
+HB_EVERY_MS = 5000
+HB_TIMEOUT_MS = 2000
+HB_MISSES = 2
+# 4.0.0 (auditoría, A4/A5): clientes del canal "svc". svcd tiene 64 descriptores y los necesita
+# para el latido, los registros y lanzar servicios: los clientes no pueden quedárselos.
+MAX_CONNS = 24
+UID_CONNS = 4                        # de un mismo uid de persona
+USER_UID_MIN = 1000
+IDLE_MS = 30000                      # un cliente callado se cierra
+# Errores de svcd o del sistema al sondear (no del servicio sondeado): no cuentan como fallo
+# del latido (A5/A6: antes svcd mataba servicios sanos porque a él le faltaban descriptores).
+EMFILE, ENOBUFS = 24, 105
+NAME_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789._-"
+
+
+def valid_service_name(name):
+    """4.0.0 (auditoría, A7): el nombre forma rutas (/etc/svc/<n>.svc, /var/log/<n>.log,
+    /var/run/<n>.pid): sin «/», sin «..» y con caracteres seguros."""
+    return (type(name) is str and 0 < len(name) <= 32 and name[0].isalnum()
+            and all(c in NAME_CHARS for c in name) and ".." not in name)
 
 
 def parse(name):
+    if not valid_service_name(name):
+        return None
     sysd = SYSTEM.get(name)
     if sysd is not None and sysd.get("mandatory"):
         # 3.0: authd y compañía no dependen de /etc (que una 2.x o un usuario pueden cambiar)
         return {"name": name, "exec": sysd["exec"], "args": "", "requires": "", "restart": "always",
                 "ready": sysd.get("ready", ""), "mem": "", "cpu": "", "caps": "",
                 "description": tr("servicio obligatorio del sistema")}
+    path = SVCDIR + "/" + name + ".svc"
     try:
-        text = read_file(SVCDIR + "/" + name + ".svc").decode()
-    except OSError:
+        st = stat(path)
+        text = read_file(path).decode()
+    except (OSError, ValueError):
+        return None
+    if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
+        # 4.0.0 (A7): como apps.policy o pkgkeys, una definición solo cuenta si es de root y
+        # nadie más puede cambiarla.
+        klog("svcd: %s no es solo de root: se ignora" % path)
         return None
     d = {"name": name, "args": "", "description": "", "requires": "", "restart": "no",
          "ready": "", "mem": "", "cpu": "", "caps": ""}
@@ -57,6 +95,9 @@ def parse(name):
             d[k.strip()] = v.strip()
     if "exec" not in d or d["restart"] not in ("no", "on-failure", "always"):
         return None
+    u = d.get("uid", "")
+    if u and not (u.isdigit() and 0 < int(u) < 65536):
+        return None                    # 4.0.0 (A7): un servicio de /etc/svc nunca corre como root
     for k in ("mem", "cpu"):
         if d[k] and not d[k].isdigit():
             return None
@@ -139,6 +180,13 @@ class Service:
         self.last_status = None
         self.ready_chan = None         # canal que debe registrar para estar "listo"
         self.ready = True
+        self.hb_chan = ""              # 4.0: canal del latido ("" = sin latido)
+        self.hb_fd = None              # sondeo en curso
+        self.hb_deadline = 0
+        self.hb_next = 0
+        self.hb_misses = 0
+        self.hb_ok_at = None           # último latido respondido (uptime_ms)
+        self.hung = 0                  # veces que se ha dado por colgado
 
 
 class Supervisor:
@@ -147,6 +195,7 @@ class Supervisor:
         self.bus = None
         self.by_pid = {}
         self.peer_caps = []
+        self.starting = []             # 4.0.0 (A11): cadena de dependencias en curso
 
     def svc(self, name):
         s = self.svcs.get(name)
@@ -217,6 +266,18 @@ class Supervisor:
         return pid
 
     def start(self, name, why="start"):
+        if not valid_service_name(name):
+            return tr("svc: nombre de servicio no válido: %s") % str(name)[:40]
+        if name in self.starting:
+            # 4.0.0 (auditoría, A11): antes, recursión sin fin y svcd terminaba.
+            return tr("svc: dependencia circular: %s") % " -> ".join(self.starting + [name])
+        self.starting.append(name)
+        try:
+            return self._start(name, why)
+        finally:
+            self.starting.pop()
+
+    def _start(self, name, why):
         d = parse(name)
         if d is None:
             return tr("svc: servicio desconocido o mal definido: ") + name
@@ -243,6 +304,10 @@ class Supervisor:
             return "\n".join(msgs)
         s.pid, s.state, s.wanted = pid, "activo", True
         s.started_at, s.retry_at, s.stop_deadline = uptime_ms(), None, None
+        sysd = self.system_def(d)
+        s.hb_chan = (sysd or {}).get("heartbeat") or d.get("heartbeat", "")
+        self.hb_reset(s)
+        s.hb_next = uptime_ms() + HB_EVERY_MS
         self.by_pid[pid] = s
         write_file(RUN + "/" + name + ".pid", str(pid) + "\n")
         ready = self.wait_ready(s, d)
@@ -322,6 +387,7 @@ class Supervisor:
     def exited(self, s, status):
         d = parse(s.name)
         s.pid, s.stop_deadline, s.last_status = None, None, status
+        self.hb_reset(s)
         try:
             unlink(RUN + "/" + s.name + ".pid")
         except OSError:
@@ -347,9 +413,95 @@ class Supervisor:
                                           "retry_ms": s.backoff})
         s.backoff = min(s.backoff * 2, BACKOFF_MAX_MS)
 
+    # ------------------------------------------------------------ latido (4.0)
+    def hb_reset(self, s):
+        if s.hb_fd is not None:
+            try:
+                close(s.hb_fd)
+            except OSError:
+                pass
+        s.hb_fd, s.hb_misses = None, 0
+
+    def hb_fds(self):
+        return [s.hb_fd for s in self.svcs.values() if s.hb_fd is not None]
+
+    def hb_reply(self, fd):
+        """El servicio del sondeo fd ha contestado (o cerrado)."""
+        for s in self.svcs.values():
+            if s.hb_fd == fd:
+                try:
+                    r = chan_recv(fd)
+                    ok = type(r) is dict and r.get("v") == SVC_VERSION
+                except (EOFError, OSError):
+                    ok = False
+                try:
+                    close(fd)
+                except OSError:
+                    pass
+                s.hb_fd = None
+                if ok:
+                    s.hb_misses, s.hb_ok_at = 0, uptime_ms()
+                    s.hb_next = s.hb_ok_at + HB_EVERY_MS
+                else:
+                    self.hb_miss(s, tr("respuesta no válida"))
+                return True
+        return False
+
+    def hb_miss(self, s, why):
+        s.hb_misses += 1
+        s.hb_next = uptime_ms()                # se vuelve a probar en seguida
+        if s.hb_misses < HB_MISSES or s.pid is None:
+            return
+        s.hung += 1
+        klog("svcd: %s (pid %d) no responde al latido (%s): se reinicia" % (s.name, s.pid, why))
+        self.event("sys.service.hung", {"name": s.name, "pid": s.pid, "why": why})
+        self.hb_reset(s)
+        try:
+            kill(s.pid, SIGKILL)
+        except OSError:
+            pass
+
+    def hb_tick(self, now):
+        for s in list(self.svcs.values()):
+            if not s.hb_chan or s.pid is None or s.state != "activo":
+                continue
+            if s.hb_fd is not None:
+                if now >= s.hb_deadline:
+                    self.hb_reset_fd(s)
+                    self.hb_miss(s, tr("sin respuesta en %d ms") % HB_TIMEOUT_MS)
+                continue
+            if now < s.hb_next or not self.check_ready(s):
+                continue
+            try:
+                fd = chan_connect(s.hb_chan)
+            except OSError as e:
+                if e.args and e.args[0] in (EMFILE, ENOBUFS):
+                    s.hb_next = now + HB_EVERY_MS          # problema de svcd, no del servicio
+                    continue
+                self.hb_miss(s, str(e))
+                continue
+            try:
+                chan_send(fd, {"v": SVC_VERSION, "op": "contrato"})
+            except OSError as e:
+                close(fd)
+                if e.args and e.args[0] in (EMFILE, ENOBUFS):
+                    s.hb_next = now + HB_EVERY_MS
+                    continue
+                self.hb_miss(s, str(e))
+                continue
+            s.hb_fd, s.hb_deadline = fd, now + HB_TIMEOUT_MS
+
+    def hb_reset_fd(self, s):
+        try:
+            close(s.hb_fd)
+        except OSError:
+            pass
+        s.hb_fd = None
+
     def tick(self):
         self.reap()
         now = uptime_ms()
+        self.hb_tick(now)
         for s in list(self.svcs.values()):
             if s.state == "reinicio" and s.wanted and s.retry_at is not None and now >= s.retry_at:
                 s.restarts += 1
@@ -376,8 +528,16 @@ class Supervisor:
             out.append({"name": n, "state": st, "boot": n in en,
                         "restarts": s.restarts if s is not None else 0,
                         "restart": d["restart"] if d else "-",
+                        "heartbeat": self.hb_text(s),
                         "description": d["description"] if d else tr("(definición inválida)")})
         return out
+
+    def hb_text(self, s):
+        if s is None or not s.hb_chan:
+            return "-"
+        text = tr("sin respuesta aún") if s.hb_ok_at is None else \
+            tr("hace %d ms") % (uptime_ms() - s.hb_ok_at)
+        return text + (tr(" · colgado %d veces") % s.hung if s.hung else "")
 
     def boot(self):
         return [self.start(n, "arranque") for n in enabled()]
@@ -438,21 +598,44 @@ def main(argv):
     sup = Supervisor()
     lst = chan_listen("svc")
     conns = []
-    peers = {}
+    peers = {}                       # fd -> (capacidades, uid, última actividad)
     while True:
-        r, _ = poll([lst] + conns, [], 200)
+        hb = sup.hb_fds()
+        now = uptime_ms()
+        for fd in [f for f in conns if now - peers[f][2] > IDLE_MS]:
+            close(fd)
+            conns.remove(fd)
+            peers.pop(fd, None)
+        try:
+            r, _ = poll([lst] + conns + hb, [], 200)
+        except OSError:
+            r = []
         if lst in r:
             try:
                 fd, pid = chan_accept(lst)
-                conns.append(fd)
-                try:
-                    peers[fd] = chan_info(fd).get("peer_caps") or []   # 3.0: sellado al conectar
-                except OSError:
-                    peers[fd] = []
             except OSError:
-                pass
+                fd = None
+            if fd is not None:
+                try:
+                    info = chan_info(fd)
+                    caps, uid = info.get("peer_caps") or [], info.get("peer_uid")
+                    set_nonblock(fd)                          # A4: nunca se bloquea al responder
+                except OSError:
+                    caps, uid = None, None
+                mine = sum(1 for f in conns if peers[f][1] == uid)
+                if caps is None or len(conns) >= MAX_CONNS or (
+                        type(uid) is int and uid >= USER_UID_MIN and mine >= UID_CONNS):
+                    close(fd)                                 # A5: sin sitio para este cliente
+                else:
+                    conns.append(fd)
+                    peers[fd] = (caps, uid, uptime_ms())      # 3.0: sellado al conectar
         for fd in r:
             if fd == lst:
+                continue
+            if fd in hb:
+                sup.hb_reply(fd)
+                continue
+            if fd not in conns:
                 continue
             try:
                 msg = chan_recv(fd)
@@ -461,9 +644,21 @@ def main(argv):
                 conns.remove(fd)
                 peers.pop(fd, None)
                 continue
-            sup.peer_caps = peers.get(fd, [])
+            caps, uid, _ = peers[fd]
+            peers[fd] = (caps, uid, uptime_ms())
+            sup.peer_caps = caps
             try:
-                chan_send(fd, sup.request(msg))
+                rep = sup.request(msg)
+            except Exception as e:                            # ninguna petición tira svcd
+                klog("svcd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                rep = {"error": tr("petición no válida")}
+            try:
+                chan_send(fd, rep)
             except OSError:
-                pass
-        sup.tick()
+                close(fd)                                     # A4: no lee sus respuestas
+                conns.remove(fd)
+                peers.pop(fd, None)
+        try:
+            sup.tick()
+        except Exception as e:
+            klog("svcd: error en la vigilancia: %s: %s" % (type(e).__name__, e))

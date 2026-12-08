@@ -13,6 +13,8 @@ Simplificaciones conscientes (documentadas en docs/NET.md):
 """
 import struct
 
+from .firewall import Firewall
+
 from .pkt import (BROADCAST_MAC, ETH_ARP, ETH_IP, PROTO_ICMP, PROTO_TCP, PROTO_UDP,
                   checksum, eth, ip2s, ipv4, pseudo_sum, s2ip, tcp, udp)
 
@@ -32,6 +34,7 @@ FIN, SYN, RST, PSH, ACK = 0x01, 0x02, 0x04, 0x08, 0x10
 ECONNREFUSED, ETIMEDOUT, ECONNRESET, EHOSTUNREACH, ENOTCONN = 111, 110, 104, 113, 107
 EADDRINUSE, EPIPE = 98, 32
 EAGAIN, EINTR = 11, 4
+EACCES = 13
 DNS_Q_MAX = 128             # consultas DNS en vuelo (> procesos: cada uno espera una a lo sumo)
 DNS_CACHE_MAX = 256         # nombres en la caché DNS
 SYN_Q_MAX = 64              # conexiones semiabiertas (SYN_RCVD) por puerto en escucha
@@ -64,6 +67,8 @@ class Socket(object):
         self.error = 0
         # UDP
         self.dgrams = []
+        self.sent_to = set()                # 4.0: IPs a las que envió (sus respuestas pasan el cortafuegos)
+        self.uid = None                     # 4.0: dueño (reglas de salida por uid)
         # TCP
         self.backlog = []
         self.max_backlog = 0
@@ -125,6 +130,7 @@ class NetStack(object):
         self.stats = {"rx": 0, "tx": 0, "rx_bytes": 0, "tx_bytes": 0, "drop": 0}
         self.loop_q = []                    # paquetes IP hacia 127.0.0.0/8 o a nuestra IP
         self.cfg_wq = self.make_wq("dhcp")
+        self.fw = Firewall()                # 4.0: cortafuegos (sin reglas: deja pasar todo)
 
     # ================================================================ configuración
     def configure(self, ip, mask, gw, dns, method="estática"):
@@ -268,12 +274,60 @@ class NetStack(object):
         if dst != self.ip and dst != BCAST_IP and dst[0] != 127 and self.configured:
             return
         body = p[ihl:total]
+        if not self._fw_in(proto, src, body):
+            self.stats["drop"] += 1
+            self.stats["fw_drop"] = self.stats.get("fw_drop", 0) + 1
+            return
         if proto == PROTO_ICMP:
             self._icmp_in(src, body)
         elif proto == PROTO_UDP:
             self._udp_in(src, dst, body)
         elif proto == PROTO_TCP and (self.configured or dst[0] == 127):
             self._tcp_in(src, dst, body)
+
+    # ================================================================ cortafuegos (4.0)
+    def _fw_loop(self, ip):
+        return ip[0] == 127 or (self.configured and ip == self.ip)
+
+    def _fw_in(self, proto, src, body):
+        """¿Entra este paquete? Lo que responde a algo que se abrió desde aquí (conexión TCP
+        saliente, respuesta UDP a un socket que envió a ese origen, respuesta de un ping o de
+        DHCP/DNS del propio kernel) pasa siempre: el cortafuegos es con estado."""
+        fw = self.fw
+        if not fw.rules and fw.default["in"] == "allow":
+            return True
+        if self._fw_loop(src):
+            return True
+        if proto in (PROTO_TCP, PROTO_UDP):
+            if len(body) < 4:
+                return True                 # lo descartan después por corto
+            sport, dport = struct.unpack("!HH", body[:4])
+            if proto == PROTO_TCP:
+                s = self.tcp_conns.get((dport, src, sport))
+                if s is not None and s.parent is None:
+                    return True             # conexión abierta desde aquí
+                return fw.allows("in", "tcp", dport, src)
+            if dport == 68 and self.dhcp is not None:
+                return True
+            if dport in self._dns_ports() and src == self.dns:
+                return True
+            s = self.udp_ports.get(dport)
+            if s is not None and bytes(src) in s.sent_to:
+                return True
+            return fw.allows("in", "udp", dport, src)
+        if proto == PROTO_ICMP:
+            if len(body) >= 8 and body[0] == 0:
+                ident, seq = struct.unpack("!HH", body[4:8])
+                if (ident, seq) in self.pings:
+                    return True             # respuesta a un ping nuestro
+            return fw.allows("in", "icmp", None, src)
+        return fw.allows("in", "any", None, src)
+
+    def _fw_out(self, proto, port, dst, uid):
+        if self._fw_loop(dst) or dst == BCAST_IP:
+            return
+        if not self.fw.allows("out", proto, port, dst, uid):
+            raise OSError(EACCES, "bloqueado por el cortafuegos")
 
     # ================================================================ ICMP
     def _icmp_in(self, src, b):
@@ -291,7 +345,8 @@ class NetStack(object):
                 ent[3] = src
                 ent[2].wake_all()
 
-    def ping_send(self, dst, ident, seq, size=56, owner=None):
+    def ping_send(self, dst, ident, seq, size=56, owner=None, uid=None):
+        self._fw_out("icmp", None, dst, uid)
         data = bytes((i & 0xFF) for i in range(size))
         req = struct.pack("!BBHHH", 8, 0, 0, ident, seq) + data
         c = checksum(req)
@@ -370,6 +425,9 @@ class NetStack(object):
             self.udp_bind(s, 0)
         if not self.configured and addr[0] != BCAST_IP and addr[0][0] != 127:
             raise OSError(EHOSTUNREACH, "red sin configurar")
+        self._fw_out("udp", addr[1], addr[0], s.uid)
+        if len(s.sent_to) < 64:
+            s.sent_to.add(bytes(addr[0]))
         self._send_ip(addr[0], PROTO_UDP, udp(self.src_for(addr[0]), addr[0], s.lport, addr[1], data))
         return len(data)
 
@@ -394,6 +452,7 @@ class NetStack(object):
     def tcp_connect(self, s, ip, port):
         if not self.configured and ip[0] != 127:
             raise OSError(EHOSTUNREACH, "red sin configurar")
+        self._fw_out("tcp", port, ip, s.uid)
         if not s.lport:
             s.lport = self.alloc_port()
         s.raddr = (ip, port)

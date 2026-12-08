@@ -1,5 +1,6 @@
 """Canales con nombre (2.0): reglas del módulo y uso real desde procesos de PyOS."""
 from pyos.kernel.version import VERSION
+from pyos.kernel import syscalls
 import pytest
 
 from pyos.kernel.errors import (KError, EADDRINUSE, EAGAIN, EINTR, EINVAL, EMSGSIZE, ENOBUFS, ENOENT,
@@ -265,7 +266,7 @@ def test_canales_entre_procesos_de_pyos():
     assert "hijo recibe: {'respuesta': %s}" % datos in out
     assert "no plano: 22" in out and "demasiado grande: 90" in out
     assert "EOF tras morir el hijo" in out and "libre de nuevo: True" in out
-    assert "sysinfo: %s 3 chan_send" % VERSION in out           # 3.0: ABI 3
+    assert "sysinfo: %s %d chan_send" % (VERSION, syscalls.ABI_VERSION) in out   # 4.0: ABI 4
     after = out.split("# cat /proc/channels", 1)[1].split("#", 1)[0]
     assert "eco" not in after                 # el proceso terminó: su nombre quedó libre
     assert "Traceback" not in out

@@ -1,8 +1,27 @@
-# PyOS 2.0 y 3.0 — Instalar, actualizar y recuperar
+# PyOS 2.0, 3.0 y 4.0 — Instalar, actualizar y recuperar
 
 Procedimiento completo para el propietario y para quien pruebe la versión (QA). Todo lo que
 aquí aparece está implementado y cubierto por las pruebas que se citan; lo que no se ha podido
 probar en este entorno está marcado como **sin probar aquí**.
+
+## 0b. PyOS 4.0.0: lo que cambia aquí
+
+- **Instalación nueva**: igual que la 3.0 (primer arranque → cuenta de administrador). Nuevo
+  en el escritorio: el Control Center (**Alt+C**).
+- **Actualizar desde la 3.1.0.** La 4.0.0 es una versión U: el Update Center de la 3.1.0 la
+  anuncia pero no la instala solo. En la 3.1.0: `uc buscar`, `elevar uc instalar` (o
+  `elevar uc importar <.ucb>`) y `reboot`. El primer arranque es de prueba; si `netd` y los
+  demás servicios esenciales van bien, se confirma solo; si no, vuelve a la 3.1.0 con los datos
+  intactos. Probado con el código publicado de la 3.1.0 en la máquina emulada
+  (`tests/test_migracion_400.py`, también con un fallo forzado). **Desde la 3.0.0: sin probar**
+  (actualiza antes a la 3.1.0). En QEMU/VirtualBox con imágenes firmadas: **sin probar aquí**
+  (`docs/PUBLICAR_4.0.0.md`, paso 3).
+- **Volver a la 3.1.0**: `elevar uc volver` y `reboot`, o «PyOS (versión anterior)» en el
+  selector. Los ficheros nuevos de la 4.0 (`/etc/pyos/apps.policy`, `quotas`, `pkgkeys`,
+  `repos`, `firewall.rules` y `state/kcfs.*` en la ESP) los ignora la 3.1.0.
+- **Si la 4.0.0 entra en pánico**: la pantalla de KCFS lo dice; al arrancar otra vez,
+  `cat /proc/kcfs` muestra el informe guardado en la ESP.
+- **Hardware físico**: sin probar. Guía y lista de comprobación: `docs/qa/HARDWARE_4.0.0.md`.
 
 ## 0. PyOS 3.0.0: lo que cambia aquí
 

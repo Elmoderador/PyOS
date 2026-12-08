@@ -5,7 +5,7 @@
 ## Versiones con soporte
 
 Solo la última versión U.P recibe arreglos de seguridad (el número S de U.P.S, ver
-[CHANGELOG.md](CHANGELOG.md)). Hoy es la **3.0.x**; la 2.0.x y la 1.x no reciben arreglos.
+[CHANGELOG.md](CHANGELOG.md)). Hoy es la **4.0.x**; la 3.x, la 2.0.x y la 1.x no reciben arreglos.
 
 ## Informar de una vulnerabilidad
 

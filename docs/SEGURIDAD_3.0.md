@@ -304,3 +304,35 @@ Pruebas: `tests/test_v3_servicios.py`, `tests/test_uc_sys.py`.
   construcción propia sin revisión externa (ver «Cifrado del volumen de datos»). En un equipo
   actualizado desde la 2.0.1 no se puede activar (Python.efi sin entropía de hardware). La contraseña de arranque se pide en español
   con una línea en inglés: el idioma elegido está dentro del volumen cifrado.
+
+## 4.0.0: lo que cambia
+
+Resumen; el detalle está en `docs/INFORME_FINAL_4.0.0.md` (secciones 3 y 4) y en `CHANGELOG.md`.
+
+- **Dos bloqueos de todo el sistema que podía provocar cualquier usuario, corregidos.** La PVM
+  no contaba las instrucciones ejecutadas antes de una syscall, de una excepción o del final:
+  un bucle `try/raise/except` congelaba el sistema (`tests/test_pvm_contador.py`). authd atendía
+  de uno en uno sin tiempo límite: un cliente que conectaba y no enviaba nada bloqueaba el login
+  y las elevaciones de todos.
+- **httpd ya no tiene `net.admin`**: tiene la capacidad nueva `net.bind` (solo escuchar en
+  puertos < 1024).
+- **netd**: servicio obligatorio con uid 8, dueño de `/etc/pyos/firewall.rules`, en el canal
+  reservado `net` (un usuario no puede suplantarlo). Cambiar reglas pide `net.admin` (elevar).
+  El cortafuegos viene **abierto** (todo permitido, como en la 3.x).
+- **Techo de capacidades por aplicación** (`/etc/pyos/apps.policy`) y **paquetes de terceros**
+  (PYOSPKG 3) con su propio anillo de claves (`/etc/pyos/pkgkeys`), separado del del sistema y
+  que **nunca** vale para el Update Center; las capacidades que declara un paquete las aplica el
+  kernel. Estos ficheros, y `/etc/pyos/quotas` y `/etc/pyos/repos`, solo cuentan si son de root
+  y nadie más puede escribirlos; si no, el kernel los ignora y lo avisa.
+- **Auditoría de la candidata** (`docs/qa/AUDITORIA_4.0.0.md`): la pantalla de aprobación
+  muestra la orden completa (argv), la carpeta de trabajo y el techo de `apps.policy`, y el
+  «Motivo» se marca como texto de quien pide; tiene plazo (2 min) y espera creciente tras
+  cancelar. authd atiende varias peticiones a la vez y ejecuta lo elevado en un proceso hijo.
+  Límites por persona (uid ≥ 1000) en conexiones, mensajes de IPC y procesos; los servicios no
+  se cuelgan con clientes que no leen. Un servicio de `/etc/svc` nunca corre como root y su
+  definición solo cuenta si es de root. Un paquete de terceros solo instala en `/bin`, `/sbin`,
+  `/lib`, `/usr/share` (→ `/usr/local`), `/usr/local` y `/opt`. La cuota de disco limita también
+  los ficheros (inodos), en la misma proporción.
+- **Sin cambios**: el modelo de cuentas, el cifrado (sigue siendo experimental y sin revisión
+  externa) y el Update Center.
+- **Aplazado**: acceso remoto por red (hasta una revisión criptográfica independiente).

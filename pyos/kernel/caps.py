@@ -8,7 +8,8 @@ programas del volumen de sistema (verificado y de solo lectura), que se suman al
   update.commit    confirmar un arranque de prueba: SOLO el PID 1, nunca se hereda
   system.write     escribir el volumen de sistema (solo el propio kernel, durante update_*)
   disk.raw         operaciones de bloque sobre los discos (fsck con reparación)
-  net.admin        configurar la red y escuchar en puertos < 1024
+  net.admin        configurar la red (y escuchar en puertos < 1024)
+  net.bind         (4.0.0) solo escuchar en puertos < 1024: lo que necesita un servidor como httpd
   power            apagar y reiniciar
   sys.nice         subir la prioridad (bajar nice) de cualquier proceso
   config           escribir la configuración del sistema (confd)
@@ -36,6 +37,7 @@ UPDATE_COMMIT = "update.commit"
 SYSTEM_WRITE = "system.write"
 DISK_RAW = "disk.raw"
 NET_ADMIN = "net.admin"
+NET_BIND = "net.bind"          # 4.0.0: escuchar en puertos < 1024, sin configurar la red
 POWER = "power"
 SYS_NICE = "sys.nice"
 CONFIG = "config"
@@ -48,11 +50,11 @@ FS_ADMIN = "fs.admin"
 DISPLAY = "display"
 AUDIT = "audit"
 
-RESERVED_CHANNELS = ("uc", "config", "events", "svc", "notify", "desktop", "auth")
+RESERVED_CHANNELS = ("uc", "config", "events", "svc", "notify", "desktop", "auth", "net")   # 4.0: net (netd)
 MAX_CAPS = 64
 MAX_NAME = 48
 
-ALL = frozenset([UPDATE_STAGE, UPDATE_COMMIT, SYSTEM_WRITE, DISK_RAW, NET_ADMIN, POWER, SYS_NICE,
+ALL = frozenset([UPDATE_STAGE, UPDATE_COMMIT, SYSTEM_WRITE, DISK_RAW, NET_ADMIN, NET_BIND, POWER, SYS_NICE,
                  CONFIG, SVC_ADMIN, LX, IPC_ANY, AUTH, PROC_ADMIN, FS_ADMIN, DISPLAY, AUDIT] +
                 ["ipc.register:" + n for n in RESERVED_CHANNELS])
 
@@ -61,7 +63,7 @@ USER_DEFAULT = frozenset([POWER, LX, IPC_ANY])
 
 # Lo que authd puede conceder tras la contraseña de un administrador (D20). Nunca update.commit
 # (solo el PID 1), system.write (solo el kernel) ni auth.
-ELEVATABLE = frozenset([NET_ADMIN, CONFIG, SVC_ADMIN, SYS_NICE, DISK_RAW, PROC_ADMIN, FS_ADMIN,
+ELEVATABLE = frozenset([NET_ADMIN, NET_BIND, CONFIG, SVC_ADMIN, SYS_NICE, DISK_RAW, PROC_ADMIN, FS_ADMIN,
                         UPDATE_STAGE, AUDIT])
 
 
@@ -94,6 +96,51 @@ def has(caps, cap):
 
 def channel_cap(name):
     return "ipc.register:" + name
+
+
+APP_POLICY = "/etc/pyos/apps.policy"
+
+
+def parse_apppolicy(text, warnings=None):
+    """4.0.0, PySecurity: políticas por aplicación del administrador (/etc/pyos/apps.policy).
+    '<ruta absoluta> max=<cap>[,<cap>...]' o 'max=-' (ninguna) por línea: el techo de
+    capacidades de un proceso que ejecuta ese programa, por mucho que las herede, se las den
+    por fichero o se las conceda authd. No se aplica a /sbin (los servicios del sistema y init:
+    una política no puede dejar el sistema sin authd). Devuelve {ruta: frozenset}.
+
+    4.0.0 (auditoría, A10): falla CERRADA. Una línea de política cuyas capacidades no son
+    válidas (mal escritas, `max=` vacío) deja el programa sin ninguna, en vez de sin techo; los
+    nombres desconocidos se descartan. Separa con espacios o tabuladores. Si se da `warnings`
+    (una lista), se añaden ahí (número de línea, motivo) para avisar al administrador.
+    El mismo código está en /lib/caps.py (authd lo usa para los intérpretes): deben coincidir
+    (tests/test_auditoria_400.py)."""
+    out = {}
+    for n, line in enumerate(text.splitlines(), 1):
+        line = line.split("#", 1)[0].strip()        # «# pkg:<nombre>»: la escribe pkg
+        if not line:
+            continue
+        parts = line.split(None, 1)
+        path = parts[0]
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        if not path.startswith("/") or not rest.startswith("max="):
+            if warnings is not None:
+                warnings.append((n, "línea sin «/ruta max=...»: se ignora"))
+            continue
+        if path.startswith("/sbin/"):
+            if warnings is not None:
+                warnings.append((n, "los programas de /sbin no admiten política: se ignora"))
+            continue
+        spec = rest[4:].strip()
+        if spec == "-":
+            out[path] = frozenset()
+            continue
+        names = [c.strip() for c in spec.split(",") if c.strip()]
+        good = [c for c in names if valid_name(c)]
+        if warnings is not None and (len(good) != len(names) or not names):
+            warnings.append((n, "capacidades desconocidas en %s: %s (se descartan)" % (
+                path, ",".join(c for c in names if c not in good) or "(ninguna)")))
+        out[path] = frozenset(good)
+    return out
 
 
 def parse_filecaps(text):

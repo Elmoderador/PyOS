@@ -10,7 +10,7 @@ DESKS = 4
 ICON_GRID = 88
 DOUBLE_MS = 450
 CONF = "/etc/look.conf"
-VERSION = "3.1.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
+VERSION = "4.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
 # Versión de la API para aplicaciones de terceros (Window, LOOK_APPS, órdenes de dibujo,
 # eventos). Sube solo cuando un cambio rompe plugins existentes; ver CHANGELOG.md.
 LOOK_API = 2
@@ -18,12 +18,12 @@ LOOK_API = 2
 THEMES = {
     "azul": {
         "name": tr("Azul"), "desk1": 0x10203F, "desk2": 0x3D6AA8, "logo": 0x4A77B4,
-        "win": 0xF3F4F6, "text": 0x111827, "muted": 0x6B7280, "line": 0xD1D5DB,
+        "win": 0xF3F4F6, "text": 0x111827, "muted": 0x5B6270, "line": 0xD1D5DB,
         "title1": 0x2F6FDB, "title2": 0x1D4ED8, "title_text": 0xFFFFFF,
-        "title_off1": 0xB8BEC8, "title_off2": 0x9CA3AF, "title_off_text": 0xF9FAFB,
+        "title_off1": 0xB8BEC8, "title_off2": 0x9CA3AF, "title_off_text": 0x2F3640,
         "task": 0x0F172A, "task_btn": 0x1E293B, "task_on": 0x334155, "task_text": 0xE5E7EB,
         "accent": 0x2563EB, "accent_text": 0xFFFFFF, "sel": 0xDBEAFE, "sel_text": 0x1E3A8A,
-        "btn": 0xE5E7EB, "btn_edge": 0x9CA3AF, "field": 0xFFFFFF, "danger": 0xDC2626,
+        "btn": 0xE5E7EB, "btn_edge": 0x9CA3AF, "field": 0xFFFFFF, "danger": 0xC81E1E,
         "term_bg": 0x0B1220, "term_fg": 0xD1FAE5, "start": 0x10B981, "menu": 0xFFFFFF,
         "shadow": 0x0A0F1C,
     },
@@ -34,7 +34,7 @@ THEMES = {
         "title_off1": 0x2E2E2E, "title_off2": 0x262626, "title_off_text": 0x9CA3AF,
         "task": 0x0A0A0A, "task_btn": 0x1F1F1F, "task_on": 0x3F3F46, "task_text": 0xE5E5E5,
         "accent": 0xF59E0B, "accent_text": 0x111111, "sel": 0x3F3F46, "sel_text": 0xFDE68A,
-        "btn": 0x3A3A3A, "btn_edge": 0x5A5A5A, "field": 0x171717, "danger": 0xEF4444,
+        "btn": 0x3A3A3A, "btn_edge": 0x5A5A5A, "field": 0x171717, "danger": 0xF87171,
         "term_bg": 0x050505, "term_fg": 0xF5F5F5, "start": 0xF59E0B, "menu": 0x262626,
         "shadow": 0x000000,
     },
@@ -42,7 +42,7 @@ THEMES = {
         "name": tr("Bosque"), "desk1": 0x0B2B1F, "desk2": 0x3F7A5C, "logo": 0x4E8A6A,
         "win": 0xF4F7F2, "text": 0x14261C, "muted": 0x5F7466, "line": 0xCBD8CC,
         "title1": 0x2F855A, "title2": 0x276749, "title_text": 0xFFFFFF,
-        "title_off1": 0xB7C4BA, "title_off2": 0xA0AFA4, "title_off_text": 0xF7FAF7,
+        "title_off1": 0xB7C4BA, "title_off2": 0xA0AFA4, "title_off_text": 0x24342A,
         "task": 0x0F1F17, "task_btn": 0x1C3327, "task_on": 0x2D4F3C, "task_text": 0xE6F2EA,
         "accent": 0x2F855A, "accent_text": 0xFFFFFF, "sel": 0xD5EFDF, "sel_text": 0x1C4532,
         "btn": 0xE3EBE4, "btn_edge": 0x93A89A, "field": 0xFFFFFF, "danger": 0xC53030,
@@ -57,7 +57,7 @@ THEMES = {
         "title_off1": 0x3A3A3A, "title_off2": 0x3A3A3A, "title_off_text": 0xFFFFFF,
         "task": 0x000000, "task_btn": 0x1A1A1A, "task_on": 0x3A3A3A, "task_text": 0xFFFFFF,
         "accent": 0xFFD400, "accent_text": 0x000000, "sel": 0xFFD400, "sel_text": 0x000000,
-        "btn": 0x000000, "btn_edge": 0xFFFFFF, "field": 0x000000, "danger": 0xFF3B30,
+        "btn": 0x000000, "btn_edge": 0xFFFFFF, "field": 0x000000, "danger": 0xFF6B6B,
         "term_bg": 0x000000, "term_fg": 0xFFFFFF, "start": 0xFFD400, "menu": 0x000000,
         "shadow": 0x3A3A3A,
     },
@@ -65,15 +65,17 @@ THEMES = {
 THEMES["calma"] = {
     # colores suaves: sin blanco puro que deslumbre ni negro puro, poca saturación
     "name": tr("Calma"), "desk1": 0x2F3B3E, "desk2": 0x5E7A7B, "logo": 0x6F8B8C,
-    "win": 0xF2EEE6, "text": 0x2E3436, "muted": 0x6A7072, "line": 0xD6D1C7,
-    "title1": 0x7D9C9D, "title2": 0x6E8E8F, "title_text": 0xFBF9F5,
-    "title_off1": 0xC9C4BA, "title_off2": 0xBDB8AE, "title_off_text": 0xF7F5F0,
+    "win": 0xF2EEE6, "text": 0x2E3436, "muted": 0x5C6264, "line": 0xD6D1C7,
+    "title1": 0x4F6F72, "title2": 0x46666A, "title_text": 0xFBF9F5,
+    "title_off1": 0xC9C4BA, "title_off2": 0xBDB8AE, "title_off_text": 0x343B3D,
     "task": 0x2B3436, "task_btn": 0x3A4648, "task_on": 0x4E5D5F, "task_text": 0xEDE9E1,
-    "accent": 0x4F7C82, "accent_text": 0xFBF9F5, "sel": 0xDCE6E2, "sel_text": 0x24484D,
-    "btn": 0xE7E2D8, "btn_edge": 0xA7A398, "field": 0xFAF8F3, "danger": 0xB5654A,
+    "accent": 0x45707A, "accent_text": 0xFBF9F5, "sel": 0xDCE6E2, "sel_text": 0x24484D,
+    "btn": 0xE7E2D8, "btn_edge": 0xA7A398, "field": 0xFAF8F3, "danger": 0x99442E,
     "term_bg": 0x263032, "term_fg": 0xE4EDE6, "start": 0x8DAA91, "menu": 0xF2EEE6,
     "shadow": 0x1E2628,
 }
+# 4.0: todos los pares texto/fondo de cada tema cumplen WCAG 2.1 AA (4,5:1; el de contraste,
+# AAA 7:1). Lo comprueba tests/test_look4.py; los colores que no llegaban se oscurecieron.
 ACCESS_THEMES = ("contraste", "calma")     # se eligen en Accesibilidad, no en Apariencia
 T = dict(THEMES["azul"])
 SETTINGS = {"theme": "azul", "tz": "0"}
@@ -187,6 +189,24 @@ def load_settings():
     except OSError:
         pass
     apply_theme(SETTINGS.get("theme", "azul"))
+
+
+# 4.0: atajos configurables. Por defecto, los de siempre (y Alt+C para el Control Center); cada
+# cuenta los cambia en ~/.look.conf con «atajo.<acción>=<tecla>[,<tecla>]» (p. ej.
+# atajo.buscar=alt-b). Una tecla que ya usa otra acción se queda en la primera (no se pisan).
+SHORTCUTS = (("menu", "super,f1,alt-m"), ("ventanas", "alt-tab"), ("buscar", "alt-l"),
+             ("avisos", "alt-n"), ("cerrar", "alt-w,f4"), ("terminal", "alt-t"), ("control", "alt-c"))
+
+
+def shortcut_map():
+    """{tecla: acción} con lo de ~/.look.conf encima de lo de fábrica."""
+    out = {}
+    for action, default in SHORTCUTS:
+        keys = SETTINGS.get("atajo." + action, default)
+        for k in keys.replace(" ", "").split(","):
+            if k and k not in out and (k.startswith(("alt-", "f", "super")) or k == "alt-tab"):
+                out[k] = action
+    return out
 
 
 def save_settings():
@@ -1753,11 +1773,15 @@ class WM:
                         self.damage_box(m.body())
                         break
             return
-        if k in ("super", "f1", "alt-m"):
+        act = shortcut_map().get(k)
+        if act == "menu":
             self.open_menu(Menu(start_menu_items(self), 4, self.H - TASK_H), "start")
             self.menu.move_sel(1)
             return
-        if k == "alt-tab":
+        if act == "control":
+            open_control_center(self)()
+            return
+        if act == "ventanas":
             vis = [w for w in self.wins]
             if len(vis) > 1:
                 self.focus(vis[0])
@@ -1767,18 +1791,18 @@ class WM:
         if k in ("alt-1", "alt-2", "alt-3", "alt-4"):
             self.switch_desk(int(k[-1]) - 1)
             return
-        if k == "alt-l":
+        if act == "buscar":
             self.open_launcher()
             return
-        if k == "alt-n":
+        if act == "avisos":
             self.show_notes()
             return
-        if k == "alt-w" or k == "f4":
+        if act == "cerrar":
             t = self.top()
             if t is not None:
                 self.close(t)
             return
-        if k == "alt-t":
+        if act == "terminal":
             self.icons[0][2]()
             return
         t = self.top()

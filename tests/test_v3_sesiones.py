@@ -55,7 +55,7 @@ def test_primera_cuenta_se_queda_los_datos_de_la_2x_y_login():
         "usuarios yo", "cat /root/notas.txt", "ls -l /", "echo nuevo > /root/b.txt", "exit"]
     steps += login("ana", "mal") + login("ana", "claveuno1234") + ["pysecurity sucesos", "halt"]
     rc, out = boot(img, steps, prompt=b"ana@pyos:/root# ")
-    assert "Bienvenido a PyOS 3.0" in out and "Tus ficheros de /root" in out
+    assert "Bienvenido a PyOS. Aún no hay ninguna cuenta." in out and "PyOS 3.0" not in out and "Tus ficheros de /root" in out
     assert "uid 1000 · sesión" in out and "capacidades: ipc.register:*, lx, power" in out
     assert "mis cosas de la 2.x" in out
     assert "root/   drwx------ uid 1000" in out                 # /root es de ana, 700
@@ -117,8 +117,10 @@ def test_elevar_programa_ajeno_avisa_y_tres_fallos_cancelan():
     add_files(img, {"/root/mio.py": b'include("/lib/caps.py")\ndef main(argv):\n    print("CAPS", " ".join(cap_get()))\n'})
     steps = ["elevar -c net.admin /root/mio.py", Expect("Contrase", "claveuno1234\r"),
              "elevar -c update.commit uc estado",
-             "elevar -c config conf set uc.auto no", Expect("Contrase", "a\r"), Expect("Contrase", "b\r"),
-             Expect("Contrase", "c\r"), "pysecurity alertas", "elevar -c audit pysecurity sucesos 5",
+             # 4.0.0: se espera a la petición («Contraseña de ana: »), no a «Contraseña incorrecta.»:
+             # lo tecleado antes de que aparezca la petición se descarta (secureui._drain)
+             "elevar -c config conf set uc.auto no", Expect("Contraseña de ana: ", "a\r"),
+             Expect("Contraseña de ana: ", "b\r"), Expect("Contraseña de ana: ", "c\r"), "pysecurity alertas", "elevar -c audit pysecurity sucesos 5",
              Expect("Contrase", "claveuno1234\r"), "halt"]
     rc, out = boot(img, steps, timeout=90)
     first = out.split("# elevar -c net.admin /root/mio.py", 1)[1]
@@ -212,3 +214,32 @@ def test_f2_entra_como_invitado_y_sin_activarlo_no_aparece():
     rc, out = boot(img, steps, prompt=b"@pyos:")
     assert "F2 · ENTRAR COMO INVITADO" not in out
     assert "Cancelado." not in out and "uid 1000" in out      # F2 no hizo nada: entra ana
+
+
+def test_net_bind_escucha_en_el_80_pero_no_configura_la_red_y_httpd_solo_la_tiene_a_ella():
+    """4.0.0, fase 0: httpd tenía net.admin solo para escuchar en el puerto 80, y net.admin
+    también deja reconfigurar la red (net_config). Ahora tiene net.bind, que solo deja lo
+    primero."""
+    img = image(account=("ana", "claveuno1234"))
+    add_files(img, {
+        "/root/red.py": (b'include("/lib/caps.py")\ndef main(argv):\n'
+                         b'    print("CAPS", " ".join(cap_get()))\n'
+                         b'    s = socket("tcp")\n'
+                         b'    try:\n        bind(s, 80)\n        listen(s)\n        print("PUERTO80 ok")\n'
+                         b'    except OSError as e:\n        print("PUERTO80", e.args[0])\n'
+                         b'    try:\n        net_config({"ip": "10.9.9.9"})\n        print("CONFIG ok")\n'
+                         b'    except OSError as e:\n        print("CONFIG", e.args[0])\n'),
+        "/root/caps_httpd.py": (b'pid = read_file("/var/run/httpd.pid").decode().strip()\n'
+                                b'st = read_file("/proc/" + pid + "/status").decode()\n'
+                                b'print("HTTPD", [l for l in st.splitlines() if l.startswith("Caps:")][0])\n')})
+    steps = ["elevar -c net.bind /root/red.py", Expect("Contrase", "claveuno1234\r"),
+             "elevar -c svc.admin svc start httpd", Expect("Contrase", "claveuno1234\r"),
+             "sleep 2", "python /root/caps_httpd.py", "halt"]
+    rc, out = boot(img, steps, timeout=120)
+    first = out.split("# elevar -c net.bind /root/red.py", 1)[1]
+    caps_line = first.split("CAPS", 1)[1].split("\n")[0]
+    assert "net.bind" in caps_line and "net.admin" not in caps_line
+    assert "PUERTO80 ok" in first
+    assert "CONFIG 1" in first or "CONFIG 13" in first                 # EPERM / EACCES
+    httpd = out.split("HTTPD", 1)[1].split("\n")[0]
+    assert "net.bind" in httpd and "net.admin" not in httpd

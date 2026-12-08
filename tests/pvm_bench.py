@@ -1,5 +1,7 @@
 """Banco de pruebas de la PVM: instrucciones/segundo en cargas típicas.
-    python tests/pvm_bench.py            (también con python3.6)"""
+    python tests/pvm_bench.py [repeticiones]     (también con python3.6)
+4.0.0: antes de la corrección del contador (PVM._run) este banco informaba 0 instrucciones en
+cargas que acababan en una sola rodaja; tests/test_pvm_contador.py lo comprueba."""
 import sys
 import time
 sys.path.insert(0, ".")
@@ -71,11 +73,26 @@ def run(src):
     return vm.icount, dt
 
 
-if __name__ == "__main__":
+def main(argv):
+    """Cada carga se ejecuta `reps` veces (por defecto 3); se imprime la mediana de kinstr/s y su
+    variación (mínimo y máximo). Las instrucciones tienen que salir iguales en cada repetición:
+    si no, la medida no es reproducible y el banco se para."""
+    reps = int(argv[1]) if len(argv) > 1 else 3
     tot_i = tot_t = 0
     for name, src in PROGRAMS.items():
-        n, dt = run(src)
+        runs = [run(src) for _ in range(reps)]
+        counts = set(n for n, dt in runs)
+        if len(counts) != 1:
+            raise SystemExit("%s: instrucciones distintas entre repeticiones: %r" % (name, counts))
+        n = runs[0][0]
+        rates = sorted(n / dt / 1000 for _, dt in runs)
+        dts = sorted(dt for _, dt in runs)
         tot_i += n
-        tot_t += dt
-        print("%-9s %9d instr  %6.3f s  %8.0f kinstr/s" % (name, n, dt, n / dt / 1000))
+        tot_t += dts[len(dts) // 2]
+        print("%-9s %9d instr  %6.3f s  %8.0f kinstr/s  (min %.0f, max %.0f, %d rep.)"
+              % (name, n, dts[len(dts) // 2], rates[len(rates) // 2], rates[0], rates[-1], reps))
     print("%-9s %9d instr  %6.3f s  %8.0f kinstr/s" % ("TOTAL", tot_i, tot_t, tot_i / tot_t / 1000))
+
+
+if __name__ == "__main__":
+    main(sys.argv)

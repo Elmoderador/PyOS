@@ -43,7 +43,7 @@ class KernelLog:
         self.seq = 0                 # número de la última línea registrada
         self.quiet = quiet
 
-    def __call__(self, msg: str, level: str = "info", subsystem=None, pid=0) -> None:
+    def __call__(self, msg: str, level: str = "info", subsystem=None, pid=0, echo=True) -> None:
         msg = clean(msg)
         t = self._clock()
         line = f"[{t:9.4f}] {msg}"
@@ -51,7 +51,7 @@ class KernelLog:
         self.seq += 1
         self.records.append((self.seq, t, level if level in LEVELS else "info",
                              subsystem or _subsystem(msg), pid, msg))
-        if level != "debug" and (not self.quiet or level != "info"):
+        if echo and level != "debug" and (not self.quiet or level != "info"):
             self._write((line + "\n").encode("utf-8", "replace"))
 
     def dump(self) -> str:

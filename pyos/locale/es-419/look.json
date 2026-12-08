@@ -21,6 +21,7 @@
  "Un marco grueso, amarillo y negro, en el botón que se pulsa con Intro.": "Un marco grueso, amarillo y negro, en el botón que se presiona con Enter.",
  "Una tecla mantenida tarda más en repetirse y se ignoran las pulsaciones dobles sin querer.": "Una tecla mantenida tarda más en repetirse y se ignoran las pulsaciones dobles accidentales.",
  "al atender el ratón o el teclado": "al atender el mouse o el teclado",
+ "el fichero tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)": "el archivo tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)",
  "fin: Intro o clic para otra": "fin: Enter o clic para otra",
  "ratón y teclado PS/2 manejados por el kernel PyOS.": "mouse y teclado PS/2 manejados por el kernel PyOS.",
  "sin ratón: Super/F1 menú, flechas e Intro": "sin mouse: Super/F1 menú, flechas y Enter",

@@ -27,7 +27,7 @@ class IDT(object):
         self.counts[vector] += 1
         h = self.handlers[vector]
         if h is None:
-            raise KernelPanic("interrupción %d sin manejador" % vector)
+            raise KernelPanic("interrupción %d sin manejador" % vector, "interrupcion")
         return h(*args)
 
 
@@ -39,6 +39,7 @@ class InterruptController(object):
         self.sources = []       # (irq, función de sondeo)
         self.polls = 0
         self.errors = {}        # irq -> fallos de su manejador
+        self.on_oops = None     # 4.0: KCFS cuenta cada fallo (irq, nombre, excepción)
 
     def request_irq(self, irq, handler, name, poll):
         self.idt.set_gate(IRQ_BASE + irq, handler, name)
@@ -67,6 +68,11 @@ class InterruptController(object):
                 # un driver que falla no se lleva el kernel por delante: se registra y sigue
                 self.errors[irq] = self.errors.get(irq, 0) + 1
                 c = self.errors[irq]
+                if self.on_oops is not None:
+                    try:
+                        self.on_oops(irq, self.idt.names[IRQ_BASE + irq], e)
+                    except Exception:
+                        pass
                 if c <= 3 or c % 1000 == 0:
                     self.log("Oops en la IRQ %d (%s), %d veces: %s: %s" % (
                         irq, self.idt.names[IRQ_BASE + irq], c, type(e).__name__, str(e)[:100]), "err")

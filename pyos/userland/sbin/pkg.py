@@ -3,6 +3,18 @@
 #   pkg rollback P      (2.0) vuelve a la versión anterior de P (o lo reinstala si se quitó)
 # Repositorio: /var/pkg/repo/*.pkg (formato PYOSPKG 1). Base de datos: /var/pkg/db/<P>.
 #
+# PyOS 4.0 (PyPackage):
+#   pkg claves | clave añadir <id> <pubkey hex> [editor] | clave revocar <id>
+#       anillo de claves de TERCEROS (/etc/pyos/pkgkeys), separado del del sistema: el kernel
+#       verifica con él los PYOSPKG 3 (pkg_verify3) y nunca lo usa para UC. Nada se añade solo.
+#   PYOSPKG 3: emisor, conflicts y caps declaradas. Las capacidades declaradas se convierten en
+#       el techo de cada programa del paquete (/etc/pyos/apps.policy, lo aplica el kernel): un
+#       programa de terceros no puede tener más de lo que declaró, aunque se eleve.
+#   pkg historial                     /var/pkg/history
+#   pkg repos | actualizar            repositorios remotos de /etc/pyos/repos
+#       («<nombre> <url>», file:///ruta o https://...): INDEX con «<paquete> <versión>
+#       <fichero.pkg> <sha256>»; el paquete se comprueba con el sha256 del índice Y con su firma.
+#
 # PyOS 2.0 (pkg2): instalar, quitar y volver atrás son TRANSACCIONES. Primero se prepara todo
 # en /var/pkg/tx/stage; después se escribe el diario /var/pkg/tx/journal, terminado en "end"
 # (ese es el punto de no retorno); después se aplica y se borra el diario. Si algo se corta,
@@ -25,9 +37,20 @@ STAGE = TX + "/stage"
 JOURNAL = TX + "/journal"
 PREV = "/var/pkg/prev"
 PROTECTED = ("/sbin/init.py", "/sbin/pkg.py", "/lib/libpy.py", "/bin/sh.py")
+SYS_PKG_VERIFY3 = 132
+PKGKEYS = "/etc/pyos/pkgkeys"
+APP_POLICY = "/etc/pyos/apps.policy"
+HISTORY = "/var/pkg/history"
+REPOS = "/etc/pyos/repos"
+REMOTE = "/var/pkg/remote"
+CACHE = "/var/pkg/cache"
 # zonas que ningún paquete puede tocar: la base de datos y el repositorio de pkg (falsificar
 # un registro permitiría reclamar o borrar ficheros ajenos) y el arranque
 FORBIDDEN_DIRS = ("/var/pkg/", "/boot/", "/proc/", "/dev/")
+# 4.0.0 (auditoría, B6): un paquete de TERCEROS (PYOSPKG 3) solo trae programas y datos. Fuera
+# de estas carpetas podría dejar configuración de root que el sistema cree (/etc/svc/*.svc con
+# el uid de netd, /etc/pyos/repos, /etc/pyos/quotas...) y saltarse el techo de lo que declaró.
+PKG3_PREFIXES = SYSTEM_PREFIXES + ("/usr/local/", "/opt/")
 NAME_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789-_."
 
 
@@ -83,12 +106,46 @@ def parse_pkg2(data):
     return meta, files
 
 
+def parse_pkg3(data):
+    """PYOSPKG 3 (4.0): como el 2, pero verificado con el anillo de claves de terceros."""
+    pos = len(b"PYOSPKG 3\n")
+    blobs = []
+    for want in ("manifest", "sig"):
+        nl = data.find(b"\n", pos)
+        head = data[pos:nl].decode("ascii", "replace").split(" ") if nl >= 0 else []
+        if len(head) != 2 or head[0] != want or not head[1].isdigit():
+            raise BadPackage(tr("se esperaba '%s <tamaño>'") % want)
+        size = int(head[1])
+        pos = nl + 1
+        if pos + size > len(data):
+            raise BadPackage(tr("paquete truncado"))
+        blobs.append(data[pos:pos + size])
+        pos += size
+    ok, m = _check(syscall(SYS_PKG_VERIFY3, blobs[0], blobs[1]))
+    if not ok:
+        raise BadPackage("firma: " + m)
+    meta, files = parse_files(data, pos, {"name": m["name"], "version": m["version"],
+                                         "depends": " ".join(m["depends"]), "signed": m["key_id"],
+                                         "issuer": m["issuer"], "publisher": m["publisher"],
+                                         "conflicts": " ".join(m["conflicts"]), "caps": " ".join(m["caps"]),
+                                         "format": "3"})
+    want = dict((p, (sha, size)) for p, sha, size in m["files"])
+    if sorted(want) != sorted(p for p, b in files):
+        raise BadPackage(tr("los ficheros no son los del manifiesto firmado"))
+    for path, blob in files:
+        if len(blob) != want[path][1] or _sha256(blob) != want[path][0]:
+            raise BadPackage(tr("%s no coincide con su hash firmado") % path)
+    return meta, files
+
+
 def parse_pkg(data):
     """bytes -> (meta, [(ruta, datos)]). Valida cabecera, tamaños y rutas."""
+    if data.startswith(b"PYOSPKG 3\n"):
+        return parse_pkg3(data)
     if data.startswith(b"PYOSPKG 2\n"):
         return parse_pkg2(data)
     if not data.startswith(b"PYOSPKG 1\n"):
-        raise BadPackage(tr("cabecera PYOSPKG 1 o 2 no encontrada"))
+        raise BadPackage(tr("cabecera PYOSPKG 1, 2 o 3 no encontrada"))
     return parse_files(data, len(b"PYOSPKG 1\n"), {})
 
 
@@ -117,6 +174,8 @@ def parse_files(data, pos, meta):
             size = int(parts[2])
             if not path.startswith("/") or ".." in path.split("/") or "" in path.split("/")[1:] \
                     or path in PROTECTED or path.startswith(FORBIDDEN_DIRS) or len(path) > 255:
+                raise BadPackage(tr("ruta no permitida: ") + path)
+            if meta.get("format") == "3" and not path.startswith(PKG3_PREFIXES):
                 raise BadPackage(tr("ruta no permitida: ") + path)
             if pos + size + 1 > len(data) or data[pos + size:pos + size + 1] != b"\n":
                 raise BadPackage(tr("tamaño incorrecto en ") + path)
@@ -212,6 +271,9 @@ def install(target, db, idx, stack=None):
     stack = stack or []
     if target.endswith(".pkg") and "/" in target:
         data = read_file(target)
+    elif target in idx and idx[target][0] is None:          # 4.0: de un repositorio remoto
+        print(tr("pkg: descargando %s %s de %s") % (target, idx[target][1]["version"], idx[target][2][0]))
+        data = read_file(download(target, idx[target][2]))
     elif target in idx:
         data = read_file(idx[target][0])
     else:
@@ -226,7 +288,16 @@ def install(target, db, idx, stack=None):
         if path.startswith(SYSTEM_PREFIXES) and exists(path) and not exists(local_path(path)):
             print(tr("pkg: conflicto: %s ya existe y no pertenece a ningún paquete (es del sistema)") % path)
             return 1
+    declared = [(p, local_path(p)) for p, b in files]
     files = [(local_path(p), b) for p, b in files]
+    for c in meta.get("conflicts", "").split():
+        if c in db:
+            print(tr("pkg: %s choca con %s, que está instalado") % (name, c))
+            return 1
+    for other in db:
+        if name in db[other][0].get("conflicts", "").split():
+            print(tr("pkg: %s choca con %s (instalado)") % (name, other))
+            return 1
     if name in db and db[name][0].get("version") == meta["version"]:
         print(tr("pkg: %s %s ya está instalado") % (name, meta["version"]))
         return 0
@@ -235,6 +306,9 @@ def install(target, db, idx, stack=None):
             print(tr("pkg: dependencia circular: %s") % " -> ".join(stack + [dep]))
             return 1
         if dep not in db:
+            if dep not in idx:
+                print(tr("pkg: dependencia imposible: %s necesita %s, que no está en ningún repositorio") % (name, dep))
+                return 1
             print(tr("pkg: instalando dependencia %s") % dep)
             if install(dep, db, idx, stack + [name]) != 0:
                 return 1
@@ -247,7 +321,8 @@ def install(target, db, idx, stack=None):
             # como dpkg: un paquete no sobrescribe ficheros del sistema base ni del usuario
             print(tr("pkg: conflicto: %s ya existe y no pertenece a ningún paquete") % path)
             return 1
-    rec = "".join("%s: %s\n" % (k, meta.get(k, "")) for k in ("name", "version", "description", "depends"))
+    rec = "".join("%s: %s\n" % (k, meta.get(k, "")) for k in ("name", "version", "description", "depends",
+                                                              "conflicts", "caps", "signed", "format"))
     rec += "".join(p + "\n" for p, b in files)
     new = set(p for p, b in files)
     tx_begin()
@@ -264,6 +339,9 @@ def install(target, db, idx, stack=None):
     plan.append("db: %s %s" % (STAGE + "/record", name))
     tx_commit(plan)
     db[name] = (meta, [p for p, b in files])
+    if meta.get("format") == "3":
+        set_ceiling(name, declared, meta.get("caps", "").split())
+    history("instalar", name, meta["version"], meta.get("signed") or "-")
     print(tr("pkg: instalado %s %s (%d ficheros, %s)") % (
         name, meta["version"], len(files),
         tr("firma verificada: ") + meta["signed"] if meta.get("signed") else tr("sin firma: paquete local")))
@@ -381,6 +459,152 @@ def rollback(name, db):
     return 0
 
 
+# ------------------------------------------------------------------ 4.0: techo, historial, claves
+def _policy_lines(drop):
+    try:
+        lines = read_file(APP_POLICY).decode().splitlines()
+    except OSError:
+        lines = ["# Políticas por aplicación (techo de capacidades). Las líneas «# pkg:» las mantiene pkg."]
+    return [l for l in lines if not l.rstrip().endswith("# pkg:" + drop)]
+
+
+def set_ceiling(name, declared, caps):
+    """Cada programa (.py) del paquete queda con el techo de lo que declaró."""
+    lines = _policy_lines(name)
+    spec = ",".join(caps) or "-"
+    for path, local in declared:
+        if path.endswith(".py"):
+            for p in sorted(set([path, local])):
+                lines.append("%s max=%s # pkg:%s" % (p, spec, name))
+    write_file(APP_POLICY, "\n".join(lines) + "\n")
+
+
+def drop_ceiling(name):
+    try:
+        read_file(APP_POLICY)
+    except OSError:
+        return
+    write_file(APP_POLICY, "\n".join(_policy_lines(name)) + "\n")
+
+
+def history(op, name, version, key):
+    try:
+        write_file(HISTORY, "%d %s %s %s %s uid=%d\n" % (int(time()), op, name, version, key, syscall(114)),
+                   append=True)
+    except OSError as e:
+        eprint(tr("pkg: no se pudo anotar el historial: %s") % e)
+
+
+def keys_text():
+    try:
+        return read_file(PKGKEYS).decode()
+    except OSError:
+        return "# Anillo de claves de TERCEROS de PyOS (pkg clave añadir/revocar). No vale para UC.\n"
+
+
+def keys_cmd(argv):
+    text = keys_text()
+    if len(argv) == 2:                                   # pkg claves
+        rev = [l.split()[1] for l in text.splitlines() if l.startswith("revoke ")]
+        n = 0
+        for l in text.splitlines():
+            w = l.split()
+            if len(w) >= 3 and w[0] == "key":
+                n += 1
+                print("%-24s %s  %s%s" % (w[1], w[2][:16] + "...", " ".join(w[3:]),
+                                          tr("  [REVOCADA]") if w[1] in rev else ""))
+        if not n:
+            print(tr("(ninguna clave de terceros: solo se instalan paquetes del sistema y locales sin firma)"))
+        return 0
+    if len(argv) >= 5 and argv[2] in ("añadir", "anadir"):
+        kid, pub = argv[3], argv[4].lower()
+        if len(pub) != 64 or any(c not in "0123456789abcdef" for c in pub) or not valid_name(kid):
+            print(tr("pkg: clave no válida (id: minúsculas y cifras; pubkey: 64 cifras hex)"))
+            return 2
+        if ("revoke %s" % kid) in text.splitlines():
+            print(tr("pkg: %s está revocada; quita antes la línea «revoke %s» de %s si de verdad quieres") % (kid, kid, PKGKEYS))
+            return 1
+        lines = [l for l in text.splitlines() if not (l.startswith("key ") and l.split()[1:2] == [kid])]
+        lines.append("key %s %s %s" % (kid, pub, " ".join(argv[5:]) or kid))
+        write_file(PKGKEYS, "\n".join(lines) + "\n")
+        history("clave-añadir", kid, pub[:16], "-")
+        print(tr("pkg: clave de terceros %s añadida (solo para paquetes; nunca para UC)") % kid)
+        return 0
+    if len(argv) == 4 and argv[2] == "revocar":
+        lines = text.splitlines() + ["revoke %s" % argv[3]]
+        write_file(PKGKEYS, "\n".join(lines) + "\n")
+        history("clave-revocar", argv[3], "-", "-")
+        print(tr("pkg: clave %s revocada: sus paquetes ya no se pueden instalar ni verificar") % argv[3])
+        return 0
+    print(tr("uso: pkg claves | pkg clave añadir <id> <pubkey hex> [editor] | pkg clave revocar <id>"))
+    return 2
+
+
+# ------------------------------------------------------------------ 4.0: repositorios remotos
+def repos():
+    out = []
+    try:
+        for l in read_file(REPOS).decode().splitlines():
+            w = l.split("#", 1)[0].split()
+            if len(w) == 2 and valid_name(w[0]) and (w[1].startswith("https://") or w[1].startswith("file:///")):
+                out.append((w[0], w[1].rstrip("/")))
+    except OSError:
+        pass
+    return out
+
+
+def fetch(url, limit=8 * 1024 * 1024):
+    if url.startswith("file://"):
+        return read_file(url[len("file://"):])
+    include("/lib/https.py")
+    st, body = https_get(url)
+    if st != 200:
+        raise OSError(5, tr("HTTP %s en %s") % (st, url))
+    if len(body) > limit:
+        raise OSError(27, tr("demasiado grande: %s") % url)
+    return body
+
+
+def update_remote():
+    ensure_dirs(REMOTE + "/x")
+    n = 0
+    for name, url in repos():
+        try:
+            data = fetch(url + "/INDEX", 1024 * 1024)
+            write_file(REMOTE + "/" + name + ".index", data)
+            n += 1
+            print(tr("pkg: %s: índice actualizado (%d paquetes)") % (name, len([l for l in data.decode().splitlines() if l.strip()])))
+        except (OSError, UnicodeDecodeError) as e:
+            print(tr("pkg: %s: %s") % (name, e))
+    return 0 if n or not repos() else 1
+
+
+def remote_index():
+    """{paquete: (repo, url, versión, fichero, sha256)} de los índices descargados."""
+    out = {}
+    for name, url in repos():
+        try:
+            lines = read_file(REMOTE + "/" + name + ".index").decode().splitlines()
+        except (OSError, UnicodeDecodeError):
+            continue
+        for l in lines:
+            w = l.split()
+            if len(w) == 4 and valid_name(w[0]) and len(w[3]) == 64 and "/" not in w[2] and w[2].endswith(".pkg"):
+                out.setdefault(w[0], (name, url, w[1], w[2], w[3]))
+    return out
+
+
+def download(name, entry):
+    repo, url, version, fname, sha = entry
+    data = fetch(url + "/" + fname)
+    if _sha256(data) != sha:
+        raise BadPackage(tr("%s: no coincide con el sha256 del índice de %s") % (fname, repo))
+    ensure_dirs(CACHE + "/x")
+    path = CACHE + "/" + fname
+    write_file(path, data)
+    return path
+
+
 def remove(name, db):
     if name not in db:
         print(tr("pkg: %s no está instalado") % name)
@@ -396,6 +620,8 @@ def remove(name, db):
     save_prev(name, db)
     tx_begin()
     tx_commit(["delete: " + f for f in db[name][1]] + ["dbdel: " + name])
+    drop_ceiling(name)
+    history("quitar", name, db[name][0].get("version", "?"), "-")
     print(tr("pkg: desinstalado %s (pkg rollback %s lo reinstala)") % (name, name))
     return 0
 
@@ -405,7 +631,7 @@ def verify(name, db, idx):
         print(tr("pkg: %s no está instalado") % name)
         return 1
     meta = db[name][0]
-    if name not in idx or idx[name][1]["version"] != meta.get("version"):
+    if name not in idx or idx[name][0] is None or idx[name][1]["version"] != meta.get("version"):
         print(tr("pkg: no hay copia de %s %s en el repositorio para comparar") % (name, meta.get("version")))
         return 1
     m, files = parse_pkg(read_file(idx[name][0]))
@@ -425,7 +651,8 @@ def verify(name, db, idx):
 def main(argv):
     if len(argv) < 2 or argv[1] in ("-h", "--help", "help"):
         print(tr("uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P | recuperar"))
-        print(tr("     (repositorio local en %s; PyOS no tiene red)") % REPO)
+        print(tr("     claves | clave añadir <id> <pubkey> [editor] | clave revocar <id> | historial [n] | repos | actualizar"))
+        print(tr("     (repositorio local en %s; remotos en %s)") % (REPO, REPOS))
         return 0
     cmd = argv[1]
     arg = argv[2] if len(argv) > 2 else None
@@ -437,6 +664,24 @@ def main(argv):
         print(tr("pkg: hay una operación a medias; se completa al arrancar o con: elevar pkg recuperar"))
     if cmd == "recuperar":
         return 0
+    if cmd in ("claves", "clave"):
+        return keys_cmd(argv)
+    if cmd == "historial":
+        try:
+            lines = read_file(HISTORY).decode().splitlines()
+        except OSError:
+            lines = []
+        for l in lines[-int(arg or 50):]:
+            print(l)
+        if not lines:
+            print(tr("(historial vacío)"))
+        return 0
+    if cmd == "repos":
+        for name, url in repos() or [(tr("(ninguno)"), REPOS)]:
+            print("%-12s %s" % (name, url))
+        return 0
+    if cmd == "actualizar":
+        return update_remote()
     db = installed()
     try:
         if cmd == "list":
@@ -447,6 +692,9 @@ def main(argv):
                                            " [sistema]" if is_system(db, n) else ""))
             return 0
         idx = repo_index()
+        for n, entry in remote_index().items():
+            if n not in idx:
+                idx[n] = (None, {"name": n, "version": entry[2], "description": tr("(repositorio %s)") % entry[0]}, entry)
         if cmd == "avail":
             for n in sorted(idx):
                 m = idx[n][1]

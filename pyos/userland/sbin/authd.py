@@ -32,16 +32,36 @@
 # Cada cuenta entra en la cabecera cuando se pone su contraseña o, si faltaba, la primera vez
 # que inicia sesión; al quitarla, sale.
 # Al arrancar repite la migración de datos 2.x -> 3.0 (idempotente, D16).
+# 4.0.0: con "v": 1 en el mensaje responde con el contrato versionado de /lib/svcapi.py
+# (docs/API_SERVICIOS.md); sin "v", exactamente como en la 3.x.
 include("/lib/caps.py")
 include("/lib/auth.py")
 include("/lib/secureui.py")
+include("/lib/svcapi.py")
 
-OUTPUT_MAX = 64 * 1024
+# 4.0.0 (auditoría, A14): la salida tiene que caber en UN mensaje de canal (64 KiB con su
+# cabecera); se mide ya codificada, porque un byte no válido pasa a ser «�» (3 bytes).
+OUTPUT_MAX = 48 * 1024
 TRIES = 3
 FAIL_DELAY_MS = 1500
+# 4.0.0 (auditoría, A2/A3/A12): authd atiende varias conexiones a la vez y no se bloquea.
+RECV_MS = 2000                    # plazo de cada cliente para enviar su petición
+MAX_CONNS = 24                    # conexiones abiertas a la vez (authd tiene 64 descriptores)
+UID_CONNS = 4                     # de ellas, de un mismo uid de persona
+USER_UID_MIN = 1000
+UI_TIMEOUT_MS = 120000            # la pantalla de confianza se rinde si nadie contesta
+COOLDOWN_MS = 5000                # tras una petición cancelada o sin respuesta, ese uid espera
+COOLDOWN_MAX_MS = 60000           # (el doble cada vez, hasta este máximo; se olvida al aprobar)
+MAX_WORKERS = 4                   # órdenes elevadas en marcha a la vez
+CMD_WIDTH = 60                    # la orden se muestra entera, en líneas de este ancho
+CMD_LINES = 12                    # ... y si no cabe en tantas, no se puede aprobar
+INTERPRETERS = ("/bin/python.py", "/bin/sh.py")
+COOLDOWN = {}                     # uid -> uptime_ms() hasta el que no se le abre otra petición
+CANCELS = {}                      # uid -> peticiones canceladas seguidas
 AUTOLOGIN_FILE = "/etc/pyos/autologin"
 CAP_TEXT = {
     "net.admin": "configurar la red",
+    "net.bind": "escuchar en puertos de red menores que 1024",
     "config": "cambiar la configuración del sistema",
     "svc.admin": "arrancar y parar servicios",
     "sys.nice": "cambiar la prioridad de cualquier proceso",
@@ -67,13 +87,50 @@ def account_by_uid(users, uid):
 
 
 def open_ui():
-    """Pantalla gráfica si LOOK la tiene; si no, la consola."""
+    """Pantalla gráfica si LOOK la tiene; si no, la consola. 4.0.0: con plazo (UI_TIMEOUT_MS)."""
     try:
         info = secure_begin("gfx")
-        return GfxUI(info if type(info) is dict else {})
+        ui = GfxUI(info if type(info) is dict else {})
     except OSError:
         secure_begin("tty")
-        return TtyUI()
+        ui = TtyUI()
+    ui.deadline = uptime_ms() + UI_TIMEOUT_MS
+    return ui
+
+
+def printable(text, limit=None):
+    """Lo que escribe quien pide, apto para la pantalla de confianza: sin caracteres de control
+    (una secuencia de escape podría borrar o fingir texto) y, si se da, acortado con «…»."""
+    if type(text) is not str:
+        text = str(text)
+    out = "".join(c if c >= " " and c != "\x7f" else "?" for c in text)
+    if limit is not None and len(out) > limit:
+        out = out[:limit - 1] + "…"
+    return out
+
+
+def shown_command(argv):
+    """La orden entera tal como se ejecutará: cada argumento visible (entre comillas si lleva
+    espacios o está vacío), partida en líneas de CMD_WIDTH. None si no cabe en CMD_LINES."""
+    words = []
+    for a in argv:
+        w = printable(a)
+        if w == "" or " " in w or '"' in w:
+            w = '"' + w.replace('"', '\\"') + '"'
+        words.append(w)
+    text = " ".join(words)
+    rows = [text[i:i + CMD_WIDTH] for i in range(0, len(text), CMD_WIDTH)] or [""]
+    return rows if len(rows) <= CMD_LINES else None
+
+
+def in_cooldown(uid):
+    until = COOLDOWN.get(uid)
+    if until is None:
+        return False
+    if uptime_ms() >= until:
+        del COOLDOWN[uid]
+        return False
+    return True
 
 
 def close_ui(ui):
@@ -100,13 +157,28 @@ def ask_admin(title, lines, requester, want_pw=False):
 
 
 def _ask_admin(title, lines, requester):
+    if in_cooldown(requester):
+        return None, None
+    got, cancelled = _ask_admin_ui(title, lines, requester)
+    if cancelled:
+        # 4.0.0 (A12): nadie la contestó o se canceló: el mismo uid no puede volver a ocupar la
+        # pantalla de confianza en seguida (un programa que la pidiera sin parar la bloquearía).
+        n = CANCELS.get(requester, 0)
+        CANCELS[requester] = n + 1
+        COOLDOWN[requester] = uptime_ms() + min(COOLDOWN_MS << n, COOLDOWN_MAX_MS)
+    elif got[0] is not None:
+        CANCELS.pop(requester, None)
+    return got
+
+
+def _ask_admin_ui(title, lines, requester):
     users = users_load()
     rname, racc = account_by_uid(users, requester)
     try:
         ui = open_ui()
     except OSError as e:
         klog("authd: no se puede mostrar la petición: %s" % e)
-        return None, None
+        return (None, None), False
     try:
         for attempt in range(TRIES):
             if racc is not None and racc["rol"] == "admin":
@@ -116,16 +188,16 @@ def _ask_admin(title, lines, requester):
                           ("password", tr("Contraseña"), True)]
             got = ui.ask(title, lines, fields)
             if got is None:
-                return None, None
+                return (None, None), True
             name = got.get("user", rname)
             acc = users.get(name)
             if acc is not None and acc["rol"] == "admin" and password_check(got["password"], acc["hash"]):
-                return name, got["password"]
+                return (name, got["password"]), False
             audit_log("login_fallido", "petición de administrador: contraseña incorrecta (%s)" % name,
                       requester)
             ui.notice(tr("Contraseña incorrecta."))
             sleep_ms(FAIL_DELAY_MS * (attempt + 1))
-        return None, None
+        return (None, None), False
     finally:
         close_ui(ui)
 
@@ -153,7 +225,10 @@ def run_captured(path, argv, uid, caps, cwd, groups=None):
     status = waitpid(pid)
     if type(status) in (list, tuple):
         status = status[-1]
-    return status, out.decode("utf-8", "replace")
+    text = out.decode("utf-8", "replace")
+    while len(text.encode("utf-8")) > OUTPUT_MAX:      # A14: cabe en un mensaje
+        text = text[:len(text) - max(1, (len(text.encode("utf-8")) - OUTPUT_MAX) // 3)]
+    return status, text
 
 
 def op_elevate(msg, who):
@@ -170,35 +245,59 @@ def op_elevate(msg, who):
                   who["uid"])
         return {"error": tr("no se pueden conceder: %s") % ", ".join(map(str, bad))}
     reason = msg.get("reason") if type(msg.get("reason")) is str else ""
+    if len(cwd) > 1024:
+        return {"error": tr("petición no válida")}
+    if in_cooldown(who["uid"]):
+        return {"error": tr("espera unos segundos antes de volver a pedir permiso")}
+    if len(WORKERS) >= MAX_WORKERS:
+        return {"error": tr("demasiadas órdenes elevadas en marcha; prueba en un momento")}
     try:
         system = _check(syscall(SYS_STATFS, path)).get("volume") == "system"
     except OSError:
-        return {"error": tr("no existe %s") % path}
+        return {"error": tr("no existe %s") % printable(path, 200)}
+    if not argv or argv[0] != path:
+        argv = [path] + argv
+    # 4.0.0 (A9): un intérprete elevado ejecuta el script dentro de su proceso, así que el kernel
+    # solo ve el techo del intérprete. authd aplica también el de cada script de la orden.
+    limits = []
+    if path in INTERPRETERS:
+        for a in argv[1:]:
+            if a.startswith("-"):
+                continue
+            target = a if a.startswith("/") else cwd.rstrip("/") + "/" + a
+            top = app_ceiling(target)
+            if top is not None and exists(target):
+                limits.append((target, top))
+                want = [c for c in want if c in top]
+    rows = shown_command(argv)
+    if rows is None:
+        return {"error": tr("la orden es demasiado larga para mostrarla entera en la pantalla de confianza")}
     users = users_load()
     rname, _ = account_by_uid(users, who["uid"])
-    lines = [tr("El programa %s") % path,
+    # 4.0.0 (A8): la pantalla enseña lo que se va a ejecutar de verdad (orden y carpeta), no
+    # solo la ruta y un motivo que escribe quien lo pide.
+    lines = [tr("El programa %s") % printable(path, 200),
              tr("(del sistema, verificado)") if system else
              tr("¡ATENCIÓN! No es un programa del sistema: puede haberlo escrito cualquiera."),
              tr("pedido por %s (proceso %s)") % (rname or ("uid %d" % who["uid"]), who["pid"]),
-             tr("quiere permiso para:")]
-    lines += ["  · " + tr(CAP_TEXT.get(c, c)) for c in want]
+             tr("Orden:")]
+    lines += ["  " + r for r in rows]
+    lines.append(tr("Carpeta de trabajo: %s") % printable(cwd, 200))
+    for target, top in limits:
+        lines.append(tr("Límite de %s (apps.policy): %s") % (printable(target, 120), ", ".join(top) or "-"))
+    lines.append(tr("quiere permiso para:"))
+    lines += ["  · " + tr(CAP_TEXT.get(c, c)) for c in want] or ["  · -"]
     if reason:
-        lines.append(tr("Motivo: %s") % reason[:80])
-    if not argv or argv[0] != path:
-        argv = [path] + argv
-    shown = " ".join(argv[1:])[:80]
+        lines.append(tr("Motivo (lo escribe quien lo pide): %s") % printable(reason, 80))
+    shown = " ".join(argv[1:])[:200]
     admin = ask_admin(tr("PyOS · Permiso de administrador"), lines, who["uid"])
     if admin is None:
         audit_log("elevacion_rechazada", "%s %s -> %s" % (path, shown, ",".join(want)), who["uid"])
         return {"error": tr("permiso denegado")}
     caps = sorted(set(USER_CAPS) | set(want))
     audit_log("elevacion", "%s %s -> %s (aprobó %s)" % (path, shown, ",".join(want), admin), who["uid"])
-    try:
-        status, out = run_captured(path, argv, who["uid"], caps, cwd,
-                                   groups_of(rname) if rname else [])
-    except OSError as e:
-        return {"error": tr("no se pudo ejecutar %s: %s") % (path, e)}
-    return {"status": status, "output": out}
+    # 4.0.0 (A12): la orden corre en un proceso auxiliar de authd; authd sigue atendiendo.
+    return {"_run": (path, argv, who["uid"], caps, cwd, groups_of(rname) if rname else [])}
 
 
 def make_home(name, uid, perm=0o700):
@@ -421,7 +520,7 @@ def op_verify(msg, who):
 def op_setup(msg, who):
     """Primera cuenta (administrador). Solo si no hay ninguna."""
     if "auth" not in who["caps"]:
-        return {"error": tr("no permitido")}
+        return {"error": tr("no permitido"), "_code": E_PERM}
     users = users_load()
     if users:
         return {"error": tr("ya hay cuentas")}
@@ -453,10 +552,17 @@ def op_passwd(msg, who):
     old, new = msg.get("old"), msg.get("new")
     if type(new) is not str or len(new) < PASSWORD_MIN:
         return {"error": tr("la contraseña nueva es demasiado corta (mínimo %d caracteres)") % PASSWORD_MIN}
+    if in_cooldown(("pw", who["uid"])):
+        # 4.0.0 (auditoría, B3): antes authd dormía FAIL_DELAY_MS en su bucle tras cada fallo, y
+        # cualquier usuario podía tenerlo ocupado (y calculando PBKDF2) sin parar.
+        return {"error": tr("espera unos segundos antes de volver a pedir permiso")}
     if type(old) is not str or not password_check(old, acc["hash"]):
         audit_log("login_fallido", "cambio de contraseña: la actual no coincide", who["uid"])
-        sleep_ms(FAIL_DELAY_MS)
+        n = CANCELS.get(("pw", who["uid"]), 0)
+        CANCELS[("pw", who["uid"])] = n + 1
+        COOLDOWN[("pw", who["uid"])] = uptime_ms() + min(FAIL_DELAY_MS << n, COOLDOWN_MAX_MS)
         return {"error": tr("la contraseña actual no es correcta")}
+    CANCELS.pop(("pw", who["uid"]), None)
     acc["hash"] = password_hash(new)
     users_save(users)
     audit_log("usuario", "contraseña cambiada: %s" % name, who["uid"])
@@ -594,7 +700,7 @@ def op_recover(msg, who):
     """Modo recuperación (entrada del menú de arranque): nueva contraseña para un administrador
     sin pedir la anterior. Solo login, y solo si el kernel arrancó con mode=recuperacion."""
     if "auth" not in who["caps"] or not recovery_boot():
-        return {"error": tr("no permitido")}
+        return {"error": tr("no permitido"), "_code": E_PERM}
     name, pw = msg.get("user"), msg.get("password")
     users = users_load()
     acc = users.get(name) if type(name) is str else None
@@ -613,7 +719,7 @@ def op_autologin(msg, who):
     """Entrada automática, configurada por un administrador (fichero de uid 0, 600). La sesión
     tiene solo las capacidades de usuario: elevar sigue pidiendo la contraseña."""
     if "auth" not in who["caps"]:
-        return {"error": tr("no permitido")}
+        return {"error": tr("no permitido"), "_code": E_PERM}
     if recovery_boot():
         return {}
     try:
@@ -636,7 +742,7 @@ GUESTS = {}
 
 def op_guest(msg, who):
     if "auth" not in who["caps"]:
-        return {"error": tr("no permitido")}
+        return {"error": tr("no permitido"), "_code": E_PERM}
     uid = UID_GUEST
     while uid in GUESTS:
         uid += 1
@@ -655,10 +761,15 @@ def op_guest(msg, who):
 
 def op_guest_end(msg, who):
     if "auth" not in who["caps"]:
-        return {"error": tr("no permitido")}
+        return {"error": tr("no permitido"), "_code": E_PERM}
     uid = msg.get("uid")
-    home = GUESTS.pop(uid, None)
-    if home is not None:
+    if type(uid) is not int or not UID_GUEST <= uid < UID_GUEST + 1000:
+        return {"error": tr("petición no válida")}
+    # 4.0.0 (auditoría, A15): la carpeta se deduce del uid. Si authd se reinició durante la
+    # sesión, GUESTS está vacío y antes la carpeta del invitado se quedaba en el disco.
+    GUESTS.pop(uid, None)
+    home = "/home/.invitado-%d" % uid
+    if exists(home):
         remove_tree(home)
         audit_log("sesion_fin", "sesión de invitado terminada; datos borrados (uid %d)" % uid, uid)
     return {}
@@ -674,8 +785,10 @@ OPS = {"elevate": op_elevate, "verify": op_verify, "setup": op_setup, "passwd": 
 
 def handle(msg, who):
     if type(msg) is not dict:
-        return {"error": tr("petición no válida")}
+        return {"error": tr("petición no válida"), "_code": E_REQUEST}
     op = msg.get("op")
+    if type(op) is not str:                     # 4.0.0 (auditoría, A1): antes, TypeError y caída
+        return {"error": tr("petición no válida"), "_code": E_REQUEST}
     try:
         if op == "users":
             return op_users()
@@ -684,21 +797,145 @@ def handle(msg, who):
             return fn(msg, who)
     except (OSError, ValueError) as e:
         return {"error": str(e)}
-    return {"error": tr("operación desconocida")}
+    return {"error": tr("operación desconocida"), "_code": E_OP}
+
+
+CONTRACT = {
+    "elevate": {"cap": None, "desc": "lanza una orden con capacidades aprobadas en la pantalla de confianza"},
+    "verify": {"cap": "auth", "desc": "comprueba usuario y contraseña (login)"},
+    "setup": {"cap": "auth", "desc": "crea la primera cuenta de administrador (login)"},
+    "users": {"cap": None, "desc": "cuentas: nombre, uid, rol y carpeta"},
+    "passwd": {"cap": None, "desc": "cambia la propia contraseña"},
+    "user_add": {"cap": None, "desc": "crea una cuenta (pide un administrador)"},
+    "user_del": {"cap": None, "desc": "quita una cuenta (pide un administrador)"},
+    "guest": {"cap": "auth", "desc": "carpeta nueva para la sesión de invitado (login)"},
+    "guest_end": {"cap": "auth", "desc": "borra la carpeta del invitado (login)"},
+    "recover": {"cap": "auth", "desc": "contraseña nueva en modo recuperación (login)"},
+    "autologin": {"cap": "auth", "desc": "cuenta de entrada automática, si hay (login)"},
+    "groups": {"cap": None, "desc": "grupos: nombre, gid y miembros"},
+    "group_add": {"cap": None, "desc": "crea un grupo (pide un administrador)"},
+    "group_del": {"cap": None, "desc": "quita un grupo (pide un administrador)"},
+    "group_member": {"cap": None, "desc": "añade o saca a alguien de un grupo (pide un administrador)"},
+    "crypt": {"cap": None, "desc": "estado del cifrado del volumen de datos (experimental)"},
+    "crypt_on": {"cap": None, "desc": "cifra el volumen (experimental; pide un administrador)"},
+    "crypt_key": {"cap": None, "desc": "clave de recuperación nueva (pide un administrador)"},
+}
+
+
+def respond(msg, who):
+    """(respuesta, orden aprobada o None). La orden aprobada (op elevate) no se ejecuta aquí: la
+    ejecuta un proceso auxiliar (answer)."""
+    box = {}
+
+    def h(m):
+        rep = handle(m, who)
+        if type(rep) is dict and "_run" in rep:
+            box["run"] = rep.pop("_run")
+        return rep
+    if svc_is_v(msg):
+        return svc_v1(msg, "auth", CONTRACT, h), box.get("run")
+    return svc_legacy(h(msg)), box.get("run")
+
+
+WORKERS = {}                      # pid del proceso auxiliar -> descripción
+
+
+def run_worker(fd, job, legacy_v):  # legacy_v: True si la petición era v1
+    """En un proceso auxiliar (fork): ejecuta la orden aprobada, responde y termina."""
+    path, argv, uid, caps, cwd, groups = job
+    try:
+        status, out = run_captured(path, argv, uid, caps, cwd, groups)
+        rep = {"status": status, "output": out}
+    except OSError as e:
+        rep = {"error": tr("no se pudo ejecutar %s: %s") % (path, e)}
+    try:
+        chan_send(fd, svc_from_legacy(rep) if legacy_v else rep)
+    except OSError:
+        pass
+    exit(0)
+
+
+def reap_workers():
+    while WORKERS:
+        try:
+            pid, _ = waitpid(-1, True)
+        except OSError:
+            WORKERS.clear()
+            return
+        if pid == 0:
+            return
+        WORKERS.pop(pid, None)
+
+
+def answer(fd, msg, who):
+    """Atiende una petición. Devuelve True si fd ya no es asunto de este proceso."""
+    try:
+        rep, run = respond(msg, who)
+    except Exception as e:                      # A1: ninguna petición tira authd
+        klog("authd: error atendiendo a pid %s: %s: %s" % (who.get("pid"), type(e).__name__, e))
+        rep, run = {"error": tr("petición no válida")}, None
+    if run is not None:
+        try:
+            pid = fork()
+        except OSError as e:
+            rep = {"error": tr("no se pudo ejecutar %s: %s") % (run[0], e)}
+        else:
+            if pid == 0:
+                run_worker(fd, run, svc_is_v(msg))
+            WORKERS[pid] = run[0]
+            return True
+    try:
+        chan_send(fd, rep)                      # no bloqueante: si no lee, se queda sin respuesta
+    except OSError:
+        pass
+    return True
 
 
 def main(argv):
     lst = chan_listen("auth")
     migrate()
+    conns = {}                                  # fd -> (quién, plazo)
     while True:
+        reap_workers()
+        now = uptime_ms()
+        for fd in [f for f, c in conns.items() if now >= c[1]]:
+            klog("authd: el proceso %s conectó y no envió nada en %d ms; se cierra" % (
+                conns[fd][0].get("pid", "?"), RECV_MS))
+            close(fd)
+            del conns[fd]
         try:
-            fd, pid = chan_accept(lst)
+            r, _ = poll([lst] + list(conns), [], 200)
         except OSError:
             continue
-        try:
-            who = peer(fd)
-            msg = chan_recv(fd)
-            chan_send(fd, handle(msg, who))
-        except (OSError, EOFError):
-            pass
-        close(fd)
+        if lst in r:
+            try:
+                fd, pid = chan_accept(lst)
+            except OSError:
+                fd = None
+            if fd is not None:
+                try:
+                    who = peer(fd)
+                    set_nonblock(fd)
+                except OSError:
+                    close(fd)
+                    who = None
+                if who is not None:
+                    uid = who.get("uid")
+                    mine = sum(1 for c in conns.values() if c[0].get("uid") == uid)
+                    if len(conns) >= MAX_CONNS or (type(uid) is int and uid >= USER_UID_MIN
+                                                   and mine >= UID_CONNS):
+                        klog("authd: demasiadas conexiones (uid %s); se cierra la del proceso %s" % (uid, pid))
+                        close(fd)
+                    else:
+                        conns[fd] = (who, uptime_ms() + RECV_MS)
+        for fd in r:
+            if fd == lst or fd not in conns:
+                continue
+            who = conns.pop(fd)[0]
+            try:
+                msg = chan_recv(fd)
+            except (EOFError, OSError):
+                close(fd)
+                continue
+            answer(fd, msg, who)
+            close(fd)

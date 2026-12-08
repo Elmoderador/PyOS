@@ -6,6 +6,12 @@ from ..errors import KError, EAGAIN
 from .process import ZOMBIE
 
 MAX_PROCS = 64
+# 4.0.0 (auditoría, A13): las cuentas de personas (uid >= USER_UID_MIN) no pueden llenar la
+# tabla: cada una tiene como mucho UID_MAX_PROCS procesos vivos y, entre todas, quedan siempre
+# SYSTEM_RESERVE huecos para los servicios, login y authd.
+USER_UID_MIN = 1000
+UID_MAX_PROCS = 32
+SYSTEM_RESERVE = 12
 
 
 class ProcessTable(object):
@@ -18,9 +24,16 @@ class ProcessTable(object):
     def alive_count(self):
         return len([q for q in self.procs.values() if q.state != ZOMBIE])
 
-    def check_capacity(self, msg=None):
-        """KError(EAGAIN) si ya hay `max_procs` procesos vivos (los zombis no cuentan)."""
-        if self.alive_count() >= self.max_procs:
+    def check_capacity(self, msg=None, uid=None):
+        """KError(EAGAIN) si ya hay `max_procs` procesos vivos (los zombis no cuentan) o, para
+        un proceso de persona (uid), si ese uid o todas las personas juntas llegan a su límite."""
+        alive = [q for q in self.procs.values() if q.state != ZOMBIE]
+        full = len(alive) >= self.max_procs
+        if not full and uid is not None and uid >= USER_UID_MIN:
+            users = [q for q in alive if getattr(q, "uid", 0) >= USER_UID_MIN]
+            full = (sum(1 for q in users if q.uid == uid) >= UID_MAX_PROCS
+                    or len(users) >= self.max_procs - SYSTEM_RESERVE)
+        if full:
             raise KError(EAGAIN, msg) if msg is not None else KError(EAGAIN)
 
     def peek_pid(self):
