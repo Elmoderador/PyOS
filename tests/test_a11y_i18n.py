@@ -367,7 +367,9 @@ def test_las_imagenes_llevan_formato_2_y_ocupan_menos():
     assert f["/usr/share/locale/en-GB/look.cat"].startswith(b"#PYOS-CAT 1")     # variante: claves
     # 4.0.0: 360 KiB -> 460 KiB. Los ~190 textos nuevos de la 4.0 (Control Center, cortafuegos,
     # paquetes de terceros) suben los catálogos; con los 8 idiomas traducidos se estiman ~430 KiB
-    assert sum(len(v) for v in f.values()) < 460 * 1024
+    # 5.0.0: 460 KiB -> 520 KiB. Bloque UX (pantallas de inicio de sesión en 8 idiomas) y bloques
+    # B–E (~95 textos más: perfiles, atajos, iconos, panel de apps): medido 493 KiB.
+    assert sum(len(v) for v in f.values()) < 520 * 1024
 
 
 def test_nombres_largos_de_iconos_en_dos_lineas():

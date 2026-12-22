@@ -22,6 +22,47 @@ import time
 IMG = sys.argv[1] if len(sys.argv) > 1 else "build/uefi/pyos-uefi.img"
 OUTDIR = os.environ.get("PYOS_SMOKE_OUT", "build/uefi")
 
+# Marcadores del arranque. 5.0.0 pasó el cargador al inglés (registro técnico) y el selector al
+# idioma del sistema; las imágenes de versiones anteriores siguen en castellano. La frase de la
+# marca ("Your rules.") es la misma en todos los idiomas de 5.0.0.
+SELECTOR = ("Your rules.", "Esperando tu elecci")
+TERM_MODE = ("Boot mode: PyOS Term", "Modo de arranque: PyOS Term")
+RECOVERY_MODE = ("Boot mode: PyOS Term (recovery)", "Modo de arranque: PyOS Term (recuperación)")
+KERNEL_JUMP = ("jumping to kernel_main", "saltando a kernel_main")
+# 5.0.0 (U2): el registro técnico del kernel también pasó al inglés.
+HALTED = ("System halted.", "Sistema detenido")
+INIT_STARTED = ("init: started /sbin/init.py", "init: lanzado /sbin/init.py")
+GFX_SCREEN = ("gfx: screen for", "gfx: pantalla para")
+DESKTOP_READY = ("look: desktop ready", "escritorio listo")
+# 5.0.0: un disco nuevo sale en inglés hasta que se elige idioma; los de antes, en castellano.
+ACCOUNT_NAME = ("Name (lower", "Nombre (min")
+PASSWORD = ("Password", "Contrase")
+REPEAT = ("Repeat", "Repite")
+USER = ("User: ", "Usuario: ")
+LEFT_LOOK = ("you left PyOS LOOK", "has salido de PyOS LOOK")
+DESKTOP_READY_MS = r"(?:look: desktop ready in|escritorio listo en) (\d+) ms"
+
+
+def spanish(img):
+    """5.0.0: deja la imagen (una COPIA) en castellano, como salía hasta la 4.0.0, para los arneses
+    que comprueban textos de la interfaz en castellano (un disco nuevo ya sale en inglés)."""
+    import subprocess
+    import tempfile
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "qa"))
+    from meter_fichero_uefi import esp_offset
+    from pyos.tools.mkuefi import add_data_files
+    target = "%s@@%d" % (img, esp_offset(img))
+    with tempfile.TemporaryDirectory() as d:
+        disk = os.path.join(d, "disk.img")
+        subprocess.run(["mcopy", "-n", "-i", target, "::/pyos/disk.img", disk], check=True)
+        add_data_files(disk, {"/etc/pyos.conf": b"[sys]\nidioma = es-ES\n"})
+        subprocess.run(["mcopy", "-o", "-n", "-i", target, disk, "::/pyos/disk.img"], check=True)
+
+
+def seen(log, alts):
+    """¿Aparece en `log` alguna de las alternativas?"""
+    return any(a in log for a in alts)
+
 
 def read_ppm(path):
     data = open(path, "rb").read()
@@ -84,8 +125,11 @@ class VM(object):
         self.dec = codecs.getincrementaldecoder("utf-8")("replace")
 
     def expect(self, token, timeout=600):
+        """Espera `token` (str/bytes) o la primera de varias alternativas (tupla), p. ej. el texto
+        de 5.0.0 y el de versiones anteriores del cargador."""
         end = time.time() + timeout
-        tok = token.encode() if isinstance(token, str) else token
+        alts = token if isinstance(token, tuple) else (token,)
+        toks = [t.encode() if isinstance(t, str) else t for t in alts]
         while time.time() < end:
             try:
                 c = self.s.recv(65536)
@@ -98,8 +142,10 @@ class VM(object):
                 sys.stdout.flush()
             except socket.timeout:
                 pass
-            i = self.buf.find(tok)
-            if i >= 0:
+            hits = [(self.buf.find(t), t) for t in toks]
+            hits = [h for h in hits if h[0] >= 0]
+            if hits:
+                i, tok = min(hits)
                 self.buf = self.buf[i + len(tok):]
                 return True
             if self.p.poll() is not None:
@@ -145,10 +191,10 @@ def main():
         disk = os.path.join(d, "disk.img")
         shutil.copy(IMG, disk)
         vm = VM(disk, d)
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         print("\n=== selector tras %.0f s ===" % (time.time() - t0))
         vm.send_raw(b"2")                      # PyOS Term, por la UART
-        vm.expect("Modo de arranque: PyOS Term")
+        vm.expect(TERM_MODE)
         vm.expect("root@pyos:/root# ")
         print("\n=== shell tras %.0f s ===" % (time.time() - t0))
         for cmd in ["hwinfo", "cat /proc/cpuinfo", "echo persistencia-uefi > /root/u.txt",
@@ -161,23 +207,24 @@ def main():
         vm.expect("PyOS", 300)
         vm.expect("root@pyos:/root# ", 300)
         vm.monitor("system_powerdown")         # botón de encendido ACPI
-        vm.expect("Sistema detenido", 300)
+        vm.expect(HALTED, 300)
         rc = vm.wait_exit()
         log = vm.log.decode("utf-8", "replace")
         assert "ACPI PM timer" in log and "PVM íntegra" in log and "soy el hijo tras exec()" in log
         # 2.0: la HAL UEFI cumple el mismo contrato que la emulada, con sus opcionales reales
-        assert "hal: contrato v1; opcionales:" in log and "no cumple el contrato" not in log
+        hal = "hal: contract v1; optional:" if "hal: contract v1; optional:" in log else "hal: contrato v1; opcionales:"
+        assert hal in log and "no cumple el contrato" not in log
         for cap in ("uart", "kbd", "framebuffer", "nic"):
-            assert cap in log.split("hal: contrato v1; opcionales:", 1)[1].split("\n", 1)[0], cap
-        assert "acpi: botón de encendido pulsado" in log, "ACPI power button"
-        assert "instalado juegos 1.0" in log and "activo:" in log
+            assert cap in log.split(hal, 1)[1].split("\n", 1)[0], cap
+        assert seen(log, ("acpi: power button pressed", "acpi: botón de encendido pulsado")), "ACPI power button"
+        assert "instalado juegos 1." in log and "activo:" in log
         assert "distribución 'us'" in log and "no hay kernel Linux" in log
         assert "inet 10.0.2.15" in log and "2 enviados, 2 recibidos" in log and "HTTP 200" in log
         print("\n=== primer arranque OK (%.0f s), QEMU rc=%s ===" % (time.time() - t0, rc))
         vm = VM(disk, d)
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         vm.sendkeys("1")                       # PyOS LOOK, con el teclado PS/2 (firmware -> selector)
-        vm.expect("gfx: pantalla para", 600)
+        vm.expect(GFX_SCREEN, 600)
         vm.pause(20)
         shot = os.path.join(d, "look.ppm")
         vm.monitor("screendump " + shot)
@@ -204,7 +251,7 @@ def main():
         for k in ("up", "up", "up", "ret"):
             vm.monitor("sendkey " + k)
             vm.pause(2)
-        vm.expect("has salido de PyOS LOOK", 600)
+        vm.expect(LEFT_LOOK, 600)
         vm.expect("root@pyos:/root# ")
         print("\n=== LOOK en UEFI OK (%.0f s) ===" % (time.time() - t0))
         for cmd in ["cat /root/u.txt", "cat /root/lu.txt", "pkg list", "tresenraya"]:
@@ -217,12 +264,12 @@ def main():
         assert "persistencia-uefi" in log and "juegos" in log and "Tú eres X" in log
         assert "\nlook-uefi" in log.replace("\r", ""), "el terminal de LOOK no ejecutó la orden"
         vm.send("halt")
-        vm.expect("Sistema detenido", 300)
+        vm.expect(HALTED, 300)
         vm.wait_exit()
         print("\n=== segundo arranque OK (%.0f s) ===" % (time.time() - t0))
         if LINUX_DISK:
             vm = VM(disk, d, LINUX_DISK)
-            vm.expect("Esperando tu elecci")
+            vm.expect(SELECTOR)
             log = vm.log.decode("utf-8", "replace")
             m = re.search(r"(\d)\. (Alpine Linux|Ubuntu|Arch Linux|Kali Linux|Debian)", log)
             assert m, "el selector no listó la distribución del segundo disco"

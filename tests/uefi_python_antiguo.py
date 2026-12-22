@@ -16,7 +16,8 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from uefi_smoke import VM  # noqa: E402
+from uefi_smoke import VM, SELECTOR, TERM_MODE, HALTED  # noqa: E402
+import uefi_smoke as us_  # noqa: E402
 
 IMG, OLD_EFI = sys.argv[1], sys.argv[2]
 ANA = "ana@pyos:"
@@ -32,21 +33,22 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         disk = os.path.join(d, "disk.img")
         shutil.copy(IMG, disk)
+        us_.spanish(disk)        # 5.0.0: estos textos se comprueban en castellano
         subprocess.run(["mcopy", "-o", "-i", "%s@@1048576" % disk, OLD_EFI, "::/EFI/Tools/Python.efi"],
                        check=True)
         vm = VM(disk, d, rng="virtio")
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         vm.send_raw(b"2")
-        vm.expect("Modo de arranque: PyOS Term")
-        answer(vm, "Nombre (min", "ana")
-        answer(vm, "Contrase", "claveuno1234")
-        answer(vm, "Repite", "claveuno1234")
+        vm.expect(TERM_MODE)
+        answer(vm, us_.ACCOUNT_NAME, "ana")
+        answer(vm, us_.PASSWORD, "claveuno1234")
+        answer(vm, us_.REPEAT, "claveuno1234")
         vm.expect(ANA, 1800)
         for cmd in ("usuarios yo", "usuarios cifrado", "usuarios cifrar"):
             vm.send(cmd)
             vm.expect(ANA, 900)
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 600)
+        vm.expect(HALTED, 600)
         vm.wait_exit()
         log = vm.log.decode("utf-8", "replace")
         assert "el Python.efi de este equipo no lleva el parche de entropía" in log

@@ -75,7 +75,7 @@ class ImageLoader(object):
         except KError as e:
             aspace.destroy()
             if e.errno == ENOEXEC:
-                self.log("exec: rechazado %s" % e.args[1], "warn")
+                self.log("exec: rejected %s" % e.args[1], "warn")
             raise
         except Exception:
             aspace.destroy()

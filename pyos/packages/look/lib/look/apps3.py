@@ -272,6 +272,7 @@ class UpdateNotice(Window):
     teclado (Tab, Intro, Esc) y no se cierra solo."""
     icon = "update"
     resizable = False
+    log = ""                                    # salida de la instalación (Detalles)
 
     def __init__(self, data):
         Window.__init__(self, tr("Actualización disponible"), 600, 330)
@@ -386,7 +387,8 @@ class UpdateNotice(Window):
                                    "/bin/uc.py", ["uc", "buscar"], home_dir() + "/novedades.txt"))
 
     def details(self):
-        self.wm.message(tr("Detalles"), getattr(self, "log", "") or self.detail or "-")
+        # 5.0.0: getattr no existe en la PVM (el botón «Detalles» se caía con NameError)
+        self.wm.message(tr("Detalles"), self.log or self.detail or "-")
 
 
 def show_update(wm, data):
@@ -409,15 +411,54 @@ class NotifyPanel(Window):
     min_h = 220
 
     def __init__(self, lines=None):
-        Window.__init__(self, tr("Avisos"), 560, 400)
+        Window.__init__(self, tr("Avisos"), 600, 420)
+        self.sel = 0
         self.on_resize()
 
     def on_resize(self):
         self.buttons = []
-        items = [(tr("Limpiar"), self.clear)]
+        items = [(tr("Limpiar"), self.clear), (tr("Silenciar este tipo"), self.toggle_silence)]
+        if silenced_sources():
+            items.append((tr("Quitar silencios (%d)") % len(silenced_sources()), self.unsilence))
         if self.wm is not None and self.wm.update_data is not None:
             items.insert(0, (tr("Ver la actualización"), self.open_update, True))
         self.button_row(8, 8, items, h=28)
+
+    def notes(self):
+        return list(reversed(self.wm.notes)) if self.wm is not None else []
+
+    def toggle_silence(self):
+        """5.0.0 (función 11): los avisos de esta fuente (una app, las actualizaciones, los
+        servicios) dejan de saltar; siguen apuntándose aquí."""
+        notes = self.notes()
+        if not notes:
+            return
+        src = note_source(notes[min(self.sel, len(notes) - 1)][0])
+        cur = silenced_sources()
+        cur = [x for x in cur if x != src] if src in cur else cur + [src]
+        SETTINGS["avisos_silenciados"] = ",".join(cur)
+        save_settings()
+        self.on_resize()
+        self.redraw()
+
+    def unsilence(self):
+        SETTINGS.pop("avisos_silenciados", None)
+        save_settings()
+        self.on_resize()
+        self.redraw()
+
+    def on_key(self, k):
+        n = len(self.notes())
+        if k in ("down", "up") and n:
+            self.sel = max(0, min(n - 1, self.sel + (1 if k == "down" else -1)))
+            self.redraw()
+
+    def on_mouse(self, kind, x, y, b):
+        if kind == "down" and y >= 48:
+            i = (y - 48) // (line_h() * 2 + 6)
+            if 0 <= i < len(self.notes()):
+                self.sel = i
+                self.redraw()
 
     def open_update(self):
         if self.wm.update_data is not None:
@@ -436,13 +477,17 @@ class NotifyPanel(Window):
             return tr("Actualizaciones")
         if topic.startswith("sys.service"):
             return tr("Servicios")
+        src = note_source(topic)
+        if src.startswith("notify.") and src != "notify.user":
+            return src[7:]                      # notify --app <app>: el nombre de la app
         return tr("Aviso")
 
     def draw_content(self, g, x, y, w, h):
         if self.wm is not None and self.wm.unread:
             self.wm.unread = 0                  # el panel abierto: ya están vistos
             self.wm.damage(self.wm.taskbar_rect())
-        notes = list(reversed(self.wm.notes)) if self.wm is not None else []
+        notes = self.notes()
+        silent = silenced_sources()
         lx, ly, lw, lh = x + 8, y + 44, w - 16, h - 52
         g.append(("rect", lx, ly, lw, lh, T["field"]))
         g.append(("frame", lx, ly, lw, lh, T["line"], 1))
@@ -452,7 +497,12 @@ class NotifyPanel(Window):
         n = max(1, (lh - 8) // (rh * 2 + 6))
         for i, (topic, text) in enumerate(notes[:n]):
             yy = ly + 4 + i * (rh * 2 + 6)
-            g.append(("text", lx + 8, yy, clip_text(self.kind(topic), lw - 16), T["accent"], None))
+            if i == self.sel:
+                g.append(("rect", lx + 2, yy - 2, lw - 4, rh * 2 + 4, T["sel"]))
+            kind = self.kind(topic)
+            if note_source(topic) in silent:
+                kind += "  " + tr("(silenciado)")
+            g.append(("text", lx + 8, yy, clip_text(kind, lw - 16), T["accent"], None))
             d_read(g, lx + 8, yy + rh, clip_sp(text, lw - 16, letter_space()), T["text"])
 
 
@@ -1088,13 +1138,65 @@ class DesktopServer:
 # ================================================================== registro de las apps 2.0
 # Secciones del CC para el buscador global (Alt+L) sin cargar cc.py: (título, palabras).
 CC_INDEX = ((tr("Panel"), tr("estado resumen cpu memoria disco servicios sistema kcfs actualizaciones red")),
+            # 5.0.0 (D5-3): las pestañas de Ajustes son secciones del CC
+            (tr("Apariencia"), tr("ajustes tema colores fondo escritorio galería ventanas mover espacios")),
+            (tr("Iconos"), tr("ajustes iconos escritorio dibujo cambiar icon")),
+            (tr("Perfiles"), tr("ajustes perfiles guardar cambiar conjunto configuración profile")),
+            (tr("Idioma"), tr("ajustes language idioma traducción lengua")),
+            (tr("Accesibilidad"), tr("ajustes accesibilidad zoom tamaño puntero contraste daltonismo lectura fácil espaciado movimiento avisos concentración teclas fijas doble clic")),
+            (tr("Teclado"), tr("ajustes teclado distribución keyboard layout")),
+            (tr("Atajos de teclado"), tr("ajustes atajos teclado shortcuts teclas combinaciones alt super")),
+            (tr("Reloj"), tr("ajustes reloj hora zona horaria")),
+            (tr("Servicios"), tr("ajustes servicios svc iniciar detener arranque")),
             (tr("Actualizaciones"), tr("update center uc buscar descargar instalar volver historial versión")),
             (tr("Seguridad"), tr("security pysecurity cuentas usuarios grupos elevaciones auditoría sucesos políticas capacidades integridad")),
             (tr("Red y cortafuegos"), tr("network red ip dns gateway cortafuegos firewall reglas puertos diagnóstico")),
             (tr("Almacenamiento"), tr("storage disco volumen espacio cuotas cifrado inodos caché fsck")),
             (tr("Desarrollo y paquetes"), tr("developer sdk paquetes pkg claves editor firmar instalar historial repositorios")),
             (tr("Monitor"), tr("monitor procesos cpu memoria historial gráfica rendimiento matar")),
-            (tr("Registros y diagnóstico"), tr("logs dmesg kernel errores avisos diagnóstico kcfs oops guardar")))
+            (tr("Registros y diagnóstico"), tr("logs dmesg kernel errores avisos diagnóstico kcfs oops guardar")),
+            (tr("Sistema"), tr("ajustes sistema información memoria disco red pantalla cpu linux")))
+
+
+def control_center_class():
+    try:
+        return ControlCenter                        # noqa: F821 (lo define cc.py)
+    except NameError:
+        include("/lib/look/cc.py")
+        return ControlCenter                        # noqa: F821
+
+
+def open_app_panel(wm):
+    """5.0.0 (función 5): el panel con todas las apps; panel.py se compila la primera vez."""
+    def f():
+        try:
+            cls = AppPanel                          # noqa: F821 (lo define panel.py)
+        except NameError:
+            include("/lib/look/panel.py")
+            cls = AppPanel                          # noqa: F821
+        w = wm.find(cls)
+        if w is None:
+            wm.add(cls())
+        else:
+            wm.focus(w)
+    return f
+
+
+def open_settings(wm, tab=0):
+    """5.0.0 (D5-3): «Ajustes» abre el Control Center en la pestaña de Ajustes que toque."""
+    def f():
+        t0 = uptime_ms()
+        cls = control_center_class()
+        w = wm.find(cls)
+        if w is None:
+            w = cls()
+            w.t_open = t0
+            w.goto_settings(tab)
+            wm.add(w)
+        else:
+            wm.focus(w)
+            w.goto_settings(tab)
+    return f
 
 
 def open_control_center(wm, section=None):
@@ -1102,11 +1204,7 @@ def open_control_center(wm, section=None):
     section: título de la sección con la que abrir (desde el buscador)."""
     def f():
         t0 = uptime_ms()                            # la apertura se mide desde aquí
-        try:
-            cls = ControlCenter                     # noqa: F821 (lo define cc.py)
-        except NameError:
-            include("/lib/look/cc.py")
-            cls = ControlCenter                     # noqa: F821
+        cls = control_center_class()
         w = wm.find(cls)
         if w is None:
             w = cls()

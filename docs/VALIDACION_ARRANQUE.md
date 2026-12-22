@@ -17,9 +17,9 @@ paquete incluye una imagen.** Una prueba en otro hipervisor no cuenta: no se ext
 ## Criterios de aceptación (los seis, todos)
 
 1. El firmware detecta el disco.
-2. Se ejecuta el cargador (etapa 1 → `bootloader.zip` → «saltando a kernel_main»).
+2. Se ejecuta el cargador (etapa 1 → `bootloader.zip` → «jumping to kernel_main»; «saltando a kernel_main» antes de 5.0.0).
 3. El kernel se inicializa (`init` lanzado).
-4. El sistema llega a LOOK (escritorio dibujado: «escritorio listo» y captura con la barra de tareas).
+4. El sistema llega a LOOK (escritorio dibujado: «look: desktop ready» —«escritorio listo» antes de 5.0.0— y captura con la barra de tareas).
 5. La interfaz responde al teclado (F1 abre el menú de LOOK; flechas + Intro salen a PyOS Term).
 6. Sin bloqueos críticos (ninguna excepción de CPU, Oops ni pánico; cada fase dentro de su plazo).
 

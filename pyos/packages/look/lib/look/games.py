@@ -1,4 +1,5 @@
 # /lib/look/games.py — juegos gráficos de PyOS LOOK: Buscaminas y Serpiente, y el centro de juegos.
+# 5.0.0: el centro de juegos es un lanzador que lee el registro de juegos (/lib/games.py).
 # Solo se repintan las casillas que cambian (wm.damage de su rectángulo): en UEFI cada
 # rectángulo de píxeles es trabajo real, así que no se redibuja el tablero entero.
 
@@ -25,21 +26,26 @@ class LRng:
         return self.next() % n
 
 
-def best_get(name):
-    try:
-        return int(read_file("/var/games/" + name).decode().strip())
-    except (OSError, ValueError):
-        return None
+_GAMES_API = []
 
 
-def best_put(name, value):
-    try:
-        if not exists("/var/games"):
-            mkdir("/var/games")
-        write_file("/var/games/" + name, ("%d\n" % value).encode())
-        sync()
-    except OSError:
-        pass
+def games_api():
+    """5.0.0: la API de juegos se carga la primera vez que hace falta (no al arrancar LOOK)."""
+    if not _GAMES_API:
+        include("/lib/games.py")
+        _GAMES_API.append(True)
+
+
+def best_get(name, order="alta"):
+    """Mejor marca del usuario (5.0.0: por usuario, con /lib/games.py) o None."""
+    games_api()
+    return score_best(name, order)
+
+
+def best_put(name, value, order="alta"):
+    """Guarda una marca; si no se puede guardar, no pasa nada (como antes)."""
+    games_api()
+    score_submit(name, value, "", order)
 
 
 MINE_LEVELS = [(tr("Fácil"), 9, 9, 10), (tr("Medio"), 16, 16, 40), (tr("Difícil"), 30, 16, 99)]
@@ -176,10 +182,10 @@ class Minesweeper(Window):
         self.flags = self.mines
         t = self.elapsed()
         key = "look-minas-%d" % self.level
-        best = best_get(key)
+        best = best_get(key, "baja")
         rec = best is None or t < best
         if rec:
-            best_put(key, t)
+            best_put(key, t, "baja")
         self.redraw()
         self.wm.message(tr("Buscaminas"), tr("¡Has ganado en %d s!%s") % (
             t, tr("  Nuevo récord.") if rec else tr("  Récord: %d s") % best))
@@ -390,29 +396,264 @@ class SnakeGame(Window):
 
 
 # ================================================================== centro de juegos
+# 5.0.0: juegos de LOOK que puede abrir el lanzador (campo «app» de su .game)
+def bus_runner():
+    """5.0.0: BUS RUNNER se compila la primera vez que se abre (busrunner.py)."""
+    try:
+        cls = BusRunner                                 # noqa: F821 (lo define busrunner.py)
+    except NameError:
+        include("/lib/look/busrunner.py")
+        cls = BusRunner                                 # noqa: F821
+    return cls()
+
+
+LOOK_GAMES = {"buscaminas": lambda: Minesweeper(1), "serpiente": lambda: SnakeGame(),
+              "busrunner": bus_runner}
+# cómo se juega (abajo, en el lanzador, con el juego seleccionado)
+LOOK_GAME_HELP = {
+    "buscaminas": (tr("Buscaminas: clic destapa, clic derecho pone bandera,"),
+                   tr("doble clic en un número despeja alrededor.")),
+    "serpiente": (tr("Serpiente: flechas o WASD, espacio pausa."),),
+    "busrunner": (tr("BUS RUNNER: ← → cambian de carril, ↑ salta, ↓ se agacha, espacio pausa."),),
+}
+
+
+def game_window(app):
+    """Constructor de la ventana de un juego `look`: los de LOOK o una app de terceros con ese nombre."""
+    if app in LOOK_GAMES:
+        return LOOK_GAMES[app]
+    for name, icon, ctor in LOOK_APPS:
+        if name == app:
+            return ctor
+    return None
+
+
+def launcher_conf():
+    """{"fav": [...], "oculto": [...]} del usuario (~/.pyos/juegos/lanzador.conf)."""
+    out = {"fav": [], "oculto": []}
+    try:
+        for line in read_file(home_dir() + "/.pyos/juegos/lanzador.conf").decode().splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                if k.strip() in out:
+                    out[k.strip()] = [x for x in v.replace(" ", "").split(",") if x]
+    except (OSError, ValueError):
+        pass
+    return out
+
+
+def launcher_save(conf):
+    try:
+        write_file(game_user_dir() + "/lanzador.conf",
+                   "".join("%s=%s\n" % (k, ",".join(conf[k])) for k in ("fav", "oculto")))
+        sync()
+    except OSError:
+        pass
+
+
+def mark_text(g):
+    """«Récord: 120 puntos», o "" si el juego no puntúa o aún no hay marca."""
+    if g["puntuacion"] == "no":
+        return ""
+    best = score_best(g["marcador"], g["puntuacion"])
+    if best is None:
+        return ""
+    unit = tr(g["unidad"]) if g["unidad"] else ""
+    return (tr("Récord: %d %s") % (best, unit)).strip()
+
+
+def play_game(wm, g):
+    """5.0.0: abre un juego del registro (lo usan el lanzador y el panel de apps)."""
+    if g["tipo"] == "arcade":
+        wm.add(Terminal(["arcade"], None, None, tr("Arcade")))
+    elif g["tipo"] in ("terminal", "ventana"):
+        path = game_program(g)
+        if path is None:
+            wm.message(tr("Juegos"), tr("No se encuentra el programa %s.") % g["orden"])
+        elif g["tipo"] == "terminal":
+            wm.add(Terminal([g["id"]], path, None, tr(g["nombre"])))
+        else:
+            try:                            # proceso propio que abre su ventana (look2)
+                reap_later(spawn(path, [g["id"]]))
+            except OSError as e:
+                wm.message(tr("Juegos"), "%s: %s" % (g["orden"], e))
+    else:
+        ctor = game_window(g["app"])
+        if ctor is None:
+            wm.message(tr("Juegos"), tr("No se encuentra la ventana «%s» de este juego.") % g["app"])
+            return
+        launch_app(wm, tr(g["nombre"]), ctor)()
+
+
 class GameCenter(Window):
+    """5.0.0: lanzador de juegos. Lee el registro (.game) y las marcas del usuario."""
     icon = "games"
-    resizable = False
+    min_w = 480
+    min_h = 300
+    ROW = 40
 
     def __init__(self):
-        Window.__init__(self, tr("Juegos"), 460, 300)
-        self.add_button(20, 20, 200, 70, tr("Buscaminas"), self.open_mines, True)
-        self.add_button(240, 20, 200, 70, tr("Serpiente"), self.open_snake, True)
-        self.add_button(20, 110, 420, 50, tr("Arcade (8 juegos en terminal)"), self.open_arcade)
+        games_api()
+        Window.__init__(self, tr("Juegos"), 640, 450)
+        self.view = "juegos"                  # o "instalados"
+        self.sel = 0
+        self.first = 0
+        self.items = []
+        self.problems = []
+        self.conf = launcher_conf()
+        self.button_row(8, 8, [(tr("Jugar"), self.play, True), (tr("Puntuaciones"), self.scores),
+                               (tr("Favorito"), self.toggle_fav), (tr("Ocultar"), self.toggle_hide),
+                               (tr("Instalados"), self.toggle_view)], h=28, minw=84)
+        self.refresh()
 
-    def open_mines(self):
-        self.wm.add(Minesweeper(1))
+    def refresh(self):
+        games = game_list()
+        fav = self.conf["fav"]
+        hidden = self.conf["oculto"]
+        if self.view == "juegos":
+            shown = [g for g in games if g["id"] not in hidden]
+            shown.sort(key=lambda g: (0 if g["id"] in fav else 1, tr(g["nombre"]).lower()))
+            self.items = shown + [{"id": "", "nombre": tr("Arcade (menú de terminal)"), "tipo": "arcade",
+                                   "descripcion": tr("los juegos de terminal en un menú"), "icono": "games",
+                                   "puntuacion": "no", "marcador": "", "unidad": "", "paquete": "arcade",
+                                   "origen": "sistema"}]
+        else:
+            self.items = games
+        self.problems = game_problems() if self.view == "instalados" else []
+        self.sel = max(0, min(self.sel, len(self.items) - 1))
+        self.redraw()
 
-    def open_snake(self):
-        self.wm.add(SnakeGame())
+    def current(self):
+        if 0 <= self.sel < len(self.items):
+            return self.items[self.sel]
+        return None
 
-    def open_arcade(self):
-        self.wm.add(Terminal(["arcade"], None, None, tr("Arcade")))
+    def play(self):
+        g = self.current()
+        if g is None or self.wm is None:
+            return
+        play_game(self.wm, g)
+
+    def scores(self):
+        g = self.current()
+        if g is None or not g["marcador"] or g["puntuacion"] == "no":
+            if self.wm is not None:
+                self.wm.message(tr("Puntuaciones"), tr("Este juego no guarda puntuaciones."))
+            return
+        rows = score_table(g["marcador"], g["puntuacion"])
+        unit = tr(g["unidad"]) if g["unidad"] else ""
+        if not rows:
+            text = tr("Todavía no hay marcas.")
+        else:
+            text = "\n".join("%2d.  %6d %s   %s" % (i + 1, v, unit, score_date(t)) for i, (v, t, e) in enumerate(rows))
+        self.wm.message(tr("Puntuaciones: %s") % tr(g["nombre"]), text)
+
+    def _toggle(self, key):
+        g = self.current()
+        if g is None or not g["id"]:
+            return
+        lst = self.conf[key]
+        if g["id"] in lst:
+            lst.remove(g["id"])
+        else:
+            lst.append(g["id"])
+        launcher_save(self.conf)
+        self.refresh()
+
+    def toggle_fav(self):
+        self._toggle("fav")
+
+    def toggle_hide(self):
+        self._toggle("oculto")              # se vuelve a mostrar desde «Instalados»
+
+    def toggle_view(self):
+        self.view = "instalados" if self.view == "juegos" else "juegos"
+        self.sel = 0
+        self.first = 0
+        self.refresh()
+
+    def visible_rows(self, h):
+        return max(1, (h - 44 - 30) // self.ROW)
 
     def draw_content(self, g, x, y, w, h):
-        lines = [tr("Buscaminas: clic destapa, clic derecho pone bandera,"),
-                 tr("doble clic en un número despeja alrededor."),
-                 tr("Serpiente: flechas o WASD, espacio pausa."),
-                 tr("Récords en /var/games.")]
-        for i, l in enumerate(lines):
-            g.append(("text", x + 20, y + 176 + i * FH, l, T["muted"], None))
+        lx, ly, lw, lh = x + 8, y + 44, w - 16, h - 44 - 30
+        g.append(("rect", lx, ly, lw, lh, T["field"]))
+        g.append(("frame", lx, ly, lw, lh, T["line"], 1))
+        n = self.visible_rows(h)
+        if self.sel < self.first:
+            self.first = self.sel
+        if self.sel >= self.first + n:
+            self.first = self.sel - n + 1
+        for i, it in enumerate(self.items[self.first:self.first + n]):
+            j = self.first + i
+            ry = ly + 2 + i * self.ROW
+            sel = j == self.sel
+            if sel:
+                g.append(("rect", lx + 2, ry, lw - 4, self.ROW - 2, T["sel"]))
+            col = T["sel_text"] if sel else T["text"]
+            mut = T["sel_text"] if sel else T["muted"]
+            icon = it["icono"] if it["icono"] in ICONS else "games"
+            g.append(("bitmap", lx + 8, ry + 10, ICONS[icon][0], ICONS[icon][1], 1))
+            if self.view == "juegos":
+                title = tr(it["nombre"]) + ("  *" if it["id"] in self.conf["fav"] else "")
+                right = mark_text(it) if it["id"] else ""
+                sub = tr(it["descripcion"]) if it["descripcion"] else ""
+            else:
+                title = "%s (%s)" % (tr(it["nombre"]), it["id"])
+                hid = tr("oculto") if it["id"] in self.conf["oculto"] else ""
+                right = (tr("sistema") if it["origen"] == "sistema" else tr("de terceros")) + ("  " + hid if hid else "")
+                sub = tr("paquete %s · %s") % (it["paquete"] or "?", it["fichero"])
+            rw = text_w(right) if right else 0
+            g.append(("text", lx + 34, ry + 2, clip_text(title, lw - 50 - rw), col, None))
+            if right:
+                g.append(("text", lx + lw - 10 - rw, ry + 2, right, mut, None))
+            g.append(("text", lx + 34, ry + 2 + FH, clip_text(sub, lw - 44), mut, None))
+        if self.view == "instalados":
+            msg = (tr("%d juegos instalados") % len(self.items)) + (
+                ("   " + tr("%d ficheros .game no válidos (el primero: %s: %s)") % (
+                    len(self.problems), self.problems[0][0], self.problems[0][1])) if self.problems else "")
+        else:
+            cur = self.current()
+            hl = LOOK_GAME_HELP.get(cur.get("app")) if cur is not None else None
+            msg = " ".join(hl) if hl else tr("Intro o doble clic: jugar · las marcas son de tu cuenta")
+        g.append(("text", x + 8, y + h - 24, clip_text(msg, w - 16), T["muted"], None))
+
+    def on_mouse(self, kind, x, y, b):
+        if kind == "wheel":
+            if self.items:
+                self.sel = max(0, min(len(self.items) - 1, self.sel + b))
+                self.redraw()
+            return
+        if kind in ("down", "double") and y >= 46:
+            j = self.first + (y - 46) // self.ROW
+            if 0 <= j < len(self.items):
+                self.sel = j
+                self.redraw()
+                if kind == "double" and self.view == "juegos":
+                    self.play()
+
+    def on_key(self, k):
+        if k == "down":
+            self.sel = max(0, min(len(self.items) - 1, self.sel + 1))
+        elif k == "up":
+            self.sel = max(0, self.sel - 1)
+        elif k == "home":
+            self.sel = 0
+        elif k == "end":
+            self.sel = max(0, len(self.items) - 1)
+        elif k == "enter" and self.view == "juegos":
+            self.play()
+            return
+        elif printable(k) and len(k) == 1 and self.items:
+            # una letra salta al siguiente juego que empieza por ella (como en los menús)
+            n = len(self.items)
+            for d in range(1, n + 1):
+                it = self.items[(self.sel + d) % n]
+                if tr(it["nombre"]).lower().startswith(k.lower()):
+                    self.sel = (self.sel + d) % n
+                    break
+            else:
+                return
+        else:
+            return
+        self.redraw()

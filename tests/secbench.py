@@ -538,7 +538,7 @@ def x_mem(kind):
     out = boot(img, ([prog] if prog else []) + ["echo VIVO", "halt"], timeout=300)
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     m = re.search(r"(MEMHOG llego a \d+ objetos|BIGHOG llego a \d+ MB|BIGHOG MemoryError tras \d+ MB)", out)
-    killed = re.search(r"memoria: pid \d+ \(\S+\) supera su cuota de (\d+) MB", out)
+    killed = re.search(r"memory: pid \d+ \(\S+\) exceeds its (\d+) MB quota", out)
     res = m.group(1) if m else ("matado por superar su cuota de %s MB" % killed.group(1) if killed else "?")
     return {"tipo": kind, "resultado": res, "pico_mb": round(peak / 1024.0), "base_mb": round(base / 1024.0),
             "crecimiento_mb": round((peak - base) / 1024.0), "sistema_vivo": "VIVO" in out,

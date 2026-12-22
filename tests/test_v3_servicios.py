@@ -101,7 +101,7 @@ def test_confd_termina_una_escritura_cortada():
                         b"[red]\nnombre_equipo = completo\n\n# fin de pyos.conf\n"})
     out = boot(img, ["sleep 2", "conf get red.nombre_equipo", "ls /var/lib/confd", "cat /var/log/confd.log",
                      "halt"])
-    assert "se terminó de guardar una configuración que un corte dejó a medias" in out
+    assert "finished saving a configuration that a power cut left half written" in out
     assert "completo" in out.split("# conf get red.nombre_equipo", 1)[1].split("prueba@pyos:", 1)[0]
     assert "pyos.conf.nuevo" not in out.split("# ls /var/lib/confd", 1)[1]
 
@@ -145,7 +145,7 @@ def test_la_copia_de_etc_de_una_prueba_no_deja_leer_las_cuentas():
                         "cat /var/lib/uc/etc-snapshot/etc/pyos/users",
                         *elevated("-c fs.admin ls -l /var/lib/etc-snapshot/etc/pyos"),
                         "ls -l /var/lib", "halt"], reboots=3, timeout=300)
-    assert "arranque de PRUEBA de PyOS 2.0.1" in out
+    assert "TRIAL boot of PyOS 2.0.1" in out
     assert "etc-snapshot" not in out.split("# ls /var/lib/uc", 1)[1].split("prueba@pyos:", 1)[0]
     assert "pbkdf2-sha256" not in out.split("# reboot", 1)[1]
     assert "Permission denied" in out.split("# cat /var/lib/etc-snapshot/etc/pyos/users", 1)[1].split("prueba@pyos:", 1)[0]

@@ -22,7 +22,8 @@ def ns(keys=(), tty=b""):
 def test_teclas_de_funcion():
     k = ns()["_keys_text"]
     assert k(b"\x1bOQ") == ["f2"] and k(b"\x1bOP\x1bOS") == ["f1", "f4"]
-    assert k(b"\x1b[A\x1b[15~a") == ["a"]                 # flechas y F5+: se ignoran, como antes
+    assert k(b"\x1b[15~\x1b[Ca") == ["a"]                 # F5+ y flechas laterales: se ignoran
+    assert k(b"\x1b[A\x1b[Bz") == ["up", "down", "z"]     # 5.0.0: arriba/abajo, para choose()
     assert k(b"\x1b") == ["esc"] and k(b"\x1bOx") == ["esc", "O", "x"]
 
 
@@ -62,3 +63,47 @@ def test_tty_lo_tecleado_antes_se_descarta_y_lo_de_despues_no_se_pierde():
     ui._w = lambda s: ui.out.append(s)
     r = ui.ask("t", [], [("user", "Usuario", False), ("password", "Contraseña", True)])
     assert r == {"user": "ana", "password": "clave"}
+
+
+# ------------------------------------------------------------ 5.0.0 (U4)
+CAMPOS = [("user", "Usuario", False), ("password", "Contraseña", True)]
+
+
+def test_flechas_no_escriben_nada_en_un_formulario():
+    g = ns([b"\x1b[Aana\x1b[B\r", b"clave\r"])
+    assert g["GfxUI"]({}, raw=False).ask("t", [], CAMPOS) == {"user": "ana", "password": "clave"}
+
+
+def test_gfx_valor_inicial_se_acepta_con_intro_o_se_sustituye_al_teclear():
+    g = ns([b"\r", b"clave\r"])
+    assert g["GfxUI"]({}, raw=False).ask("t", [], CAMPOS, values={"user": "ana"}) == \
+        {"user": "ana", "password": "clave"}
+    g = ns([b"luis\r", b"clave\r"])                         # lo primero tecleado lo sustituye
+    assert g["GfxUI"]({}, raw=False).ask("t", [], CAMPOS, values={"user": "ana"})["user"] == "luis"
+    g = ns([b"\x08\x08x\r", b"c\r"])                        # borrar también empieza de cero
+    assert g["GfxUI"]({}, raw=False).ask("t", [], CAMPOS, values={"user": "ana"})["user"] == "x"
+
+
+def test_gfx_f3_muestra_la_contrasena_solo_si_se_permite():
+    def shown(reveal, keys):
+        g = ns(keys)
+        g["GfxUI"]({}, raw=False).ask("t", [], CAMPOS, reveal=reveal)
+        return [c[3] for d in g["dibujos"] for c in d if c[0] == "text"]
+    t = shown(True, [b"ana\rclave", b"\x1bOR", b"\r"])
+    assert "clave_" in t and "*****_" in t and any("F3: ocultar" in x for x in t)
+    t = shown(False, [b"ana\rclave", b"\x1bOR", b"\r"])
+    assert "clave_" not in t and not any("F3" in x for x in t)
+
+
+def test_choose_gfx_y_tty():
+    g = ns([b"\x1b[B\x1b[B\x1b[A\r"])
+    assert g["GfxUI"]({}, raw=False).choose("t", [], ["a", "b", "c"], 0) == 1
+    g2 = ns([b"3\r"])
+    assert g2["GfxUI"]({}, raw=False).choose("t", [], ["a", "b", "c"]) == 2
+    assert ns([b"\x1b"])["GfxUI"]({}, raw=False).choose("t", [], ["a"]) is None
+    for data, want in ((b"\r", 1), (b"3\r", 2), (b"9\r1\r", 0), (b"\x1b", None)):
+        g = ns(tty=data)
+        ui = g["TtyUI"].__new__(g["TtyUI"])
+        ui.fd, ui.hint, ui.out = 0, False, []
+        ui._w = lambda s: ui.out.append(s)
+        assert ui.choose("t", [], ["a", "b", "c"], 1) == want, data

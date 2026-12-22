@@ -72,8 +72,8 @@ class CryptVolume(object):
         self.conv = vc.Converter(self.esp, self.cd, self.h, self.which, self.mackey, self.log)
         self.conv.resume()
         self.which = self.conv.which
-        self.log("cifrado: volumen de datos abierto (%s%s)" % (
-            self.h["state"], "" if self.conv.done else ", %d de %d bloques"
+        self.log("crypt: data volume open (%s%s)" % (
+            self.h["state"], "" if self.conv.done else ", %d of %d blocks"
             % (self.h["mark"], self.h["nblocks"])))
 
     def _try(self, text):
@@ -107,11 +107,11 @@ class CryptVolume(object):
             vk, who = self._try(text)
             if vk is not None:
                 self.unlocked_by = who
-                self.log("cifrado: abierto con %s" % ("la clave de recuperación"
-                                                     if who == vc.RECOVERY else "la cuenta " + who))
+                self.log("crypt: opened with %s" % ("the recovery key"
+                                                     if who == vc.RECOVERY else "account " + who))
                 return vk
             tries += 1
-            self.log("cifrado: contraseña o clave incorrecta (%d)" % tries, "warn")
+            self.log("crypt: wrong password or key (%d)" % tries, "warn")
             console.write("  No es correcta. Prueba otra vez (el botón de encendido apaga).\r\n")
 
     # ------------------------------------------------------------ syscalls
@@ -148,8 +148,8 @@ class CryptVolume(object):
         self.cd.enable(vk, 0)
         self.conv = vc.Converter(self.esp, self.cd, self.h, self.which, self.mackey, self.log)
         ent = self.k.entropy
-        self.log("cifrado: empieza a cifrar el volumen de datos (%d bloques) en segundo plano; "
-                 "clave del volumen con entropía de %s (más %d sucesos y las fuentes %s)"
+        self.log("crypt: encrypting the data volume (%d blocks) in the background; "
+                 "volume key with entropy from %s (plus %d events and the sources %s)"
                  % (self.cd.nblocks, src, ent.events, ",".join(sorted(ent.sources))), "warn")
         return rec_text
 
@@ -188,7 +188,7 @@ class CryptVolume(object):
         slot = vc.make_slot(vc.RECOVERY, self.vk, vc.derive(vc.recovery_secret(
             vc.recovery_normalize(rec_text)), rsalt, vc.RECOVERY_ITERS), rsalt, vc.RECOVERY_ITERS)
         self._save([s for s in self.h["slots"] if s["who"] != vc.RECOVERY] + [slot])
-        self.log("cifrado: nueva clave de recuperación (la anterior ya no abre)", "warn")
+        self.log("crypt: new recovery key (the old one no longer opens)", "warn")
         return rec_text
 
     def _save(self, slots):
@@ -208,7 +208,7 @@ class CryptVolume(object):
         self._next = clock() + max(CONVERT_EVERY_S, (CONVERT_DUTY - 1) * spent)
         self.which = self.conv.which
         if self.conv.done:
-            self.log("cifrado: volumen de datos cifrado entero (%d bloques)" % self.h["nblocks"])
+            self.log("crypt: data volume fully encrypted (%d blocks)" % self.h["nblocks"])
 
 
 def _check_slot_args(who, salt, iters, kek):
@@ -233,14 +233,14 @@ class BootConsole(object):
     def _poll(self):
         k = self.k
         if k.m.power_button_pressed():
-            k.log("cifrado: apagado desde la petición de contraseña", "warn")
+            k.log("crypt: powered off from the password prompt", "warn")
             raise PowerOffRequest("poweroff")
         for irq, poll in list(k.intc.sources):
             if irq in (IRQ_KBD, IRQ_UART) and poll():
                 try:
                     k.idt.dispatch(IRQ_BASE + irq)
                 except Exception as e:          # p. ej. Ctrl+Alt+Supr: aún no hay pantalla segura
-                    k.log("cifrado: teclado durante la petición: %s" % e, "warn")
+                    k.log("crypt: keyboard during the prompt: %s" % e, "warn")
         if getattr(k, "halt_cmd", None):        # Ctrl+Alt+Supr sin pantalla segura: reinicio
             raise PowerOffRequest(k.halt_cmd)
 

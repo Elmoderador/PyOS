@@ -11,7 +11,8 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from uefi_smoke import VM  # noqa: E402
+from uefi_smoke import VM, SELECTOR, TERM_MODE, HALTED, seen  # noqa: E402
+import uefi_smoke as us_  # noqa: E402
 
 IMG = sys.argv[1] if len(sys.argv) > 1 else "build/uefi/pyos-uefi.img"
 ANA = "ana@pyos:/home/ana# "
@@ -35,9 +36,9 @@ RNG = os.environ.get("PYOS_QEMU_RNG", "rdrand")      # 3.0: esta prueba usa RDRA
 
 def boot(disk, d):
     vm = VM(disk, d, rng=RNG)
-    vm.expect("Esperando tu elecci")
+    vm.expect(SELECTOR)
     vm.send_raw(b"2")
-    vm.expect("Modo de arranque: PyOS Term")
+    vm.expect(TERM_MODE)
     return vm
 
 
@@ -46,13 +47,14 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         disk = os.path.join(d, "disk.img")
         shutil.copy(IMG, disk)
+        us_.spanish(disk)        # 5.0.0: estos textos se comprueban en castellano
         vm = boot(disk, d)
-        answer(vm, "Nombre (min", "ana")
-        answer(vm, "Contrase", "claveuno1234")
-        answer(vm, "Repite", "claveuno1234")
+        answer(vm, us_.ACCOUNT_NAME, "ana")
+        answer(vm, us_.PASSWORD, "claveuno1234")
+        answer(vm, us_.REPEAT, "claveuno1234")
         vm.expect(ANA, 1800)
         vm.send("usuarios cifrar")                       # 3.0: opcional, a mano
-        answer(vm, "Contrase", "claveuno1234")
+        answer(vm, us_.PASSWORD, "claveuno1234")
         vm.expect("escribe su primer grupo", 1800)
         vm.send(REC.findall(vm.log.decode("utf-8", "replace"))[-1][:5])
         vm.expect(ANA, 900)
@@ -80,12 +82,12 @@ def main():
 
         vm = boot(disk, d)
         answer(vm, "Contraseña o clave: ", "claveuno1234")
-        vm.expect("cifrado: volumen de datos abierto (convirtiendo", 900)
-        answer(vm, "Usuario: ", "ana")
-        answer(vm, "Contrase", "claveuno1234")
+        vm.expect(("crypt: data volume open (convirtiendo", "cifrado: volumen de datos abierto (convirtiendo"), 900)
+        answer(vm, us_.USER, "ana")
+        answer(vm, us_.PASSWORD, "claveuno1234")
         vm.expect(ANA, 900)
-        if b"volumen de datos cifrado entero" not in vm.log:
-            vm.expect("volumen de datos cifrado entero", 5400)
+        if not seen(vm.log, (b"data volume fully encrypted", b"volumen de datos cifrado entero")):
+            vm.expect(("data volume fully encrypted", "volumen de datos cifrado entero"), 5400)
         vm.send("cat /home/ana/nota.txt")
         vm.expect(ANA, 900)
         vm.send("cat /home/ana/sinsync.txt")
@@ -93,14 +95,15 @@ def main():
         vm.send("usuarios cifrado")
         vm.expect(ANA, 900)
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 600)
+        vm.expect(HALTED, 600)
         vm.wait_exit()
         log = vm.log.decode("utf-8", "replace")
         assert NOTE in log.rsplit("cat /home/ana/nota.txt", 1)[1], "la nota no está entera"
         assert NOSYNC in log.rsplit("cat /home/ana/sinsync.txt", 1)[1], "se perdió lo escrito sin sync"
         assert "Los datos de este equipo están cifrados" in log.rsplit("usuarios cifrado", 1)[1]
         assert "KERNEL PANIC" not in log
-        assert ("entropía: fuente de hardware %s" % ("RDRAND" if RNG == "rdrand" else "EFI_RNG_PROTOCOL")) in log
+        assert seen(log, tuple(t % ("RDRAND" if RNG == "rdrand" else "EFI_RNG_PROTOCOL")
+                           for t in ("entropy: hardware source %s", "entropía: fuente de hardware %s")))
         fsck = [l for l in log.splitlines() if "fsck: {" in l]
         assert all("'errors': 0" in l for l in fsck), fsck
         with open(disk, "rb") as f:         # el disco entero: la nota no aparece en claro

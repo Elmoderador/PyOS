@@ -54,8 +54,8 @@ def test_t_uc_11_actualizar_confirmar_y_volver():
                         "uc estado", "novedad", "halt"])
     assert rc == 0
     assert "PyOS 2.0.1 preparado en el conjunto B" in out
-    assert "conjunto B (2.0.1, stable, en prueba" in out
-    assert "actualización confirmada: PyOS 2.0.1 es ahora la versión buena" in out
+    assert "set B (2.0.1, stable, on trial" in out          # 5.0.0: registro del cargador en inglés
+    assert "update confirmed: PyOS 2.0.1 is now the good version" in out
     st = out.split("# uc estado", 2)
     assert "PyOS instalado:  2.0.1 (stable), conjunto B" in st[1]
     assert "soy la 2.0.1" in after(out, "novedad")
@@ -77,10 +77,10 @@ def test_t_uc_6_7_24_27_version_rota_vuelve_sola_y_restaura_etc():
                         "sleep 30", "sleep 30", "sleep 30",
                         "uc estado", "cat /etc/marca", "uc historial", "ls -l /etc/pyos", "halt"],
                   reboots=8, timeout=400)
-    assert "arranque de PRUEBA de PyOS 2.0.1" in out
-    assert "actualización confirmada" not in out
+    assert "TRIAL boot of PyOS 2.0.1" in out
+    assert "update confirmed" not in out
     assert "watchdog" in out
-    assert "la actualización a 2.0.1 no llegó a confirmarse: se volvió a 2.0.0" in out
+    assert "the update to 2.0.1 was never confirmed: went back to 2.0.0" in out
     tail = out.rsplit("# uc estado", 1)[1]
     assert "PyOS instalado:  2.0.0 (stable), conjunto A" in tail and "mala" in tail
     assert "original" in after(out, "cat /etc/marca") or "original" in tail
@@ -133,9 +133,9 @@ def test_t_uc_7_ucd_nuevo_que_se_cuelga():
     update(keys, img, {"/sbin/ucd.py": b"def main(a):\n    while True:\n        sleep_ms(60000)\n"})
     rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot", "sleep 8", "uc estado",
                         *elevated("uc volver"), "reboot", "uc estado", "halt"], reboots=6, timeout=400)
-    assert "arranque de PRUEBA de PyOS 2.0.1" in out
-    assert "ucd no estuvo listo en 5000 ms" in out and "no cuenta como sano" in out
-    assert "actualización confirmada" not in out
+    assert "TRIAL boot of PyOS 2.0.1" in out
+    assert "ucd was not ready within 5000 ms" in out and "not counted as healthy" in out
+    assert "update confirmed" not in out
     trial = out.split("# uc estado", 2)[1]
     assert "2.0.1" in trial
     assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "elevar uc volver")
@@ -150,7 +150,7 @@ def test_t_uc_32_recuperacion_sin_ucd_y_entrada_del_menu():
     update(keys, img)
     rc, out = run(img, [*elevated("uc importar /root/up.ucb"), "reboot", "sleep 3", *elevated("svc stop ucd"),
                         *elevated("uc volver"), "uc estado", "halt"])
-    assert "actualización confirmada: PyOS 2.0.1" in out
+    assert "update confirmed: PyOS 2.0.1" in out
     assert "el próximo arranque usará PyOS 2.0.0 (conjunto A)" in after(out, "elevar uc volver")
     # (2) otra imagen: se confirma la 2.0.1 y se elige "versión anterior" en el menú.
     keys, img = image()
@@ -165,7 +165,7 @@ def test_t_uc_32_recuperacion_sin_ucd_y_entrada_del_menu():
         if fw is not None:
             sel = fw.selector
 
-            def choose(machine, entries, info=""):
+            def choose(machine, entries, info="", *rest):          # 5.0.0: + textos e idioma
                 prev = [e for e in entries if e.kind == "pyos-prev"]
                 picked.append([e.kind for e in entries])
                 return prev[0]

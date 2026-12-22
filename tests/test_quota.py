@@ -147,13 +147,13 @@ def test_cuotas_en_el_sistema(tmp_path):
     out = boot(img, ["memhog", "bighog", "bomb", "ulimit -m 8", "bighog", "ulimit -t 1", "spin2",
                      "ulimit -m 100", "cat /proc/1/status", "echo VIVO", "halt"], timeout=120)
     assert time.monotonic() - t0 < 90
-    assert "memoria: pid" in out and "supera su cuota de 64 MB" in out          # memhog
+    assert "memory: pid" in out and "exceeds its 64 MB quota" in out          # memhog
     assert "bighog: MemoryError tras 6" in out                                   # ~64 MB
     assert "OverflowError: entero demasiado grande" in out                       # bomb
     assert "bighog: MemoryError tras " in out.split("ulimit -m 8", 1)[1]
     tail = out.split("ulimit -m 8", 1)[1].split("bighog: MemoryError tras ", 1)[1]
     assert int(tail.split()[0]) <= 8
-    assert "agotó su límite de CPU (1 s)" in out
+    assert "used up its CPU limit (1 s)" in out
     assert "Operation not permitted" in out.split("ulimit -m 100", 1)[1]
     assert "VmHeap:" in out and "MemQuota:" in out and "VIVO" in out
 
@@ -181,6 +181,6 @@ def test_cuota_sin_pymalloc_como_en_uefi(monkeypatch):
     out = boot(img, ["memhog", "echo VIVO", "halt"], timeout=120)
     grown = (resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - base) >> 10
     assert seen and seen[-1].USE_BLOCKS is False, "el kernel arrancado no usó la señal del recolector"
-    assert "supera su cuota de 64 MB" in out and "VIVO" in out
+    assert "exceeds its 64 MB quota" in out and "VIVO" in out
     assert time.monotonic() - t0 < 60
     assert grown < 200, "creció %d MB antes de detectarlo" % grown

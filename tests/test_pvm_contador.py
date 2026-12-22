@@ -105,5 +105,5 @@ def test_el_bucle_de_excepciones_no_congela_el_sistema_y_la_cuota_lo_mata():
                                          b"        try:\n            raise ValueError(n)\n"
                                          b"        except ValueError:\n            n += 1\n")})
     out = boot(img, ["ulimit -t 1", "excbucle", "echo VIVO", "halt"], timeout=120)
-    assert "agotó su límite de CPU (1 s)" in out
+    assert "used up its CPU limit (1 s)" in out
     assert "VIVO" in out.split("excbucle", 1)[1]

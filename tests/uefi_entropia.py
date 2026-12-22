@@ -17,13 +17,14 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from uefi_smoke import VM  # noqa: E402
+from uefi_smoke import VM, SELECTOR, TERM_MODE, HALTED, seen  # noqa: E402
+import uefi_smoke as us_  # noqa: E402
 
 IMG = sys.argv[1] if len(sys.argv) > 1 else "build/uefi/pyos-uefi.img"
 ANA = "ana@pyos:"
-WANT = {"virtio": "entropía: fuente de hardware EFI_RNG_PROTOCOL",
-        "rdrand": "entropía: fuente de hardware RDRAND",
-        "ninguna": "entropía: SIN fuente de hardware"}
+WANT = {"virtio": ("entropy: hardware source EFI_RNG_PROTOCOL", "entropía: fuente de hardware EFI_RNG_PROTOCOL"),
+        "rdrand": ("entropy: hardware source RDRAND", "entropía: fuente de hardware RDRAND"),
+        "ninguna": ("entropy: NO hardware source", "entropía: SIN fuente de hardware")}
 
 
 def answer(vm, prompt, text, timeout=900):
@@ -43,13 +44,14 @@ def main():
         with tempfile.TemporaryDirectory() as d:
             disk = os.path.join(d, "disk.img")
             shutil.copy(IMG, disk)
+            us_.spanish(disk)        # 5.0.0: estos textos se comprueban en castellano
             vm = VM(disk, d, rng=rng)
-            vm.expect("Esperando tu elecci")
+            vm.expect(SELECTOR)
             vm.send_raw(b"2")
-            vm.expect("Modo de arranque: PyOS Term")
-            answer(vm, "Nombre (min", "ana")
-            answer(vm, "Contrase", "claveuno1234")
-            answer(vm, "Repite", "claveuno1234")
+            vm.expect(TERM_MODE)
+            answer(vm, us_.ACCOUNT_NAME, "ana")
+            answer(vm, us_.PASSWORD, "claveuno1234")
+            answer(vm, us_.REPEAT, "claveuno1234")
             vm.expect(ANA, 1800)
             vm.send("usuarios cifrado")
             vm.expect(ANA, 900)
@@ -57,10 +59,10 @@ def main():
                 vm.send("usuarios cifrar")
                 vm.expect(ANA, 900)
             vm.monitor("system_powerdown")
-            vm.expect("Sistema detenido", 600)
+            vm.expect(HALTED, 600)
             vm.wait_exit()
             log = vm.log.decode("utf-8", "replace")
-            assert WANT[rng] in log, (rng, "falta: " + WANT[rng])
+            assert seen(log, WANT[rng]), (rng, "falta: %s" % (WANT[rng],))
             assert "KERNEL PANIC" not in log and "Traceback" not in log, rng
             if rng == "ninguna":
                 tail = log.split("# usuarios cifrar", 1)[1]

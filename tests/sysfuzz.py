@@ -116,3 +116,9 @@ if __name__ == "__main__":
         if "Oops" in line or "Traceback" in line or "Error" in line[:40]:
             print("  ", line[:160])
     print(t[-1500:])
+
+
+def castellano(img):
+    """5.0.0: un disco nuevo sale en inglés. Las pruebas que miran los textos de la interfaz en
+    castellano fijan sys.idioma = es-ES (como un sistema que ya lo eligió)."""
+    add_files(img, {"/etc/pyos.conf": b"[sys]\nidioma = es-ES\n"})

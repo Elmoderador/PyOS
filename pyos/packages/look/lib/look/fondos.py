@@ -350,13 +350,58 @@ def _layer(px, w, h, L):
 
 def fondo_render(n, w, h):
     """Dibuja el fondo n (1..101) a w x h. Devuelve (w, h, px) como image.load()."""
+    return capas_render(FONDOS[n - 1][1], w, h)
+
+
+def capas_render(capas, w, h):
     if w < 1 or h < 1:
         raise ValueError("w/h")
-    capas = FONDOS[n - 1][1]
     px = bytearray(w * h * 3)
     for L in capas:
         _layer(px, w, h, L)
     return w, h, px
+
+
+# ---------------------------------------------------------------- 5.0.0: fondo según la hora
+# «wallpaper=dinamico:montes»: el mismo paisaje con el cielo de cada momento del día. Se dibuja
+# al abrir LOOK y cuando cambia de franja (cinco al día); nada se mueve entre medias.
+FRANJAS = ((0, "noche"), (6, "amanecer"), (9, "dia"), (18, "atardecer"), (21, "noche"))
+
+
+def _montes(cielo, sol, m1, m2, m3, extra):
+    return [("v", 0, 1000, cielo)] + extra + [sol] + [
+        ("monte", 250, 320, 600, m1), ("monte", 760, 260, 640, m1),
+        ("monte", 520, 500, 650, m2), ("monte", 110, 640, 450, m3), ("monte", 900, 610, 450, m3)]
+
+
+DINAMICOS = {
+    "montes": (tr("Montes según la hora"), {
+        "amanecer": _montes([0x312E81, 0xF472B6, 0xFDBA74], ("disco", 500, 640, 70, 0xFEF3C7),
+                            0x7C3AED, 0x5B21B6, 0x2E1065, []),
+        "dia": _montes([0x38BDF8, 0xBAE6FD, 0xE0F2FE], ("disco", 760, 160, 60, 0xFEF9C3),
+                       0x4D7C0F, 0x3F6212, 0x1A2E05, []),
+        "atardecer": _montes([0x1E1B4B, 0xBE185D, 0xF97316, 0xFDE68A], ("disco", 300, 560, 90, 0xFDBA74),
+                             0x7C2D12, 0x581C87, 0x1E1B4B, []),
+        "noche": _montes([0x020617, 0x0F172A, 0x1E293B], ("disco", 780, 150, 45, 0xE2E8F0),
+                         0x1E293B, 0x0F172A, 0x020617, [("estrellas", 0xE2E8F0, 120, 7, 450)]),
+    }),
+}
+
+
+def franja(hora):
+    """La franja del día (0-23 h)."""
+    out = FRANJAS[0][1]
+    for h0, name in FRANJAS:
+        if hora >= h0:
+            out = name
+    return out
+
+
+def dinamico_de_ajuste(valor):
+    """«dinamico:montes» -> "montes"; cualquier otra cosa -> ""."""
+    if valor.startswith("dinamico:") and valor[9:] in DINAMICOS:
+        return valor[9:]
+    return ""
 
 
 def fondo_nombre(n):

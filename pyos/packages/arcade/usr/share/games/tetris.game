@@ -1,0 +1,10 @@
+formato: 1
+id: tetris
+nombre: Tetris
+descripcion: encaja piezas, haz líneas
+tipo: terminal
+orden: /bin/tetris.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

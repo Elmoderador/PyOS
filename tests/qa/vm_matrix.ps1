@@ -69,8 +69,8 @@ Lista de comprobación (anota OK / FALLA y una captura de cada punto):
   5. Red (VirtualBox, NAT): 'ifconfig', 'ping -c 2 10.0.2.2', 'uc buscar'
      (con GitHub real: sin una Release 2.x publicada debe decir 'al día').
   6. Actualización con un .ucb de prueba firmado con las claves de ESA build:
-     'uc importar /root/up.ucb', 'reboot', esperar 'actualización confirmada',
+     'uc importar /root/up.ucb', 'reboot', esperar 'update confirmed' ('actualización confirmada' antes de 5.0.0),
      'uc historial', 'uc volver', 'reboot', 'uc estado' -> 2.0.0.
-  7. Selector de arranque -> 'PyOS (versión anterior)' con una 2.0.1 confirmada.
-  8. Apagado con el botón de la VM (ACPI): 'Sistema detenido'.
+  7. Selector de arranque -> 'PyOS (versión anterior)' / 'PyOS (previous version)' con una 2.0.1 confirmada.
+  8. Apagado con el botón de la VM (ACPI): 'System halted.' ('Sistema detenido' antes de 5.0.0).
 "@ | Write-Host

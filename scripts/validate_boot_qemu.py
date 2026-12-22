@@ -6,9 +6,10 @@
 Arranca la imagen con la configuración del QA (2 CPU, 4096 MB, e1000/82540EM, PS/2) y comprueba
 los seis criterios de aceptación, con evidencias:
   1. el firmware detecta el disco          (la Shell de UEFI lista FS0 sobre el disco)
-  2. se ejecuta el cargador                (etapa 1 + "PyOS bootloader: saltando a kernel_main")
-  3. el kernel se inicializa               ("init: lanzado /sbin/init.py")
-  4. el sistema llega a LOOK               ("escritorio listo" + captura con la barra de tareas)
+  2. se ejecuta el cargador                (etapa 1 + "PyOS bootloader: jumping to kernel_main";
+                                           "saltando a kernel_main" en imágenes anteriores a 5.0.0)
+  3. el kernel se inicializa               ("init: started /sbin/init.py"; antes de 5.0.0, "init: lanzado")
+  4. el sistema llega a LOOK               ("look: desktop ready"; "escritorio listo" antes de 5.0.0; + captura)
   5. la interfaz responde al teclado       (F1 abre el menú de LOOK —cambia la pantalla— y
                                             flechas + Intro salen a PyOS Term)
   6. sin bloqueos críticos                 (sin "!!!! X64 Exception", Oops ni pánico, y cada
@@ -136,21 +137,21 @@ def main(argv=None):
             vm.expect("FS0:", 300)
             rec["fases_s"]["firmware_disco"] = round(time.time() - t0, 1)
             fase = "selector"
-            vm.expect("Esperando tu elecci", 900)
+            vm.expect(us.SELECTOR, 900)
             rec["fases_s"]["selector"] = round(time.time() - t0, 1)
             vm.pause(3)
             shot("1-selector")
             vm.sendkeys("1")                      # LOOK, con el teclado PS/2
             fase = "cargador"
-            vm.expect("saltando a kernel_main", 600)
+            vm.expect(us.KERNEL_JUMP, 600)
             rec["fases_s"]["cargador"] = round(time.time() - t0, 1)
             fase = "kernel"
-            vm.expect("init: lanzado /sbin/init.py", 600)
+            vm.expect(us.INIT_STARTED, 600)
             rec["fases_s"]["kernel"] = round(time.time() - t0, 1)
             fase = "primera cuenta"
-            vm.expect("gfx: pantalla", 600)
+            vm.expect(us.GFX_SCREEN, 600)
             end, prev = time.time() + 900, None
-            while time.time() < end and b"escritorio listo" not in vm.log:
+            while time.time() < end and not any(t.encode() in vm.log for t in us.DESKTOP_READY):
                 vm.pause(5)                       # lee la consola serie mientras espera
                 p = os.path.join(a.salida, "_sondeo.ppm")
                 vm.monitor("screendump " + p)
@@ -171,7 +172,7 @@ def main(argv=None):
                     break
                 prev = n
             fase = "LOOK"
-            vm.expect("escritorio listo", 900)
+            vm.expect(us.DESKTOP_READY, 900)
             rec["fases_s"]["look"] = round(time.time() - t0, 1)
             vm.pause(10)
             n_look = shot("2-look")
@@ -182,12 +183,12 @@ def main(argv=None):
             for k in ("up", "up", "up", "ret"):
                 vm.monitor("sendkey " + k)
                 vm.pause(2)
-            vm.expect("has salido de PyOS LOOK", 600)
+            vm.expect(us.LEFT_LOOK, 600)
             vm.expect(PROMPT, 300)
             rec["fases_s"]["teclado"] = round(time.time() - t0, 1)
             fase = "apagado"
             vm.monitor("system_powerdown")
-            vm.expect("Sistema detenido", 300)
+            vm.expect(us.HALTED, 300)
             vm.wait_exit()
             fase = "fin"
     except Exception as e:
@@ -209,12 +210,12 @@ def main(argv=None):
         f.write(log)
     crit = rec["criterios"]
     crit["1_firmware_detecta_disco"] = "FS0:" in log and "Buscando PyOS" in log
-    crit["2_cargador"] = "PyOS bootloader: saltando a kernel_main" in log
-    crit["3_kernel"] = "init: lanzado /sbin/init.py" in log
-    crit["4_llega_a_look"] = "escritorio listo" in log and any(
+    crit["2_cargador"] = any("PyOS bootloader: " + k in log for k in us.KERNEL_JUMP)
+    crit["3_kernel"] = us.seen(log, us.INIT_STARTED)
+    crit["4_llega_a_look"] = us.seen(log, us.DESKTOP_READY) and any(
         c.get("fase") == "2-look" and c.get("puntos_no_negros", 0) > 8000 for c in rec["capturas"])
     shots = dict((c["fase"], c.get("puntos_no_negros")) for c in rec["capturas"])
-    crit["5_teclado_en_look"] = ("has salido de PyOS LOOK" in log and
+    crit["5_teclado_en_look"] = (us.seen(log, us.LEFT_LOOK) and
                                  shots.get("3-look-menu-f1") not in (None, shots.get("2-look")))
     bad = [l for l in log.splitlines() if re.search(r"!!!! X64 Exception|Oops|PÁNICO|panic", l)]
     rec["errores"] += bad[:20]
@@ -222,7 +223,7 @@ def main(argv=None):
     for l in log.splitlines():
         if re.search(r"\b(warn|aviso|AVISO)\b", l):
             rec["avisos"].append(l.strip()[:200])
-    m = re.search(r"escritorio listo en (\d+) ms", log)
+    m = re.search(us.DESKTOP_READY_MS, log)
     rec["look_listo_ms_segun_look"] = int(m.group(1)) if m else None
     rec["tiempo_hasta_look_s"] = rec["fases_s"].get("look")
     rec["resultado"] = "SUPERADA" if all(crit.values()) else "NO SUPERADA"

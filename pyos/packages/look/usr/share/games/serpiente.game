@@ -1,0 +1,11 @@
+formato: 1
+id: serpiente
+nombre: Serpiente
+descripcion: la serpiente gráfica de LOOK
+tipo: look
+app: serpiente
+icono: snake
+paquete: look
+puntuacion: alta
+unidad: puntos
+marcador: look-serpiente

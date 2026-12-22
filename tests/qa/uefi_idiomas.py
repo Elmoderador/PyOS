@@ -41,7 +41,7 @@ def main(argv=None):
         shutil.copy(a.imagen, disk)
         vm = us.VM(disk, d)
         try:
-            vm.expect("Esperando tu elecci", 900)
+            vm.expect(us.SELECTOR, 900)
             vm.send_raw(b"2")                                  # PyOS Term, por la UART
             vm.expect(PROMPT, 900)
             cmds = ["idioma " + a.idioma]
@@ -63,10 +63,10 @@ def main(argv=None):
                 vm.send(c)
                 vm.expect(PROMPT, 300)
             vm.send("reboot")
-            vm.expect("Esperando tu elecci", 900)
+            vm.expect(us.SELECTOR, 900)
             vm.pause(2)
             vm.sendkeys("1")                                   # PyOS LOOK, teclado PS/2
-            vm.expect("escritorio listo", 1500)
+            vm.expect(us.DESKTOP_READY, 1500)
             vm.pause(25)                                       # ventanas restauradas y aviso
             ppm = os.path.join(a.salida, name + ".ppm")
             vm.monitor("screendump " + ppm)

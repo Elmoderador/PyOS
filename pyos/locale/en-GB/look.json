@@ -1,16 +1,20 @@
 {
  "Ahora manda el tema de Accesibilidad (alto contraste o colores suaves); este se usará cuando lo quites.": "The Accessibility theme is in charge now (high contrast or soft colours); this one will be used when you turn it off.",
+ "Animaciones al abrir, cerrar y minimizar (no salen con «Reducir movimiento»):": "Animations when opening, closing and minimising (none with «Reduce motion»):",
  "Cambia el rojo y el verde por colores que se distinguen siempre.": "Changes red and green into colours that can always be told apart.",
  "Colores": "Colours",
  "Colores para daltonismo": "Colours for colour blindness",
  "Colores suaves": "Soft colours",
  "Escala de grises": "Greyscale",
+ "Favorito": "Favourite",
  "Gris carbón": "Charcoal grey",
  "Maximizar": "Maximise",
  "Minimizar": "Minimise",
  "Pantalla: framebuffer real del adaptador de vídeo,": "Screen: the real framebuffer of the video adaptor,",
  "Tonos tranquilos, sin blanco que deslumbre. Para quien se cansa con colores fuertes.": "Calm tones, without dazzling white. For people who get tired with strong colours.",
+ "Un perfil guarda tus ajustes de LOOK (tema, fondo, tamaño, colores, atajos, iconos...) para volver a ellos de una vez. El idioma y la lectura fácil son del sistema y no cambian.": "A profile saves your LOOK settings (theme, wallpaper, size, colours, shortcuts, icons...) so you can go back to them in one go. The language and easy reading belong to the system and don't change.",
  "al borde izq./der.: media pantalla; arriba: maximizar": "at the left/right edge: half screen; at the top: maximise",
  "formato no reconocido (BMP, PPM o PGM)": "format not recognised (BMP, PPM or PGM)",
+ "línea %d: color no válido «%s»": "line %d: invalid colour «%s»",
  "maximiza / restaura": "maximises / restores"
 }

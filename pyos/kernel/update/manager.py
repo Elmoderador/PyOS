@@ -84,15 +84,15 @@ class UpdateManager(object):
         now = self.clock()
         if self.watchdog_at is not None and now >= self.watchdog_at and not self.committed:
             self.watchdog_at = None
-            self.k.log("uc: arranque de prueba sin confirmar a tiempo (watchdog); reiniciando", "err")
+            self.k.log("uc: trial boot not confirmed in time (watchdog); rebooting", "err")
             self.k.request_halt("reboot")
         if self.tx is not None and now - self.tx.last > ORPHAN_S:
-            self.k.log("uc: transacción huérfana (10 min sin llamadas): abortada", "warn")
+            self.k.log("uc: orphan transaction (10 min without calls): aborted", "warn")
             self._abort()
 
     def process_exited(self, p):
         if self.tx is not None and self.tx.owner == p.pid:
-            self.k.log("uc: el dueño de la transacción (pid %d) terminó: abortada" % p.pid, "warn")
+            self.k.log("uc: the transaction owner (pid %d) exited: aborted" % p.pid, "warn")
             self._abort()
 
     def esp_state(self):
@@ -145,7 +145,7 @@ class UpdateManager(object):
         bootfmt.write_keystore(self.disk, chain)
         self.chain = chain
         self.keyring = kr
-        self.k.log("uc: almacén de claves: %s %s (seq %d)" % (rec["action"], rec["key_id"], rec["seq"]))
+        self.k.log("uc: keyring: %s %s (seq %d)" % (rec["action"], rec["key_id"], rec["seq"]))
         return [True, {"seq": rec["seq"], "action": rec["action"], "key_id": rec["key_id"]}]
 
     # ------------------------------------------------------------ transacción
@@ -232,7 +232,7 @@ class UpdateManager(object):
             m, warns = self._check(mbytes, sig)
             self._crypt_ok(m["version"])
         except _Reject as e:
-            self.k.log("uc: manifiesto rechazado: %s" % e, "warn")
+            self.k.log("uc: manifest rejected: %s" % e, "warn")
             return [False, str(e)]
         tgt = 1 - self.booted
         rec = self.rec.copy()                       # el destino deja de ser arrancable YA
@@ -256,7 +256,7 @@ class UpdateManager(object):
                     c.done = True               # ese bootloader ya es el vigente
             tx.comps[name] = c
         self.tx = tx
-        self.k.log("uc: transacción abierta: %s %s -> conjunto %s (pid %d)"
+        self.k.log("uc: transaction open: %s %s -> set %s (pid %d)"
                    % (m["version"], m["channel"], bootfmt.SET_NAMES[tgt], p.pid))
         return [True, {"version": m["version"], "target": bootfmt.SET_NAMES[tgt],
                        "warnings": warns, "need": [c.name for c in tx.comps.values() if not c.done]}]
@@ -380,13 +380,13 @@ class UpdateManager(object):
         rec.active = tgt
         self.rec = bootfmt.write_record(self.disk, rec)
         tx.state = ACTIVATED
-        self.k.log("uc: conjunto %s (%s) en prueba para el próximo arranque"
+        self.k.log("uc: set %s (%s) on trial for the next boot"
                    % (bootfmt.SET_NAMES[tgt], m["version"]))
         self.tx = None
         return {"target": bootfmt.SET_NAMES[tgt], "version": m["version"], "tries": s.tries}
 
     def _fail(self, tx, why):
-        self.k.log("uc: %s; transacción abortada" % why, "err")
+        self.k.log("uc: %s; transaction aborted" % why, "err")
         self._abort(bad=True)
 
     def _abort(self, bad=True):
@@ -436,7 +436,7 @@ class UpdateManager(object):
                 _write_bl_state(self.esp, dict(st, current=st["trial"], trial=None, tries=0), which)
         self.committed = True
         self.watchdog_at = None
-        self.k.log("uc: arranque de prueba confirmado: %s es ahora la versión buena" % m["version"])
+        self.k.log("uc: trial boot confirmed: %s is now the good version" % m["version"])
         return {"committed": True, "version": m["version"]}
 
     def _crypt_ok(self, version):
@@ -474,7 +474,7 @@ class UpdateManager(object):
         rec = self.rec.copy()
         rec.active = other
         self.rec = bootfmt.write_record(self.disk, rec)
-        self.k.log("uc: el próximo arranque usará la versión %s (conjunto %s)"
+        self.k.log("uc: the next boot will use version %s (set %s)"
                    % (m["version"], bootfmt.SET_NAMES[other]), "warn")
         return [True, {"version": m["version"], "set": bootfmt.SET_NAMES[other]}]
 

@@ -101,7 +101,7 @@ class ImageImporter(importlib.abc.MetaPathFinder, importlib.abc.Loader):
 def load_keyring(disk):
     root, recovery = trust.anchors_from_module(anchors)
     if root is None:
-        raise BootError("este bootloader no lleva clave raíz incluida")
+        raise BootError("this bootloader carries no root key")
     chain, _ = bootfmt.read_keystore(disk)
     return trust.replay(chain, root, recovery)
 
@@ -120,7 +120,7 @@ def plan(rec, previous=False):
     changed = False
     if previous:
         if not _good(new, other):
-            raise BootError("no hay una versión anterior buena a la que volver")
+            raise BootError("there is no good previous version to go back to")
         new.active = other
         return [other], new
     if s.state == bootfmt.STATE_TRIAL:
@@ -147,31 +147,31 @@ def check_set(disk, rec, i, keyring):
         mbytes, sig = bootfmt.read_set_header(disk, i)
         m = verify_manifest(mbytes, sig, keyring.boot_keys())
     except (bootfmt.FormatError, ManifestError) as e:
-        raise BootError("conjunto %s: %s" % (bootfmt.SET_NAMES[i], e))
+        raise BootError("set %s: %s" % (bootfmt.SET_NAMES[i], e))
     name = bootfmt.SET_NAMES[i]
     if m["boot_abi"] > bootfmt.BOOT_ABI:
-        raise BootError("conjunto %s: necesita boot_abi %d (este bootloader: %d)"
+        raise BootError("set %s: needs boot_abi %d (this bootloader: %d)"
                         % (name, m["boot_abi"], bootfmt.BOOT_ABI))
     if m["channel"] != rec.sets[i].channel:
-        raise BootError("conjunto %s: el canal del manifiesto no es el del registro" % name)
+        raise BootError("set %s: the manifest channel is not the one in the boot record" % name)
     for comp in ("kernel", "system"):
         if comp not in m["components"] or comp not in m["set"]:
-            raise BootError("conjunto %s: el manifiesto no trae %s" % (name, comp))
+            raise BootError("set %s: the manifest has no %s" % (name, comp))
         if m["components"][comp]["rollback"] < rec.rollback[comp]:
-            raise BootError("conjunto %s: %s por debajo del índice anti-retroceso" % (name, comp))
+            raise BootError("set %s: %s is below the anti-rollback index" % (name, comp))
     k = m["components"]["kernel"]
     if not 0 < k["size"] <= bootfmt.kernel_max(i):
-        raise BootError("conjunto %s: kernel de tamaño no válido" % name)
+        raise BootError("set %s: invalid kernel size" % name)
     kernel = bytes(disk.read(bootfmt.kernel_lba(i), (k["size"] + 511) // 512))[:k["size"]]
     if hashlib.sha256(kernel).hexdigest() != k["sha256"]:
-        raise BootError("conjunto %s: el kernel no coincide con su manifiesto" % name)
+        raise BootError("set %s: the kernel does not match its manifest" % name)
     s = m["components"]["system"]
     try:
         nblocks, tblocks = bootfmt.split_system(s["size"])
     except bootfmt.FormatError as e:
-        raise BootError("conjunto %s: %s" % (name, e))
+        raise BootError("set %s: %s" % (name, e))
     if s["size"] // 512 > rec.sys_sectors:
-        raise BootError("conjunto %s: el sistema no cabe en su ranura" % name)
+        raise BootError("set %s: the system does not fit in its slot" % name)
     return m, mbytes, sig, kernel, nblocks
 
 
@@ -181,12 +181,12 @@ def boot(machine, say, extra_cmdline="", previous=False):
     if rec is None:
         head = bytes(disk.read(0, 1))
         if head[:8] == bootfmt.MAGIC:
-            raise BootError("disco de PyOS 1.x: PyOS 2.0 no lo arranca. Instala un disco 2.0 "
-                            "y copia tus datos con 'migrate' (D5)")
-        raise BootError("no hay registro de arranque v2 válido (%s)" % "; ".join(errs))
+            raise BootError("PyOS 1.x disk: PyOS 2.0 and later do not boot it. Install a new disk "
+                            "and copy your data with 'migrate' (D5)")
+        raise BootError("no valid v2 boot record (%s)" % "; ".join(errs))
     keyring, kerrs = load_keyring(disk)
     for e in kerrs:
-        say("PyOS bootloader: almacén de claves: %s\n" % e)
+        say("PyOS bootloader: keyring: %s\n" % e)
     order, new = plan(rec, previous)
     if new is not None:
         rec = bootfmt.write_record(disk, new)
@@ -207,12 +207,12 @@ def boot(machine, say, extra_cmdline="", previous=False):
             fix.active = i
             rec = bootfmt.write_record(disk, fix)
         st = rec.sets[i]
-        say("PyOS bootloader: conjunto %s (%s, %s%s), kernel %d bytes\n"
+        say("PyOS bootloader: set %s (%s, %s%s), kernel %d bytes\n"
             % (name, m["version"], m["channel"],
-               ", en prueba: quedan %d intentos" % st.tries if st.state == bootfmt.STATE_TRIAL else "",
+               ", on trial: %d tries left" % st.tries if st.state == bootfmt.STATE_TRIAL else "",
                len(kernel)))
         digest = hashlib.sha256(kernel).digest()
-        say("PyOS bootloader: firma del manifiesto y SHA-256 OK %s...\n" % digest.hex()[:16])
+        say("PyOS bootloader: manifest signature and SHA-256 OK %s...\n" % digest.hex()[:16])
         sys_lba = bootfmt.sys_lba(rec, i)
         info = {"set": i, "set_name": name, "trial": st.state == bootfmt.STATE_TRIAL,
                 "version": m["version"], "channel": m["channel"], "manifest": mbytes, "sig": sig,
@@ -226,9 +226,9 @@ def boot(machine, say, extra_cmdline="", previous=False):
         kmain = importlib.import_module(KERNEL_PACKAGE + ".main")
         cmdline = (rec.cmdline + " " + extra_cmdline).strip()
         bi = BootInfo(machine, cmdline, rec.data_lba, digest.hex(), len(kernel), info)
-        say("PyOS bootloader: saltando a kernel_main\n")
+        say("PyOS bootloader: jumping to kernel_main\n")
         return kmain.kernel_main(bi)
-    raise BootError("ningún conjunto de arranque es válido")
+    raise BootError("no boot set is valid")
 
 
 def previous_available(disk):

@@ -113,7 +113,7 @@ def test_cuota_en_el_sistema_y_persistente(tmp_path):
     assert m and int(m.group(1)) <= 1 << 20, out[-2000:]
     assert re.search(r"Cuota uid 1000\s+\d+ MiB de 1 MiB", out)
     out2 = boot(img, ["dmesg", "almacenamiento", "halt"], timeout=180)       # tras reiniciar
-    assert "almacenamiento: 1 cuotas por usuario" in out2
+    assert "storage: 1 per-user quotas" in out2
     assert re.search(r"Cuota uid 1000\s+\d+ MiB de 1 MiB", out2)
 
 
@@ -123,4 +123,4 @@ def test_quotas_inseguro_se_ignora():
     add_files(img, {"/etc/pyos/quotas": b"1000 1\n"})
     out = boot(img, [*elevated("-c fs.admin /bin/chmod.py 666 /etc/pyos/quotas"), "halt"], timeout=180)
     out2 = boot(img, ["dmesg", "halt"], timeout=180)
-    assert "cuotas ignoradas" in out2
+    assert "quotas ignored" in out2

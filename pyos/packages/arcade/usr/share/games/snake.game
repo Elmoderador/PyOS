@@ -1,0 +1,10 @@
+formato: 1
+id: snake
+nombre: Snake
+descripcion: come y crece sin morderte
+tipo: terminal
+orden: /bin/snake.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

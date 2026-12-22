@@ -1,5 +1,6 @@
 {
  "\n[proceso terminado: %s] Intro cierra la ventana\n": "\n[proceso terminado: %s] Enter cierra la ventana\n",
+ "%d ficheros .game no válidos (el primero: %s: %s)": "%d archivos .game no válidos (el primero: %s: %s)",
  "Abrir con un solo clic": "Abrir con un solo clic",
  "Archivo: %s\nTamaño: %s (%d bytes)": "Archivo: %s\nTamaño: %s (%d bytes)",
  "Copiar": "Copiar",

@@ -1,0 +1,10 @@
+formato: 1
+id: pong
+nombre: Pong
+descripcion: contra la máquina, a 7
+tipo: terminal
+orden: /bin/pong.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

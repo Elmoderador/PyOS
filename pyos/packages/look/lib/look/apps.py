@@ -504,6 +504,10 @@ class Files(Window):
         self.sel = 0
         self.top_i = 0
         self.status = ""
+        self.order = "nombre"             # 5.0.0: nombre | tamaño | fecha (F3 o el menú)
+        self.typed = ""                   # 5.0.0: escribir salta a un nombre
+        self.typed_at = 0
+        self.free = ""
         x = 8
         for i, (label, fn, w) in enumerate(((tr("Subir"), self.go_up, 70), (tr("Abrir"), self.open_sel, 70),
                              (tr("Nueva carpeta"), self.new_dir, 120), (tr("Renombrar"), self.rename, 96),
@@ -525,12 +529,29 @@ class Files(Window):
         self.entries = []
         for n in dirs:
             self.entries.append((n, "dir", 0))
+        stamps = {}
         for n in files:
             try:
-                size = stat(self.full(n)).get("size", 0)
+                st = stat(self.full(n))
+                size = st.get("size", 0)
+                stamps[n] = st.get("mtime", 0)
             except OSError:
                 size = 0
             self.entries.append((n, "file", size))
+        if self.order != "nombre":                    # las carpetas siguen arriba, por nombre
+            k = len(dirs)
+            fl = self.entries[k:]
+            if self.order == "tamaño":
+                fl.sort(key=lambda e: (-e[2], e[0].lower()))
+            else:
+                fl.sort(key=lambda e: (-stamps.get(e[0], 0), e[0].lower()))
+            self.entries = self.entries[:k] + fl
+        try:
+            st = _check(syscall(SYS_STATFS, self.path))   # statfs del volumen de esta carpeta
+            self.free = "" if st.get("readonly") else \
+                tr("%s libres") % fmt_size(st["free_blocks"] * st.get("block_size", 4096))
+        except (OSError, KeyError, TypeError):
+            self.free = ""
         self.sel = min(self.sel, max(0, len(self.entries) - 1))
         self.top_i = 0
         self.title = tr("Archivos - ") + self.path
@@ -578,6 +599,13 @@ class Files(Window):
             g.append(("text", lx + (lw - FW * len(msg)) // 2, ly + 40, msg, T["muted"], None))
         d_scrollbar(g, lx + lw - 12, ly + 2, lh - 4, len(self.entries), n, self.top_i)
         info = self.status or plural(len(self.entries), "%d elemento", "%d elementos")
+        if not self.status:
+            info += " · " + {"nombre": tr("por nombre"), "tamaño": tr("por tamaño"),
+                             "fecha": tr("por fecha")}[self.order] + tr(" (F3)")
+            if self.free:
+                info += " · " + self.free
+            if self.typed and uptime_ms() - self.typed_at < 1200:
+                info += " · " + tr("buscar: %s") % self.typed
         g.append(("text", x + 8, y + h - 24, clip_text(info, w - 16), T["muted"], None))
 
     def row_at(self, x, y):
@@ -610,11 +638,49 @@ class Files(Window):
             self.sel = j
             self.open_sel()
 
+    def cycle_order(self):
+        self.order = {"nombre": "tamaño", "tamaño": "fecha", "fecha": "nombre"}[self.order]
+        cur = self.current()
+        self.load()
+        if cur is not None:
+            self.select_name(cur[0])
+
+    def select_name(self, name):
+        for i, e in enumerate(self.entries):
+            if e[0] == name:
+                self.sel = i
+                break
+        self.redraw()
+
+    def type_ahead(self, ch):
+        """5.0.0: escribir el principio de un nombre lo selecciona (con pausa, empieza de nuevo)."""
+        now = uptime_ms()
+        self.typed = (self.typed if now - self.typed_at < 1200 else "") + ch.lower()
+        self.typed_at = now
+        n = len(self.entries)
+        start = self.sel if len(self.typed) > 1 else self.sel + 1
+        for d in range(n):
+            j = (start + d) % n
+            if self.entries[j][0].lower().startswith(self.typed):
+                self.sel = j
+                break
+        self.redraw()
+
     def on_key(self, k):
         if k == "down":
             self.sel = max(0, min(len(self.entries) - 1, self.sel + 1))
         elif k == "up":
             self.sel = max(0, self.sel - 1)
+        elif k == "home":
+            self.sel = 0
+        elif k == "end":
+            self.sel = max(0, len(self.entries) - 1)
+        elif k == "f3":
+            self.cycle_order()
+            return
+        elif printable(k) and k != " " and self.entries:
+            self.type_ahead(k)
+            return
         elif k == "pgdn":
             self.sel = max(0, min(len(self.entries) - 1, self.sel + self.visible()))
         elif k == "pgup":
@@ -657,9 +723,11 @@ class Files(Window):
 
     def go_up(self):
         if self.path != "/":
+            came = self.path.rstrip("/").rsplit("/", 1)[1]
             self.path = self.path.rstrip("/").rsplit("/", 1)[0] or "/"
             self.sel = 0
             self.load()
+            self.select_name(came)            # 5.0.0: la carpeta de la que se viene, marcada
 
     def open_sel(self):
         e = self.current()
@@ -1255,13 +1323,18 @@ class Procs(Window):
     ROW = 21
 
     def __init__(self):
-        Window.__init__(self, tr("Procesos"), 700, 470)
+        Window.__init__(self, tr("Procesos"), 760, 470)
         self.rows = []
         self.sel = 0
         self.mem = ""
         self.next = 0
+        self.mine = False                 # 5.0.0: solo los procesos de esta cuenta
+        self.uid = syscall(114)           # getuid
+        self.job = None                   # renice elevado en marcha
         self.button_row(8, 8, [(tr("Actualizar"), self.refresh), (tr("Terminar"), self.term, True),
-                               (tr("Matar"), self.kill9)], h=28, minw=96)
+                               (tr("Matar"), self.kill9), (tr("Solo los míos"), self.toggle_mine),
+                               (tr("Menos prioridad"), self.nice_step(5)), (tr("Más prioridad"), self.nice_step(-5))],
+                        h=28, minw=84)
         self.refresh()
 
     def refresh(self):
@@ -1274,7 +1347,11 @@ class Procs(Window):
                 cmd = read_file("/proc/" + name + "/cmdline").decode().strip()
             except OSError:
                 continue
-            rows.append((int(name), proc_field(st, "PPid"), proc_state(proc_field(st, "State"))[:9],
+            uid = proc_field(st, "Uid")
+            if self.mine and uid != str(self.uid):
+                continue
+            rows.append((int(name), proc_field(st, "PPid"), uid, proc_field(st, "Nice"),
+                         proc_state(proc_field(st, "State"))[:9],
                          proc_field(st, "CpuTicks"), proc_field(st, "VmRSS"), cmd))
         rows.sort()
         self.rows = rows
@@ -1293,6 +1370,12 @@ class Procs(Window):
         self.redraw()
 
     def tick(self, now):
+        if self.job is not None and self.job.poll():
+            out = self.job.text().strip()
+            self.job = None
+            if out:
+                self.wm.toast(out.splitlines()[-1])
+            self.refresh()
         if now >= self.next and not self.minimized:
             self.refresh()
         return False
@@ -1301,7 +1384,8 @@ class Procs(Window):
         lx, ly, lw, lh = x + 8, y + 44, w - 16, h - 44 - 30
         g.append(("rect", lx, ly, lw, lh, T["field"]))
         g.append(("frame", lx, ly, lw, lh, T["line"], 1))
-        hdr = "%5s %5s  %-9s %7s %10s  %s" % ("PID", "PPID", tr("ESTADO")[:9], "TICKS", tr("MEMORIA")[:10], tr("ORDEN"))
+        hdr = "%5s %5s %5s %4s  %-9s %7s %10s  %s" % ("PID", "PPID", "UID", "NICE", tr("ESTADO")[:9], "TICKS",
+                                                       tr("MEMORIA")[:10], tr("ORDEN"))
         g.append(("rect", lx + 1, ly + 1, lw - 2, self.ROW, T["btn"]))
         g.append(("text", lx + 6, ly + 2, clip_text(hdr, lw - 12), T["text"], None))
         n = max(1, (lh - self.ROW - 4) // self.ROW)
@@ -1310,10 +1394,12 @@ class Procs(Window):
             sel = i == self.sel
             if sel:
                 g.append(("rect", lx + 2, ry, lw - 4, self.ROW, T["sel"]))
-            s = "%5d %5s  %-9s %7s %10s  %s" % row
+            s = "%5d %5s %5s %4s  %-9s %7s %10s  %s" % row
             g.append(("text", lx + 6, ry + 1, clip_text(s, lw - 12), T["sel_text"] if sel else T["text"], None))
-        g.append(("text", x + 8, y + h - 24, clip_text(tr("%d procesos   %s") % (len(self.rows), self.mem), w - 16),
-                  T["muted"], None))
+        info = tr("%d procesos   %s") % (len(self.rows), self.mem)
+        if self.mine:
+            info = tr("solo los tuyos · ") + info
+        g.append(("text", x + 8, y + h - 24, clip_text(info, w - 16), T["muted"], None))
 
     def on_mouse(self, kind, x, y, b):
         if kind == "wheel":
@@ -1352,6 +1438,34 @@ class Procs(Window):
             self.wm.message(tr("Procesos"), tr("kill %d: %s") % (pid, e))
         sleep_ms(50)
         self.refresh()
+
+    def toggle_mine(self):
+        self.mine = not self.mine
+        self.buttons[3].primary = self.mine
+        self.sel = 0
+        self.refresh()
+
+    def nice_step(self, d):
+        """5.0.0: prioridad desde la ventana. Bajarla a un hijo de LOOK va directo; lo demás pasa
+        por elevar (capacidad sys.nice, pantalla de confianza)."""
+        def f():
+            if not self.rows:
+                return
+            row = self.rows[self.sel]
+            pid = row[0]
+            try:
+                cur = int(row[3])
+            except ValueError:
+                cur = 0
+            n = max(0, min(19, cur + d))
+            if n == cur:
+                return
+            try:
+                _check(syscall(97, pid, n))         # setpriority (LOOK no incluye jobs.py)
+            except OSError:
+                self.job = AsyncRun("/bin/elevar.py", ["elevar", "-c", "sys.nice", "renice", str(n), str(pid)])
+            self.refresh()
+        return f
 
     def term(self):
         self._signal(SIGTERM)
@@ -1481,13 +1595,21 @@ class AppCenter(Window):
 
 
 # ================================================================== Ajustes
-class Settings(Window):
+SETTINGS_TAB_ICONS = ("paint", "web", "settings", "terminal", "procs", "info", "clock")
+
+
+class SettingsPane(Window):
+    """Las 7 pestañas de los antiguos Ajustes. 5.0.0 (D5-3): viven dentro del Control Center
+    (host), que pone la barra lateral: el panel solo dibuja el cuerpo, en las mismas coordenadas
+    de la ventana del CC, y sus botones son los del CC. Sin host sigue siendo una ventana suelta
+    con sus pestañas (no se usa en LOOK; queda para quien la construya a mano)."""
     icon = "settings"
     min_w = 640
     min_h = 420
 
-    def __init__(self, tab=0):
+    def __init__(self, tab=0, host=None):
         Window.__init__(self, tr("Ajustes"), 720, 480)
+        self.host = host
         self.tab = tab
         self.group = 0                    # apartado de Accesibilidad
         self.svcs = []
@@ -1504,7 +1626,20 @@ class Settings(Window):
                 tr("Servicios"), tr("Sistema"), tr("Reloj")]
 
     def tab_w(self):
+        if self.host is not None:
+            return CC_NAV_W - 2                          # noqa: F821 (cc.py): el cuerpo empieza donde el del CC
         return max(156, max(text_w(t) for t in self.tabs()) + 32)
+
+    def redraw(self):
+        if self.host is not None:
+            self.host.redraw()
+        else:
+            Window.redraw(self)
+
+    def sync_host(self):
+        """El panel usa el tamaño, el gestor y los botones del CC que lo contiene."""
+        if self.host is not None:
+            self.wm, self.w, self.h = self.host.wm, self.host.w, self.host.h
 
     def label(self, x, y, text, col="text"):
         self.labels.append((x, y, text, col))
@@ -1515,6 +1650,7 @@ class Settings(Window):
         return y + FH * len(wrap_text(text, maxw))
 
     def set_tab(self, i):
+        self.sync_host()
         self.tab = i
         self.buttons = []
         self.labels = []
@@ -1525,10 +1661,14 @@ class Settings(Window):
         y = 16
         if i == 0:                                        # Apariencia
             y = self.para(bx, y, tr("Tema (se aplica al pulsarlo):"), avail, "text") + 8
+            ensure_theme_files()
             keys = [k for k in sorted(THEMES) if k not in ACCESS_THEMES]
+            per = max(1, avail // 128)                     # 5.0.0: con temas en fichero, varias filas
             for j, key in enumerate(keys):
-                self.cards.append(((bx + j * 128, y, 122, 130), key))
-            y += 140
+                self.cards.append(((bx + (j % per) * 128, y + (j // per) * 140, 122, 130), key))
+            y += 140 * ((len(keys) + per - 1) // per)
+            for p in THEME_PROBLEMS[:3]:                   # un .tema que no se cargó, y por qué
+                y = self.para(bx, y, tr("Tema no cargado: %s") % p, avail) + 2
             if acc("contraste") or acc("calma"):
                 y = self.para(bx, y, tr("Ahora manda el tema de Accesibilidad (alto contraste o "
                                         "colores suaves); este se usará cuando lo quites."), avail) + 6
@@ -1543,6 +1683,7 @@ class Settings(Window):
             items = [(label, self._wall(path), cur == path) for label, path in walls]
             items.append((tr("Fondos de PyOS..."), self._galeria, cur.startswith("fondo:")))
             items.append((tr("Otra..."), self._wall_other))
+            items.append((tr("Según la hora"), self._wall("dinamico:montes"), cur.startswith("dinamico:")))
             y = self.button_row(bx, y + FH + 6, items, maxw=avail) + 14
             y = self.para(bx, y, tr("Al mover y redimensionar ventanas:"), avail, "text") - FH
             mv = SETTINGS.get("mover", "auto")
@@ -1551,8 +1692,13 @@ class Settings(Window):
                 maxw=avail) + 14
             y = self.para(bx, y, tr("Recordar las ventanas de cada escritorio al volver:"), avail, "text") - FH
             ws = SETTINGS.get("espacio", "no")
-            self.button_row(bx, y + FH + 6, [(tr("Sí"), self._espacio("si"), ws == "si"),
-                                             (tr("No"), self._espacio("no"), ws != "si")], maxw=avail)
+            y = self.button_row(bx, y + FH + 6, [(tr("Sí"), self._espacio("si"), ws == "si"),
+                                                 (tr("No"), self._espacio("no"), ws != "si")], maxw=avail) + 14
+            y = self.para(bx, y, tr("Animaciones al abrir, cerrar y minimizar (no salen con «Reducir "
+                                    "movimiento»):"), avail, "text") - FH
+            an = SETTINGS.get("animaciones", "si")
+            self.button_row(bx, y + FH + 6, [(tr("Sí"), self._anim("si"), an != "no"),
+                                             (tr("No"), self._anim("no"), an == "no")], maxw=avail)
         elif i == 1:                                      # Idioma
             cur = i18n_lang()
             y = self.para(bx, y, tr("Idioma de PyOS:"), avail, "text") - FH
@@ -1591,6 +1737,9 @@ class Settings(Window):
             self.load_info()
         elif i == 6:                                      # Reloj
             self.button_row(bx, 80, [("-1h", self._tz(-1)), ("+1h", self._tz(1))], minw=50, h=34)
+        if self.host is not None:
+            self.host.buttons = self.buttons
+            self.host.btn_focus = -1
         self.redraw()
 
     # ---- Accesibilidad
@@ -1785,6 +1934,13 @@ class Settings(Window):
                         else tr("LOOK no recordará las ventanas al salir y entrar."))
         return f
 
+    def _anim(self, v):
+        def f():
+            SETTINGS["animaciones"] = v
+            save_settings()
+            self.set_tab(0)
+        return f
+
     def _galeria(self):
         self.wm.add(FondosGaleria())
 
@@ -1886,6 +2042,11 @@ class Settings(Window):
                 g.append(("rect", x + 6, ry, tw - 12, 30, T["accent"]))
             g.append(("text", x + 16, ry + 5, clip_text(t, tw - 24),
                       T["accent_text"] if i == self.tab else T["text"], None))
+        self.draw_body(g, x, y, w, h)
+
+    def draw_body(self, g, x, y, w, h):
+        """El contenido de la pestaña; x, y: origen del contenido de la ventana (la del CC)."""
+        tw = self.tab_w()
         bx = x + tw + 14
         for lx, ly, text, col in self.labels:
             g.append(("text", x + lx, y + ly, clip_text(text, w - lx - 8), T[col], None))
@@ -1943,10 +2104,24 @@ class Settings(Window):
                 self.redraw()
 
     def on_key(self, k):
+        if self.host is not None:                          # dentro del CC: las flechas, en la lista
+            if self.tab == 4 and k in ("down", "up") and self.svcs:
+                self.svc_sel = (self.svc_sel + (1 if k == "down" else -1)) % len(self.svcs)
+                self.redraw()
+                return True
+            return False
         if k == "down" or k == "pgdn":
             self.set_tab((self.tab + 1) % len(self.tabs()))
         elif k == "up" or k == "pgup":
             self.set_tab((self.tab - 1) % len(self.tabs()))
+
+
+def Settings(tab=0):
+    """5.0.0 (D5-3): «Ajustes» es el Control Center abierto en esa pestaña. Se mantiene el nombre
+    para quien construía Settings() (ventanas recordadas, apps de terceros)."""
+    cc = control_center_class()()                          # noqa: F821 (apps3.py)
+    cc.goto_settings(tab)
+    return cc
 
 
 def kbd_layouts():
@@ -2065,8 +2240,9 @@ def start_menu_items(wm):
         (tr("Calculadora"), "calc", launch(wm, Calculator)),
     ] + system_menu_items(wm) + [(name, icon if icon in ICONS else "app", launch_app(wm, name, ctor))
                                  for name, icon, ctor in LOOK_APPS] + [
+        (tr("Todas las apps  (Alt+A)"), "apps", open_app_panel(wm)),
         (tr("Aplicaciones"), "apps", launch(wm, AppCenter)),
-        (tr("Ajustes"), "settings", launch(wm, Settings)),
+        (tr("Ajustes"), "settings", open_settings(wm)),
         (tr("Juegos"), "games", games(wm)),
         (tr("Ayuda"), "info", launch(wm, Help)),
         (tr("Acerca de"), "info", launch(wm, About)),
@@ -2080,6 +2256,7 @@ def start_menu_items(wm):
 
 def desktop_menu_items(wm):
     def next_theme():
+        ensure_theme_files()
         keys = sorted(THEMES)
         apply_theme(keys[(keys.index(SETTINGS["theme"]) + 1) % len(keys)])
         save_settings()
@@ -2088,26 +2265,37 @@ def desktop_menu_items(wm):
         (tr("Nueva terminal"), "terminal", launch(wm, Terminal)),
         (tr("Archivos"), "folder", launch(wm, Files)),
         (tr("Cambiar tema"), "settings", next_theme),
-        (tr("Ajustes"), "settings", launch(wm, Settings)),
+        (tr("Ajustes"), "settings", open_settings(wm)),
         None,
         (tr("Acerca de"), "info", launch(wm, About)),
     ]
 
 
+def icon_for(key):
+    """5.0.0 (función 14): el icono que la cuenta eligió para esa entrada del escritorio
+    (~/.look.conf: icono.<icono de fábrica>=<icono>)."""
+    v = SETTINGS.get("icono." + key, key)
+    return v if v in ICONS else key
+
+
 def desktop_icons(wm):
+    return [(label, icon_for(icon), action) for label, icon, action in desktop_icons_raw(wm)]
+
+
+def desktop_icons_raw(wm):
     return [
         (tr("Terminal"), "terminal", launch(wm, Terminal)),
         (tr("Archivos"), "folder", launch(wm, Files)),
         (tr("Notas"), "notes", launch(wm, Notes)),
-        (tr("Procesos"), "procs", launch(wm, Procs)),
+        # 5.0.0: un icono por cosa. Monitor (2.0) hace todo lo de Procesos y más; Explorador
+        # (2.0) es Archivos con árbol y pestañas. Los cuatro siguen en el menú de inicio.
+        (tr("Monitor"), "procs", launch(wm, Monitor)),
         (tr("Apps"), "apps", launch(wm, AppCenter)),
-        (tr("Ajustes"), "settings", launch(wm, Settings)),
+        (tr("Ajustes"), "settings", open_settings(wm)),
         (tr("Juegos"), "games", games(wm)),
         (tr("Acerca de"), "info", launch(wm, About)),
         (tr("Navegador"), "web", launch(wm, Browser)),
         (tr("Paint"), "paint", launch(wm, Paint)),
         (tr("Imágenes"), "image", launch(wm, ImageViewer, "/usr/share/images/paisaje.bmp")),
         (tr("Calculadora"), "calc", launch(wm, Calculator)),
-        (tr("Explorador"), "folder", launch(wm, Explorer)),
-        (tr("Monitor"), "procs", launch(wm, Monitor)),
     ]

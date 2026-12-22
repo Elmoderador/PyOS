@@ -1,0 +1,33 @@
+# PyOS 5.0.0 — tema de ejemplo en fichero (función 12). Copia este fichero a ~/.pyos/temas/
+# con otro nombre y cambia los colores: LOOK lo carga al abrirse si cumple el contraste.
+nombre = Atardecer
+desk1 = #2A1036
+desk2 = #C2563A
+logo = #D9774F
+win = #FFF8F0
+text = #2B1A12
+muted = #6B4F43
+line = #E8D6C8
+title1 = #B4462B
+title2 = #963A24
+title_text = #FFFFFF
+title_off1 = #D8C4B6
+title_off2 = #C8B2A3
+title_off_text = #3A2A22
+task = #1E0B26
+task_btn = #33173F
+task_on = #4D2559
+task_text = #F7E9F0
+accent = #B4462B
+accent_text = #FFFFFF
+sel = #FBE0D3
+sel_text = #6E2716
+btn = #F1E4D9
+btn_edge = #B49B8A
+field = #FFFFFF
+danger = #B91C1C
+term_bg = #1C0F14
+term_fg = #FDE7D7
+start = #F59E0B
+menu = #FFF8F0
+shadow = #140810

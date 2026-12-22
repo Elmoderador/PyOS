@@ -1,8 +1,8 @@
 # PyOS documentation · Documentación de PyOS
 
-The documents describe **PyOS 3.0.0**, the current release, the same as the code in `main`. Most technical documents are written in Spanish.
+The documents describe **PyOS 5.0.0**, the current release, the same as the code in `main`. Most technical documents are written in Spanish.
 
-*Los documentos describen **PyOS 3.0.0**, la versión publicada, igual que el código de `main`. Casi toda la documentación técnica está en español.*
+*Los documentos describen **PyOS 5.0.0**, la versión publicada, igual que el código de `main`. Casi toda la documentación técnica está en español.*
 
 ## Start here · Empieza aquí
 

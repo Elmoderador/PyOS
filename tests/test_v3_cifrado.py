@@ -44,7 +44,7 @@ def test_la_primera_cuenta_no_cifra_sola_y_cifrar_avisa_de_que_es_experimental()
     before = out.split("# usuarios cifrado", 1)[1].split("# usuarios cifrar", 1)[0]
     assert "NO están cifrados" in before and "EXPERIMENTAL" in before
     assert "el cifrado de PyOS es EXPERIMENTAL y no está validado" in out    # en la pantalla segura
-    assert "clave del volumen con entropía de os.urandom del anfitrión" in out
+    assert "volume key with entropy from host os.urandom" in out
 
 
 def test_sin_entropia_de_hardware_no_se_cifra(monkeypatch):
@@ -53,7 +53,7 @@ def test_sin_entropia_de_hardware_no_se_cifra(monkeypatch):
     steps = [Expect("Nombre (min", "ana\r"), Expect("Contrase", "claveuno1234\r"),
              Expect("Repite", "claveuno1234\r"), "usuarios cifrado", "usuarios cifrar", "halt"]
     rc, out = boot(img, steps, timeout=200)
-    assert "entropía: SIN fuente de hardware" in out
+    assert "entropy: NO hardware source" in out
     assert "no se pueden cifrar: no hay una fuente de entropía de hardware" in out
     assert "PyOS no cifra con una clave que se podría adivinar" in out
     assert "Contraseña de ana" not in out                       # ni siquiera llega a pedirla
@@ -80,6 +80,8 @@ def data_region(img):
 def new_image(size_mb=8):
     img = os.path.join(tempfile.mkdtemp(), "c.img")
     mkimage.build(img, size_mb=size_mb, account=False)
+    from tests.sysfuzz import castellano
+    castellano(img)                                   # 5.0.0: los textos que se miran, en castellano
     LAYOUT[img] = mkimage.layout(size_mb, mkimage.SYS_SLOT_MB)
     return img
 
@@ -98,11 +100,11 @@ def test_primera_cuenta_cifra_y_el_arranque_pide_la_contrasena():
     key = REC.findall(out)
     assert key, "no se enseñó la clave de recuperación"
     assert "No coincide" in out                                      # hay que escribirla
-    assert "empieza a cifrar el volumen de datos" in out
-    assert "volumen de datos cifrado entero" in out
+    assert "encrypting the data volume" in out
+    assert "data volume fully encrypted" in out
     assert "Los datos de este equipo están cifrados" in out.split("# usuarios cifrado", 3)[2]
     assert "No es correcta" in out                                   # la contraseña mala
-    assert "cifrado: abierto con la cuenta u1000" in out
+    assert "crypt: opened with account u1000" in out
     assert secret in out.rsplit("# cat /home/ana/nota.txt", 1)[1]
     raw = data_region(img)
     assert secret.encode() not in raw and b"PYOSUSERS" not in raw    # nada en claro
@@ -128,9 +130,9 @@ def test_clave_de_recuperacion_y_otras_cuentas():
               Expect("Contraseña o clave: ", "claveuno1234\r"),
               Expect("Usuario: ", "ana\r"), Expect("Contrase", "claveuno1234\r"), "halt"]
     rc, out = boot(img, steps, timeout=300, reboots=3)
-    assert "cifrado: abierto con la clave de recuperación" in out
+    assert "crypt: opened with the recovery key" in out
     after_del = out.split("# usuarios quitar luis", 1)[1]
-    assert "No es correcta" in after_del and "abierto con la cuenta u1000" in after_del
+    assert "No es correcta" in after_del and "opened with account u1000" in after_del
     h, _ = vc.load_header(_Esp(img))
     assert sorted(s["who"] for s in h["slots"]) == ["recuperacion", "u1000"]
 
@@ -148,8 +150,8 @@ def test_corte_de_luz_mientras_cifra():
     rc, out = boot(img, [Expect("Contraseña o clave: ", "claveuno1234\r"),
                          Expect("Usuario: ", "ana\r"), Expect("Contrase", "claveuno1234\r"),
                          "sleep 40", "usuarios cifrado", "ls /home/ana", "halt"], timeout=300)
-    assert "cifrado: volumen de datos abierto (convirtiendo" in out
-    assert "volumen de datos cifrado entero" in out
+    assert "crypt: data volume open (convirtiendo" in out
+    assert "data volume fully encrypted" in out
     assert "Permission denied" not in out
     fsck = [l for l in out.splitlines() if "fsck: {" in l]           # el corte deja el FS sucio...
     assert all("'errors': 0" in l for l in fsck)                    # ...pero sano
@@ -162,8 +164,8 @@ def test_imagen_cifrada_sin_clave_no_monta_y_el_boton_apaga():
     rc = run_machine(img, MEM, lambda: con, max_reboots=1)
     out = con.transcript
     assert "Contraseña o clave: " in out
-    assert "pyfs: datos montados" not in out and "init: lanzado" not in out
-    assert "apagado desde la petición de contraseña" in out
+    assert "pyfs: data mounted" not in out and "init: started" not in out
+    assert "powered off from the password prompt" in out
 
 
 class _Esp(object):
@@ -193,9 +195,9 @@ def test_ctrl_alt_supr_en_la_peticion_de_arranque_reinicia():
                         timeout=120, prompt=b"@pyos:")
     run_machine(img, MEM, lambda: con, max_reboots=2)
     out = con.transcript
-    assert "Ctrl+Alt+Supr sin pantalla segura" in out and "Reiniciando" in out
+    assert "Ctrl+Alt+Del without a secure screen" in out and "Rebooting..." in out
     assert out.count("Contraseña o clave: ") >= 2
-    assert "abierto con la cuenta u1000" in out and "KERNEL PANIC" not in out
+    assert "opened with account u1000" in out and "KERNEL PANIC" not in out
 
 
 def test_actualizar_con_los_datos_cifrados():
@@ -226,11 +228,11 @@ def test_actualizar_con_los_datos_cifrados():
         Expect("Usuario: ", "ana\r"), Expect("Contrase", "claveuno1234\r"),
         "sleep 3", "uc estado", *elevated("uc volver", "claveuno1234"), "halt"]
     rc, out = boot(img, steps, timeout=300, reboots=3)
-    assert "empieza a cifrar el volumen de datos" in out           # (puede no haber terminado)
+    assert "encrypting the data volume" in out           # (puede no haber terminado)
     assert "PyOS 3.0.1 preparado en el conjunto B" in out
-    assert "arranque de PRUEBA de PyOS 3.0.1" in out
-    assert "3.0.1 es ahora la versión buena" in out
-    assert "cifrado: abierto con la cuenta u1000" in out.split("Reiniciando", 1)[1]
+    assert ("TRIAL boot of PyOS 3.0.1" in out or "arranque de PRUEBA de PyOS 3.0.1" in out)
+    assert ("update confirmed: PyOS 3.0.1" in out or "actualización confirmada: PyOS 3.0.1" in out)
+    assert "crypt: opened with account u1000" in out.split("Rebooting...", 1)[1]
     # volver a la 3.0.0 sí (sabe abrir los datos)
     assert "el próximo arranque usará PyOS 3.0.0" in out
     try:

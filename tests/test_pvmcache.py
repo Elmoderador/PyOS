@@ -293,7 +293,7 @@ def test_el_sistema_arranca_usando_pvmcode(tmp_path):
     mkimage.build(p, size_mb=8)
     rc, out = _boot(p, ["cat /proc/stat", "halt"])
     assert rc == firmware.EXIT_HALT
-    assert "programas precompilados" in out
+    assert "precompiled programs" in out
     line = [l for l in out.splitlines() if l.startswith("pvmcode ")][0]
     hits, total = map(int, line.split()[1].split("/"))
     assert hits >= 3 and total > 100            # init, sh, cat... sin compilar
@@ -314,4 +314,4 @@ def test_sin_pvmcode_valido_arranca_compilando(tmp_path, monkeypatch, bad):
     line = [l for l in out.splitlines() if l.startswith("pvmcode ")][0]
     assert line.split()[1].startswith("0/")
     if bad is not None:
-        assert "pvmcode: no se usa" in out
+        assert "pvmcode: not used" in out

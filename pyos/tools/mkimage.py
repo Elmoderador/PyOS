@@ -147,7 +147,7 @@ def build_bootloader_zip(keys) -> bytes:
     """bootloader.zip: paquete `pyosfw` con el firmware (menú y bootloader) y los módulos del
     kernel que necesita para verificar (copiados, no duplicados en el repositorio)."""
     e = {"pyosfw/__init__.py": b""}
-    for name in ("__init__.py", "firmware.py", "selector.py", "bootloader.py"):
+    for name in ("__init__.py", "firmware.py", "selector.py", "bootloader.py", "bootmsg.py"):
         e["pyosfw/boot/" + name] = (PKG / "boot" / name).read_bytes()
     for rel in FW_KERNEL_MODULES:
         e["pyosfw/kernel/" + rel] = (KERNEL_DIR / rel).read_bytes()

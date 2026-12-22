@@ -406,7 +406,7 @@ class Converter(object):
             return False
         start, blocks = b
         self._commit(start, blocks)
-        self.log("cifrado: terminada la tanda %d-%d que un corte dejó a medias"
+        self.log("crypt: finished batch %d-%d that a power cut left half done"
                  % (start, start + len(blocks) - 1))
         return True
 

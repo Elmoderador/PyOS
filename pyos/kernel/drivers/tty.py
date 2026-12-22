@@ -46,7 +46,7 @@ class _TTYOps(FileOps):
 
 class TTY(CharDevice):
     name, major, minor = "tty", 4, 0
-    description = "consola con disciplina de línea"
+    description = "console with line discipline"
 
     def __init__(self, kernel, screen, uart):
         self.k = kernel

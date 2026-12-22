@@ -22,7 +22,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from pyos.tools import mkimage, mkuefi, release  # noqa: E402
-from tests.uefi_smoke import VM  # noqa: E402
+from tests.uefi_smoke import VM, SELECTOR, TERM_MODE, HALTED, seen  # noqa: E402
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "build/uefi-update")
 PROMPT = "prueba@pyos:/root# "
@@ -63,9 +63,9 @@ def build():
 
 
 def boot_term(vm):
-    vm.expect("Esperando tu elecci", 900)
+    vm.expect(SELECTOR, 900)
     vm.send_raw(b"2")
-    vm.expect("Modo de arranque: PyOS Term", 600)
+    vm.expect(TERM_MODE, 600)
 
 
 def run(vm, cmd, timeout=1800):
@@ -125,8 +125,8 @@ def main():
         assert "PyOS 2.0.1 preparado en el conjunto B" in log
         vm.send("reboot")
         boot_term(vm)
-        vm.expect("arranque de PRUEBA de PyOS 2.0.1", 900)
-        vm.expect("actualización confirmada: PyOS 2.0.1", 1800)
+        vm.expect(("TRIAL boot of PyOS 2.0.1", "arranque de PRUEBA de PyOS 2.0.1"), 900)
+        vm.expect(("update confirmed: PyOS 2.0.1", "actualización confirmada: PyOS 2.0.1"), 1800)
         vm.send("")
         vm.expect(PROMPT, 300)
         for cmd in ("uc estado", "novedad", "uc historial"):
@@ -138,15 +138,16 @@ def main():
         for cmd in ("uc estado", "novedad"):
             run(vm, cmd)
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 300)
+        vm.expect(HALTED, 300)
         vm.wait_exit()
         log = vm.log.decode("utf-8", "replace")
     with open(os.path.join(OUT, "uefi-update.log"), "w", encoding="utf-8") as f:
         f.write(log)
     checks = {
         "importado": "PyOS 2.0.1 preparado en el conjunto B" in log,
-        "arranque_prueba": "PyOS bootloader: conjunto B (2.0.1, stable, en prueba" in log,
-        "confirmado": "actualización confirmada: PyOS 2.0.1" in log,
+        "arranque_prueba": ("PyOS bootloader: set B (2.0.1, stable, on trial" in log
+                            or "PyOS bootloader: conjunto B (2.0.1, stable, en prueba" in log),
+        "confirmado": seen(log, ("update confirmed: PyOS 2.0.1", "actualización confirmada: PyOS 2.0.1")),
         "estado_2_0_1": "PyOS instalado:  2.0.1 (stable), conjunto B" in log,
         "novedad": "soy la 2.0.1 en UEFI" in log,
         "historial": "2.0.0 -> 2.0.1 stable" in log and "confirmado" in log,

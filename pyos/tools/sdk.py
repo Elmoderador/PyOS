@@ -1,6 +1,6 @@
 """SDK de PyOS 2.0 (G9), herramientas del ANFITRIÓN.
 
-    python3 -m pyos.tools.sdk nuevo <directorio> [texto|ventana]   copia una plantilla
+    python3 -m pyos.tools.sdk nuevo <directorio> [texto|ventana|juego]   copia una plantilla
     python3 -m pyos.tools.sdk empaquetar <directorio> [salida.pkg]  PYOSPKG 1 (sin firma)
     python3 -m pyos.tools.sdk firmar <directorio> <clave> [salida.pkg] [--canal stable]
                                                                      PYOSPKG 2 firmado
@@ -38,7 +38,7 @@ def syscall_table_md():
 def nuevo(dest, kind="texto"):
     src = TEMPLATES / kind
     if not src.is_dir():
-        raise SystemExit("plantilla desconocida: %s (texto | ventana)" % kind)
+        raise SystemExit("plantilla desconocida: %s (texto | ventana | juego)" % kind)
     shutil.copytree(str(src), str(dest), ignore=shutil.ignore_patterns("__pycache__"))
     return dest
 

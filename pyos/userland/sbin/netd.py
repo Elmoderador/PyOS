@@ -42,9 +42,9 @@ def load_saved():
     try:
         rules, din, dout = fw_parse(text)
         n = fw_set(rules, din, dout)
-        klog("netd: cortafuegos: %d reglas de %s" % (n, RULES))
+        klog("netd: firewall: %d rules from %s" % (n, RULES))
     except (ValueError, OSError) as e:
-        klog("netd: %s no se aplica (todo sigue permitido): %s" % (RULES, e))
+        klog("netd: %s not applied (everything stays allowed): %s" % (RULES, e))
 
 
 def diagnostico():
@@ -92,7 +92,7 @@ def handle(msg, caps):
             saved = True
         except (OSError, KeyError, TypeError) as e:
             saved = False
-            klog("netd: reglas aplicadas pero no guardadas: %s" % e)
+            klog("netd: rules applied but not saved: %s" % e)
         return {"rules": n, "saved": saved}
     if op == "diagnostico":
         return {"checks": diagnostico()}
@@ -131,7 +131,7 @@ def main(argv):
                 else:
                     rep = svc_err(E_VERSION, tr("netd solo habla el contrato v1 (docs/API_SERVICIOS.md)"))
             except Exception as e:                       # ninguna petición tira netd
-                klog("netd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                klog("netd: error handling a request: %s: %s" % (type(e).__name__, e))
                 rep = svc_err(E_INTERNAL, tr("petición no válida"))
             try:
                 chan_send(fd, rep)

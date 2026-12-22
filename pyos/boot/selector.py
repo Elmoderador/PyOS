@@ -6,6 +6,7 @@ Se ejecuta en la etapa de firmware, antes del kernel. Ofrece:
   3+ Linux       (una entrada por cada cargador de distribución encontrado)
 
 Espera indefinidamente: no arranca nada hasta que el usuario elige.
+5.0.0: los textos salen en el idioma del sistema (bootmsg.py); sin idioma guardado, en inglés.
 Teclas: flechas arriba/abajo + Intro, o el número de la opción.
 """
 
@@ -28,21 +29,29 @@ class Entry(object):
         return "<Entry %s %s %s>" % (self.title, self.kind, self.loader or self.mode)
 
 
-def pyos_entries():
-    return [Entry("PyOS LOOK", "pyos", "look", note="entorno gráfico (opcional)"),
-            Entry("PyOS Term", "pyos", "term", note="terminal de administración")]
+def _t(t):
+    if t is None:                       # sin tabla (la copia fija de la ESP no la tiene): inglés
+        from . import bootmsg
+        t = bootmsg.texts(bootmsg.DEFAULT)
+    return t
 
 
-def previous_entry():
-    return Entry("PyOS (versión anterior)", "pyos-prev", "term",
-                 note="vuelve al otro conjunto de arranque (UC-61)")
+def pyos_entries(t=None):
+    t = _t(t)
+    return [Entry("PyOS LOOK", "pyos", "look", note=t["look_note"]),
+            Entry("PyOS Term", "pyos", "term", note=t["term_note"])]
 
 
-def recovery_entry():
+def previous_entry(t=None):
+    t = _t(t)
+    return Entry(t["prev_title"], "pyos-prev", "term", note=t["prev_note"])
+
+
+def recovery_entry(t=None):
     """3.0: restablecer la contraseña de un administrador. Quien tiene el equipo delante puede
     hacerlo (el acceso físico queda fuera del modelo de amenazas, DP-1 a); queda auditado."""
-    return Entry("PyOS (recuperación)", "pyos", "recuperacion",
-                 note="restablecer la contraseña de un administrador")
+    t = _t(t)
+    return Entry(t["rec_title"], "pyos", "recuperacion", note=t["rec_note"])
 
 
 def distro_name(dirname):
@@ -76,23 +85,29 @@ def detect_linux(listdir, volumes):
                 if loader in files:
                     path = "%s\\EFI\\%s\\%s" % (vol, d, files[loader])
                     found.append(Entry(distro_name(d), "linux", loader=path,
-                                       note="%s en %s" % (files[loader], vol)))
+                                       note="%s on %s" % (files[loader], vol)))
                     break
     return found
 
 
-def render(entries, sel, info=""):
-    lines = ["", "  PyOS — Your machine. Your system. Your rules.", "",
-             "  Elige cómo arrancar (flechas + Intro, o el número):", ""]
+def render(entries, sel, info="", t=None, lang=None):
+    """5.0.0: en el idioma del sistema (t = bootmsg.texts(...)); el lema es siempre igual: las
+    herramientas de QA lo usan para saber que el selector está en pantalla."""
+    t = _t(t)
+    width = max([24] + [len(e.title) + 1 for e in entries])
+    lines = ["", "  PyOS - Your machine. Your system. Your rules.", "",       # 5.0.0: «—» no está en la fuente UEFI
+             "  " + t["choose"], ""]
     for i, e in enumerate(entries):
         mark = ">" if i == sel else " "
-        lines.append("   %s %d. %-24s %s" % (mark, i + 1, e.title, e.note))
+        lines.append("   %s %d. %-*s %s" % (mark, i + 1, width, e.title, e.note))
     lines.append("")
     if not any(e.kind == "linux" for e in entries):
-        lines.append("  (no se ha encontrado ninguna distribución Linux instalada)")
+        lines.append("  " + t["no_linux"])
     if info:
         lines.append("  " + info)
-    lines.append("  Esperando tu elección: no se arrancará nada automáticamente.")
+    if lang is not None:
+        lines.append("  " + t["lang"] % lang)
+    lines.append("  " + t["waiting"])
     return "\n".join(lines) + "\n"
 
 
@@ -139,7 +154,7 @@ class KeyDecoder(object):
         return None
 
 
-def choose(machine, entries, info=""):
+def choose(machine, entries, info="", t=None, lang=None):
     """Bucle del menú. Devuelve la entrada elegida (espera indefinida)."""
     say = machine.console.write
     sel = 1 if len(entries) > 1 else 0
@@ -149,7 +164,7 @@ def choose(machine, entries, info=""):
         clear = getattr(machine.console, "clear", None)
         if clear is not None:
             clear()
-        say(render(entries, sel, info).replace("\n", "\r\n").encode("utf-8"))
+        say(render(entries, sel, info, t, lang).replace("\n", "\r\n").encode("utf-8"))
 
     draw()
     kbd = getattr(machine, "kbd", None)

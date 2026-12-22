@@ -24,7 +24,7 @@ la pantalla y el ratón; LOOK es un proceso normal de la PVM que usa sus syscall
 | **Paint** | Lienzo de 640x400: lápiz, goma, línea, rectángulo, caja, cubo de pintura; 4 grosores, 16 colores, deshacer (Ctrl+Z), abrir y guardar BMP (Ctrl+O / Ctrl+S). |
 | **Imágenes** | BMP (1/4/8/24/32 bits sin comprimir), PPM y PGM binarios. Ajustar, zoom, arrastrar para desplazar, ← → recorren la carpeta, "Editar" la abre en Paint. Ejemplos en `/usr/share/images`. |
 | **Calculadora** | + − × ÷ % ^ y paréntesis con precedencia correcta (analizador propio, sin `eval`); teclado o ratón. |
-| **Juegos** | El menú `arcade` en una ventana. |
+| **Juegos** | Lanzador (5.0.0): todos los juegos instalados (registro `.game`), con tu mejor marca, favoritos, ocultos y puntuaciones. Ver [`JUEGOS.md`](JUEGOS.md). |
 | **Acerca de** | Versión, adaptador de vídeo y resolución. |
 
 Ratón: clic, doble clic (iconos, abrir, maximizar con doble clic en el título),
@@ -115,8 +115,9 @@ suelta con la tecla anfitrión (Ctrl derecho).
   otro). En QEMU sin aceleración abrir una ventana tarda segundos; con virtualización
   por hardware es mucho más rápido, pero no es un escritorio de 60 fps. Mover ventanas
   redibuja la zona afectada en cada evento del ratón.
-* Las aplicaciones de LOOK son parte del proceso LOOK; los programas externos se usan
-  en ventanas de Terminal (no hay protocolo para que otros procesos creen ventanas).
+* Las aplicaciones de LOOK (`LOOK_API` 1) son parte del proceso LOOK; otros procesos pueden
+  abrir ventanas con `/lib/look2.py` (`LOOK_API` 2, desde la 2.0) y los programas de terminal
+  se usan en ventanas de Terminal.
 * Varias Terminales comparten la consola en modo crudo: Ctrl+C va al último programa en
   primer plano que fijó cualquiera de ellas.
 * Sin aceleración gráfica, sin transparencias ni suavizado, una sola pantalla, fuente
@@ -159,9 +160,15 @@ suelta con la tecla anfitrión (Ctrl derecho).
   copiar, cortar, pegar, renombrar, borrar, propiedades. Ctrl+C/X/V con archivos y carpetas (copia
   recursiva; "nombre (2)" si ya existe), borrado recursivo con confirmación que dice cuánto se borra,
   Ctrl+L o clic en la ruta para ir a una carpeta, Supr, F2, F5.
-* **Juegos.** "Juegos" abre un centro con **Buscaminas** (3 niveles, primer clic seguro, bandera con
-  clic derecho, doble clic en un número despeja alrededor, mejores tiempos en `/var/games`) y
-  **Serpiente** gráfica; el Arcade de terminal sigue ahí. Solo se repintan las casillas que cambian.
+* **Juegos.** "Juegos" es un lanzador (5.0.0) que lee el registro de juegos (`.game`, ver
+  [`JUEGOS.md`](JUEGOS.md)): lista con icono, descripción y tu mejor marca; Intro o doble clic
+  juega, «Puntuaciones» enseña tus 10 mejores, «Favorito» los pone arriba, «Ocultar» los quita de
+  la lista y «Instalados» enseña de qué paquete es cada uno y los `.game` que no valen. Una letra
+  salta al juego que empieza por ella. Incluye **Buscaminas** (3 niveles, primer clic seguro,
+  bandera con clic derecho, doble clic en un número despeja alrededor), **Serpiente** gráfica y
+  **BUS RUNNER** (5.0.0, ver [`JUEGOS.md`](JUEGOS.md)), y
+  los de terminal (Chess incluido) se abren en una Terminal. Los récords son de cada cuenta
+  (`~/.pyos/juegos`). Solo se repintan las casillas que cambian.
 * **Clic derecho en ventanas.** El WM entrega `"right"` a la aplicación que hay debajo.
 * **Fallos aislados.** Si una aplicación lanza una excepción, LOOK no se cae: muestra el error
   (`repr` de la excepción), lo apunta en `/var/log/look.log` y, si falló al dibujarse o en segundo
@@ -181,6 +188,57 @@ suelta con la tecla anfitrión (Ctrl derecho).
 * **Avisos** (notificaciones) abajo a la derecha: Paint al guardar, Archivos al pegar, el Navegador
   cuando termina una página que está en segundo plano. Las apps pueden usar `self.wm.toast(texto)`.
 * **Ayuda** (menú PyOS → Ayuda): todos los atajos de teclado y ratón.
+
+## Novedades de escritorio en 5.0.0
+
+### Control Center (absorbe Ajustes)
+Las pestañas de Ajustes (Apariencia, Red, Servicios, Terminal, Procesos, Sistema, Reloj) son ahora
+secciones del Control Center. «Ajustes» sigue en el menú y abre el Control Center en la sección
+que corresponda, así que los atajos y costumbres de 4.0.0 siguen valiendo. Secciones nuevas:
+
+* **Iconos**: cambia el icono de cualquier acceso del escritorio («Icono anterior/siguiente», «El de
+  fábrica»). Se guarda como `icono.<original>=<icono>` en `~/.look.conf`.
+* **Perfiles**: guarda con nombre todo lo de `~/.look.conf` (tema, fondo, accesibilidad de LOOK,
+  atajos, iconos...) en `~/.pyos/perfiles/<nombre>.conf` y lo vuelve a aplicar (con confirmación)
+  o lo borra. El idioma y lo de `/etc/pyos.conf` (lectura fácil, teclado) son del sistema y no entran.
+* **Atajos de teclado**: cambia la tecla de cada acción (`atajo.<acción>=<tecla>` en `~/.look.conf`).
+  Alt+1…4, Alt+Tab y Super+flechas están reservadas y no se pueden asignar; una tecla ya usada por
+  otra acción se rechaza.
+
+### Temas en fichero (`.tema`)
+LOOK carga los temas de `/usr/share/look/temas` y `/usr/local/share/look/temas`. Formato:
+`clave = #RRGGBB` por línea, `#` para comentarios y una línea `nombre = ...` obligatoria; las claves
+que falten se toman del tema claro. Antes de aceptarlo se comprueba el contraste WCAG (4,5:1) de las
+parejas texto/fondo principales; si no llega, el tema no se ofrece y Apariencia dice por qué. Se
+incluyen «Atardecer» y «Océano» como ejemplo.
+
+### Teclado y ventanas
+* **Super** solo abre el menú PyOS; **Super+←/→** encaja a media pantalla, **Super+↑** maximiza (o,
+  desde una mitad, pasa a un cuarto de arriba), **Super+↓** restaura, baja a un cuarto o minimiza.
+  Arrastrar a una esquina deja la ventana en un cuarto de pantalla.
+  Requiere teclado PS/2: el kernel solo manda las combinaciones con modificadores
+  (`ESC[1;mX`) mientras un programa tiene la pantalla gráfica; en consola no cambia nada.
+* **Recordar el sitio**: al cerrar una ventana que has movido o redimensionado, LOOK guarda su
+  posición (`ventana.<icono>.<ancho>x<alto>`) y la vuelve a abrir ahí. `recordar_sitio=no` lo apaga.
+* **Todas las apps (Alt+A)**: panel con las apps por categorías (PyOS, Sistema, Juegos, De
+  terceros); escribir filtra, Intro abre.
+* **Animaciones**: abrir, cerrar y minimizar dibujan un contorno que crece o se encoge en 4 pasos
+  (unos 120 ms). No hay repintado continuo: cada paso repinta las cuatro tiras del contorno, como
+  al mover una ventana en modo contorno.
+  Se apagan en Apariencia (`animaciones=no`) o con Accesibilidad → «Reducir movimiento».
+* **Fondo según la hora** (Apariencia → «Según la hora»): el fondo «Montes» cambia entre amanecer
+  (6–9 h), día (9–18 h), atardecer (18–21 h) y noche. Se comprueba al cambiar el reloj de la barra,
+  no hay temporizador aparte. `wallpaper=dinamico:montes` en `~/.look.conf`.
+
+### Herramientas
+* **Archivos**: F3 cambia el orden (nombre, tamaño, fecha); escribir salta al archivo que empieza
+  así; Inicio/Fin; al subir de carpeta queda seleccionada la carpeta de la que vienes; la barra de
+  estado dice el espacio libre del volumen.
+* **Procesos**: columnas UID y NICE, «Solo los míos», «Menos prioridad» y «Más prioridad». Subir la
+  prioridad pide `elevar` (permiso `sys.nice`). En terminal: `renice N PID`.
+* **Avisos**: en el panel de avisos, «Silenciar este tipo» deja de mostrar los de ese origen
+  (`avisos_silenciados` en `~/.look.conf`); siguen en el historial. `notify --app NOMBRE` publica
+  avisos con origen propio.
 
 ## Rendimiento y robustez
 

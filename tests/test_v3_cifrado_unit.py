@@ -287,7 +287,7 @@ def test_sin_entropia_de_hardware_no_se_crea_ninguna_clave():
     v2 = _vol(k2)
     v2.setup("u1000", salt, vc.PBKDF2_MIN, kek)
     assert v2.info()["hw_entropy"] == "prueba"
-    assert any("entropía de prueba" in m for m in k2.logs)
+    assert any("entropy from prueba" in m for m in k2.logs)
     k2.entropy.hw_fn = None                                        # y la de recuperación, igual
     with pytest.raises(KError) as e:
         v2.new_recovery()

@@ -16,6 +16,7 @@ la CPU virtual de PyOS (PVM) con una biblioteca estándar sin `import`: `print`,
 | `/lib/events.py` | Bus de eventos (`ev_connect`, `ev_publish`, `ev_subscribe`, `ev_next`) |
 | `/lib/caps.py` | Capacidades (`cap_get`, `cap_drop`, `cap_keep`, `spawn_caps`) |
 | `/lib/look2.py` | Ventanas de LOOK desde otro proceso (`LookWindow`), `LOOK_API` 2 |
+| `/lib/games.py` | 5.0.0: registro de juegos (`game_list`, `game_get`) y récords por usuario (`score_submit`, `score_table`); ver [`JUEGOS.md`](JUEGOS.md) |
 | `/lib/conf.py` | Configuración del sistema (`confd`) |
 | `/lib/uclib.py` | Update Center (estado, importar paquetes `.ucb`; necesita `update.stage`) |
 | `/lib/sysmon.py` | Datos del monitor (procesos, memoria, volúmenes, servicios) |
@@ -248,6 +249,10 @@ for ev in w.events(1000):     # key, mouse, resize, close
 Órdenes: `rect`, `frame`, `text`, `vgrad` (coordenadas del contenido, colores `0xRRGGBB`), como
 mucho 2000 por dibujo. Si la app muere, LOOK cierra su ventana; si no lee sus eventos, se
 pierden. Plantilla: `python3 -m pyos.tools.sdk nuevo holaventana ventana`.
+
+**Juegos** (5.0.0): un programa más un fichero `.game` que lo registra en el lanzador y en
+`arcade`; récords por usuario con `/lib/games.py`. Plantilla: `python3 -m pyos.tools.sdk nuevo
+holajuego juego`. Todo en [`JUEGOS.md`](JUEGOS.md).
 
 ## 7. Paquetes
 

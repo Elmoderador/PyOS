@@ -5,6 +5,9 @@
 # el kernel traduce a posiciones del cursor en la consola UEFI).
 # Teclado en modo crudo y sin bloqueo: keys() devuelve "up" "down" "left" "right"
 # "enter" "esc" "space" o el carácter pulsado.
+# 5.0.0: los récords van con la API de juegos (/lib/games.py, docs/JUEGOS.md).
+
+include("/lib/games.py")
 
 BLOCK = "█"     # █  (los glifos de dibujo están en la fuente obligatoria de UEFI)
 SHADE = "░"     # ░
@@ -178,22 +181,15 @@ class Clock:
             self.t = now                      # vamos tarde: no acumular retraso
 
 
-SCORES = "/var/games"
+SCORES = "/var/games"                   # antes de la 5.0.0; ahora solo se lee lo propio (games.py)
 
 
 def highscore(game, score=None):
-    """Devuelve el récord de `game`; si `score` lo supera, lo guarda."""
-    path = SCORES + "/" + game
-    best = 0
-    try:
-        best = int(read_file(path).decode().strip() or "0")
-    except (OSError, ValueError):
-        pass
+    """Devuelve el récord de `game` (más es mejor); si `score` lo supera, lo guarda.
+    5.0.0: récords por usuario con /lib/games.py; si no se puede guardar, no falla."""
+    best = score_best(game, "alta") or 0
     if score is not None and score > best:
-        if not exists(SCORES):
-            mkdir(SCORES)
-        write_file(path, str(score) + "\n")
-        sync()
+        score_submit(game, score, "", "alta")
     return best
 
 

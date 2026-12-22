@@ -169,7 +169,7 @@ def candidates(esp, say):
             st, which = write_state(esp, st2, which)
             order = [trial, st["current"]]
         else:
-            say("etapa 1: el bootloader %s no se confirmó; vuelvo al %s\n" % (trial, st["current"]))
+            say("stage 1: bootloader %s was not confirmed; going back to %s\n" % (trial, st["current"]))
             st, which = write_state(esp, dict(st, trial=None, tries=0), which)
             trial = None
     out = []
@@ -177,7 +177,7 @@ def candidates(esp, say):
         data = esp.read("boot/%s/bootloader.zip" % copy)
         want = st["sha"].get(copy)
         if data is None or want is None or hashlib.sha256(data).hexdigest() != want:
-            say("etapa 1: la copia %s del bootloader no coincide con su hash\n" % copy)
+            say("stage 1: bootloader copy %s does not match its hash\n" % copy)
             continue
         out.append((copy, data))
     return out, st, which, trial
@@ -187,16 +187,16 @@ def load_firmware(esp, say):
     """Elige, comprueba e importa una copia. Devuelve (módulo firmware, info) o (None, motivo)."""
     cands, st, which, trial = candidates(esp, say)
     if cands is None:
-        return None, "sin fichero de estado del bootloader válido"
+        return None, "no valid bootloader state file"
     for copy, data in cands:
         try:
             ZipImporter(data, FW_PACKAGE).install()
             fw = importlib.import_module(FW_PACKAGE + ".boot.firmware")
         except Exception as e:          # copia rota: probar la otra
-            say("etapa 1: no se pudo cargar el bootloader %s: %s\n" % (copy, e))
+            say("stage 1: could not load bootloader %s: %s\n" % (copy, e))
             continue
         return fw, {"copy": copy, "trial": copy == trial, "state": st, "state_copy": which}
-    return None, "ninguna copia del bootloader es válida"
+    return None, "no bootloader copy is valid"
 
 
 def boot(machine, esp, mode=None, say=None):
@@ -208,7 +208,7 @@ def boot(machine, esp, mode=None, say=None):
     try:
         fw, info = load_firmware(esp, say)
     except KeyboardInterrupt:
-        say("\n[corte de corriente]\n")
+        say("\n[power cut]\n")
         return 4
     if fw is None:
         say("No bootable device: %s\n" % info)

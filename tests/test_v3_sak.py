@@ -37,7 +37,9 @@ def main(argv):
 def image():
     p = os.path.join(tempfile.mkdtemp(), "pyos.img")
     mkimage.build(p, size_mb=8, account=False)
-    add_files(p, {"/tmp/falso.py": FALSO, "/tmp/intruso.py": INTRUSO})
+    # 5.0.0: un disco nuevo sale en inglés; estas pruebas miran los textos en castellano
+    add_files(p, {"/tmp/falso.py": FALSO, "/tmp/intruso.py": INTRUSO,
+                  "/etc/pyos.conf": b"[sys]\nidioma = es-ES\n"})
     return p
 
 
@@ -82,7 +84,7 @@ def test_sak_durante_una_peticion_de_authd_la_marca_como_comprobada():
                                "halt"]
     out = boot(img, steps)
     assert "Comprobado con Ctrl+Alt+Supr: esta petición es de PyOS." in out
-    assert "httpd arrancado" in out
+    assert "httpd started" in out
     assert "Pantalla segura" not in out             # no abre otra: authd ya tenía la consola
 
 

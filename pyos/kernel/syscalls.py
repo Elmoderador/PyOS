@@ -572,7 +572,7 @@ def sys_kbdlayout(k, p, layout=None):
         if _str(layout, 8) not in LAYOUTS:
             raise KError(EINVAL)
         k.kbd.set_layout(layout)
-        k.log("teclado: distribución cambiada a '%s'" % layout)
+        k.log("keyboard: layout changed to '%s'" % layout)
     return k.kbd.layout_name
 
 
@@ -1292,8 +1292,8 @@ def sys_kbdopts(k, p, opts=None):
     if not isinstance(opts, dict) or not set(opts) <= {"fijas", "lento"}:
         raise KError(EINVAL)
     r = k.kbd.set_options(opts)
-    k.log("teclado: teclas fijas %s, teclado lento %s" % (
-        "sí" if r["fijas"] else "no", "sí" if r["lento"] else "no"))
+    k.log("keyboard: sticky keys %s, slow keys %s" % (
+        "on" if r["fijas"] else "off", "on" if r["lento"] else "off"))
     return r
 
 

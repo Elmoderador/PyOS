@@ -12,7 +12,7 @@ from pyos.hal.emulated import Expect, PowerCut, ScriptConsole, recovery_ack, unl
 from pyos.kernel.fs.pyfs import PyFS
 from pyos.kernel.main import WRITEBACK_S
 from pyos.tools import mkimage
-from tests.sysfuzz import add_files
+from tests.sysfuzz import add_files, castellano
 
 MEM = 16 << 20
 PROMPT = b"ana@pyos:/home/ana# "
@@ -21,6 +21,7 @@ PROMPT = b"ana@pyos:/home/ana# "
 def image(account=False):
     p = os.path.join(tempfile.mkdtemp(), "pyos.img")
     mkimage.build(p, size_mb=8, account=account)
+    castellano(p)
     return p
 
 
@@ -68,7 +69,7 @@ def test_la_primera_cuenta_sobrevive_a_un_corte_inmediato():
     assert not clean                                   # corte de verdad: volumen sin desmontar
     assert users is not None and b"\nana:1000:admin:" in users
     rc, out = boot(img, login() + ["usuarios yo", "halt"])
-    assert "no se desmontó limpiamente" in out and "Primera cuenta" not in out
+    assert "was not unmounted cleanly" in out and "Primera cuenta" not in out
     assert "uid 1000" in out
 
 

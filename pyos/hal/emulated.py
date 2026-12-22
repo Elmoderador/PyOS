@@ -469,7 +469,7 @@ class _NoKbd(object):
 
 class MemFramebuffer(object):
     """Framebuffer XRGB8888 en memoria (modo alojado y tests). Exportable a PNG."""
-    desc = "framebuffer en memoria"
+    desc = "in-memory framebuffer"
 
     def __init__(self, width=1024, height=768):
         self.width = width
@@ -642,7 +642,7 @@ class Machine(object):
         PYOS_EMU_SIN_RNG=1 simula una máquina sin RDRAND ni EFI_RNG (pruebas)."""
         if os.environ.get("PYOS_EMU_SIN_RNG") == "1":
             return None
-        return os.urandom(n), "os.urandom del anfitrión"
+        return os.urandom(n), "host os.urandom"
 
     def boot_entries(self):
         return []           # una máquina emulada no tiene otras particiones arrancables
@@ -653,7 +653,7 @@ class Machine(object):
     def info(self):
         import platform
         return {"platform": "máquina emulada (host %s, CPython %s)" % (platform.system(), platform.python_version()),
-                "cpu": platform.machine() or "?", "timer": "perf_counter del host",
+                "cpu": platform.machine() or "?", "timer": "host perf_counter",
                 "pci": [], "firmware": "PyOS BIOS emulada"}
 
     def shutdown(self):

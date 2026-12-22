@@ -1,0 +1,10 @@
+formato: 1
+id: invaders
+nombre: Invaders
+descripcion: oleadas de alienígenas
+tipo: terminal
+orden: /bin/invaders.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

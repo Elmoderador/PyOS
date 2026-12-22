@@ -59,6 +59,125 @@ Las versiones se etiquetan en Git como `vU.P.S` y cada una tiene su Release con 
 
 ---
 
+## 5.0.0 · Update «FUN Update»
+
+U: funciones nuevas, sin cambios incompatibles. Las syscalls (ABI 4), los formatos de disco y de
+paquete, los mensajes de los servicios y `LOOK_API = 2` no cambian. Lo que sí cambia de
+comportamiento va marcado con ⚠ (idioma por defecto y textos del registro técnico). Se instala
+por UC desde la 4.0.0, con arranque de prueba y vuelta atrás (probado con el código publicado de
+la 4.0.0). Desde la 3.1.0 no está probado: primero, a la 4.0.0.
+
+**Juegos (Bloque A)**
+- Registro de juegos: un fichero `.game` por juego en `/usr/share/games` (o
+  `/usr/local/share/games` los de paquetes opcionales). Tipos `terminal`, `ventana` (proceso
+  propio con ventana de LOOK) y `look`. Ver `docs/JUEGOS.md`.
+- API de juegos `/lib/games.py` (`GAMES_API = 1`): lista de juegos y récords **por usuario**
+  (`~/.pyos/juegos`, las 10 mejores marcas). `highscore()` de `/lib/tui.py` y los récords de
+  Buscaminas y Serpiente la usan; los récords de `/var/games` se importan solo si son tuyos.
+- «Juegos» de LOOK es ahora un lanzador: todos los juegos instalados con tu mejor marca,
+  puntuaciones, favoritos, ocultos y vista «Instalados». `arcade` lee el registro (mismo orden y
+  números que antes; los nuevos, después).
+- **Chess** en el Arcade: ajedrez con todas las reglas, contra la IA (tres niveles con tope de
+  tiempo) o entre dos personas; récord = jugadas para ganar a la IA, por nivel.
+- SDK: plantilla `juego` (`python3 -m pyos.tools.sdk nuevo <dir> juego`).
+- Corregido (de la 3.x/4.0.0): con varias cuentas, un récord nuevo sobre el de otra cuenta
+  cerraba el juego de terminal con `PermissionError` al terminar la partida.
+- Corregido (de la 4.0.0): `pkg` instalaba los `usr/share/...` de un paquete opcional en
+  `/usr/local/usr/share`, donde el kernel no los busca: sus apps de LOOK no aparecían. Ahora van a
+  `/usr/local/share`. Lo ya instalado se quita igual.
+- Paquetes: `arcade` 1.1.0, `juegos` 1.1.0.
+
+**Arranque internacional y registro técnico (bloque UX, U1–U3)**
+- La BIOS (selector de arranque, cargador, etapa 1 y la pantalla gráfica de pánico de KCFS) sale
+  en el **idioma del sistema** (`sys.idioma`): el kernel lo guarda en la ESP (`state/lang`) al
+  arrancar y al apagar, y el siguiente arranque ya lo usa. En un disco recién instalado, hasta el
+  primer arranque, en inglés. El selector muestra el idioma y dónde se cambia.
+- El **registro técnico va siempre en inglés**: mensajes del cargador, `dmesg` del kernel,
+  líneas `svc:`/`svcd:`/`init:` y de los demonios, el texto de KCFS por la consola y el puerto
+  serie, y `look: desktop ready in N ms`. Lo que lee una persona sigue en su idioma.
+- ⚠ Para scripts que leen el registro: los textos han cambiado (p. ej. «init: lanzado» →
+  «init: started», «Sistema detenido» → «System halted.», «escritorio listo» →
+  «look: desktop ready»). Los validadores del repositorio aceptan los dos.
+- No cambian (son datos, no mensajes): los estados del volumen cifrado, los nombres de los
+  sucesos de auditoría ni el formato de `/proc/kcfs`.
+- `start.py` y la etapa 1 son fijos (D13): Update Center no los cambia, así que sus mensajes en
+  el idioma del sistema solo llegan a discos instalados con la 5.0.0. En discos actualizados
+  siguen en castellano; el resto del arranque sí cambia.
+
+**Idioma por defecto: inglés**
+- ⚠ Sin `sys.idioma` en `/etc/pyos.conf`, PyOS sale ahora en **inglés** (hasta la 4.0.0, en
+  castellano). Un disco nuevo empieza en inglés y la primera cuenta deja elegir (F4); al crearla,
+  el idioma queda escrito.
+- Actualizar no cambia el idioma: si un sistema ya tenía cuentas (o datos de la 2.x en `/root`) y
+  nunca eligió idioma, init escribe `sys.idioma = es-ES` en el primer arranque de la 5.0.0.
+- Los textos originales del código siguen en castellano (son las claves de los catálogos).
+
+**Primera cuenta, PyOS Term y escritorio (bloque UX, U4–U6)**
+- Primera cuenta: **F4** elige el idioma del sistema (la pantalla cambia al momento y la BIOS lo
+  sigue desde el siguiente arranque). La barra es bilingüe («Idioma / Language») para que la
+  encuentre quien no lee el idioma actual.
+- Inicio de sesión, primera cuenta y recuperación: **F3** muestra u oculta las contraseñas del
+  formulario (nunca empiezan visibles). El inicio de sesión propone el último usuario que entró
+  (solo el nombre, en `/var/lib/login/ultimo`; el invitado no se recuerda): Intro lo acepta y lo
+  primero que se teclea lo sustituye.
+- Traducidas a los 8 idiomas las pantallas de inicio de sesión y las peticiones de permiso de
+  authd (96 textos): desde la 3.0 solo estaban en castellano e inglés.
+- `/lib/secureui.py` (aditivo): `values=`, `reveal=`, `choose()`; las flechas ↑/↓ ya no se
+  descartan en `_keys_text` (en los formularios siguen sin hacer nada).
+- PyOS Term: una orden que no existe sugiere la más parecida («¿quisiste decir «ls»?»); si la
+  última orden falló, el prompt empieza por su código (`[127] `; el `# ` del final no cambia);
+  Tab completa solo carpetas tras `cd` y órdenes tras `elevar`; al entrar dice versión e idioma.
+- Escritorio: un icono por cosa (Monitor en el sitio de Procesos; fuera Explorador y Monitor
+  repetidos al final; los cuatro siguen en el menú de inicio) y columnas algo más anchas, para que
+  nombres como «Calculadora» no se partan.
+- Selector: el lema usa «-» en vez de «—», que la consola de texto UEFI no tiene.
+
+**Control Center y personalización (Bloque B)**
+- El Control Center absorbe Ajustes: sus pestañas son secciones del Control Center. «Ajustes»
+  sigue en el menú y abre la sección que toca.
+- Secciones nuevas: **Iconos** (cambiar el icono de un acceso del escritorio), **Perfiles**
+  (guardar y volver a aplicar con nombre la configuración de LOOK, `~/.pyos/perfiles/`) y
+  **Atajos de teclado** (`atajo.<acción>=<tecla>`, con teclas reservadas y sin pisar otras).
+- Temas en fichero `.tema` (`/usr/share/look/temas`, `/usr/local/share/look/temas`) con
+  comprobación de contraste WCAG 4,5:1; los que no llegan no se ofrecen y se dice por qué.
+  Incluidos «Atardecer» y «Océano». Las tarjetas de tema de Apariencia pasan a varias filas.
+- La barra lateral del Control Center se desplaza (marcas ^/v) cuando no caben las 18 secciones.
+
+**Escritorio (Bloque C)**
+- Teclado PS/2 (aditivo): con LOOK en pantalla el kernel manda las combinaciones con
+  modificadores (`ESC[1;mX`, `ESC[n;m~`) y Super suelta sola abre el menú. En consola no cambia.
+- Super+flechas encaja ventanas (mitades, cuartos, maximizar, minimizar); arrastrar a una esquina
+  deja un cuarto de pantalla.
+- LOOK recuerda dónde dejaste cada ventana (`recordar_sitio=no` lo apaga).
+- Panel «Todas las apps» (Alt+A y menú de inicio), por categorías y con filtro al escribir.
+
+**Herramientas (Bloque D)**
+- Archivos: orden por nombre/tamaño/fecha (F3), salto al escribir, Inicio/Fin, espacio libre del
+  volumen; al subir de carpeta queda seleccionada la que dejas.
+- Procesos: columnas UID y NICE, «Solo los míos», bajar y subir prioridad. Orden nueva `renice`.
+- Avisos: silenciar por origen («Silenciar este tipo», `avisos_silenciados`); `notify --app`.
+
+**BUS RUNNER**
+- Juego nuevo de LOOK, propio de PyOS: un paquete de datos esquiva procesos zombi, interrupciones,
+  cortafuegos y pánicos de KCFS por el bus; bytes, bloques de 4 KiB y mejoras (elevar, caché,
+  sync). Récords por cuenta y entrada en el lanzador de Juegos. Ver `docs/JUEGOS.md`.
+- Trae un huevo de pascua con el aspecto de la pantalla de pánico (código `EASTER EGG`). Es solo
+  dibujo dentro de la ventana del juego: el kernel no interviene y no se guarda ningún informe.
+
+**Movimiento y fondos (Bloque E)**
+- Animaciones cortas al abrir, cerrar y minimizar (contorno en 4 pasos, ~120 ms, sin repintado
+  continuo). Se apagan en Apariencia o con «Reducir movimiento».
+- Fondo «Montes según la hora» (amanecer, día, atardecer, noche), que cambia al pasar de franja.
+- LOOK envía en cuanto se dibuja cada región que lleva una imagen: con varias tiras dañadas
+  (contorno, animaciones) Paint o Imágenes ya no juntan varias copias de su imagen en memoria.
+- Los temas `.tema` se leen cuando hacen falta, no en cada arranque de LOOK.
+
+**Idiomas y pruebas**
+- Textos nuevos de los bloques B–E traducidos a los 8 idiomas. La bienvenida de PyOS Term y
+  «¿quisiste decir…?» (bloque UX) no estaban traducidas: en un disco nuevo salían en castellano.
+- Prueba de actualización desde el código publicado de la 4.0.0 (`tests/test_migracion_500.py`):
+  se confirma con los datos y el castellano intactos, y con un fallo forzado vuelve sola a la 4.0.0.
+
 ## 4.0.0 · Update «Chaos Update»
 
 U: funciones nuevas y cambio de API (ABI 4: syscalls 128–132). Sin cambios incompatibles: las

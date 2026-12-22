@@ -116,6 +116,11 @@ _E0 = {0x48: "\x1b[A", 0x50: "\x1b[B", 0x4D: "\x1b[C", 0x4B: "\x1b[D", 0x1C: "\r
        0x35: "/", 0x47: "\x1b[H", 0x4F: "\x1b[F", 0x53: "\x1b[3~",
        0x49: "\x1b[5~", 0x51: "\x1b[6~", 0x52: "\x1b[2~",
        0x5B: "\x1b[29~", 0x5C: "\x1b[29~"}          # tecla Windows/Super -> menú de LOOK
+# 5.0.0 (D5-5): con la pantalla gráfica (LOOK), las teclas de movimiento con Mayús/Alt/Ctrl/Super
+# llevan el modificador, como xterm: ESC [ 1 ; m X y ESC [ n ; m ~, con m = 1 + Mayús(1) + Alt(2)
+# + Ctrl(4) + Super(8). Sin modificador, o en la consola de texto, las secuencias de siempre.
+_E0_MOD_LETTER = {0x48: "A", 0x50: "B", 0x4D: "C", 0x4B: "D", 0x47: "H", 0x4F: "F"}
+_E0_MOD_TILDE = {0x53: 3, 0x49: 5, 0x51: 6, 0x52: 2}
 # Bloque numérico sin prefijo E0: (con Bloq Num, sin Bloq Num)
 _KEYPAD = {0x47: ("7", "\x1b[H"), 0x48: ("8", "\x1b[A"), 0x49: ("9", "\x1b[5~"),
            0x4B: ("4", "\x1b[D"), 0x4C: ("5", None), 0x4D: ("6", "\x1b[C"),
@@ -130,7 +135,7 @@ _FKEYS = {0x3B: "\x1bOP", 0x3C: "\x1bOQ", 0x3D: "\x1bOR", 0x3E: "\x1bOS", 0x3F: 
 
 class PS2Keyboard(CharDevice):
     name, major, minor = "kbd", 13, 0
-    description = "teclado PS/2 (i8042, scancode set 1)"
+    description = "PS/2 keyboard (i8042, scancode set 1)"
 
     def __init__(self, hw, sink, on_ctrl_alt_del, layout="es"):
         self.hw = hw
@@ -153,6 +158,10 @@ class PS2Keyboard(CharDevice):
         self.clock = None                 # función -> segundos (la pone el kernel)
         self.down = {}                    # scancode -> (instante de la pulsación, última emisión)
         self.last_up = {}                 # scancode -> instante en que se soltó
+        # 5.0.0: secuencias con modificador (solo con la pantalla gráfica; lo pone gfx)
+        self.mods = False
+        self.super = False                # tecla Windows/Super pulsada
+        self.super_alone = False          # ...y sin otra tecla después (al soltarla: menú)
 
     SLOW_DELAY, SLOW_EVERY, BOUNCE = 1.0, 0.5, 0.3
 
@@ -246,6 +255,16 @@ class PS2Keyboard(CharDevice):
             else:
                 self.alt = not release
             return
+        if e0 and code in (0x5B, 0x5C):   # Super
+            if release:
+                if self.mods and self.super_alone:
+                    self.sink(b"\x1b[29~")  # sola: el menú, al soltarla (Super+flecha no lo abre)
+                self.super = self.super_alone = False
+            elif not self.super:          # (la repetición automática no cuenta)
+                self.super = self.super_alone = True
+                if not self.mods:
+                    self.sink(b"\x1b[29~")  # consola: como siempre, al pulsarla
+            return
         key = (e0, code)
         if release:
             self.down.pop(key, None)
@@ -253,6 +272,7 @@ class PS2Keyboard(CharDevice):
                 self.last_up[key] = self.clock()
             return
         self.mod_alone = None
+        self.super_alone = False
         if self.slow and self.clock is not None and not self._slow_ok(key):
             return
         if self.latched:
@@ -294,6 +314,14 @@ class PS2Keyboard(CharDevice):
         if e0:
             if code == 0x53 and self.ctrl and self.alt:
                 self.on_cad()
+                return
+            m = 1 + (1 if self.shift else 0) + (2 if self.alt else 0) + (4 if self.ctrl else 0) + \
+                (8 if self.super else 0)
+            if self.mods and m > 1 and code in _E0_MOD_LETTER:
+                self.sink(("\x1b[1;%d%s" % (m, _E0_MOD_LETTER[code])).encode())
+                return
+            if self.mods and m > 1 and code in _E0_MOD_TILDE:
+                self.sink(("\x1b[%d;%d~" % (_E0_MOD_TILDE[code], m)).encode())
                 return
             seq = _E0.get(code)
             if seq:

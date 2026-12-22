@@ -352,7 +352,7 @@ def test_a5_muchos_clientes_de_svcd_no_hacen_matar_servicios_sanos():
     add_files(img, files)
     out = boot(img, _start("fds") + _start("fds2") + ["sleep 45", "/root/s.py 3000",
                                       "dmesg", "halt"], timeout=300)
-    assert "no responde al latido" not in out, out[-3000:]
+    assert "misses its heartbeat" not in out, out[-3000:]
     assert "SONDA_SVC activo" in out
 
 
@@ -401,7 +401,7 @@ def test_a6_llenar_la_memoria_de_mensajes_no_hace_caer_servicios():
     out = boot(img, steps, timeout=300)
     totals = [int(x) for x in re.findall(r"LLENA_IPC (\d+)", out)]
     assert totals and sum(totals) <= ch.USERS_MAX_BYTES        # el usuario no pasó de su parte
-    assert "no responde al latido" not in out, out[-3000:]
+    assert "misses its heartbeat" not in out, out[-3000:]
     assert _ok(out)[-1] == (3, 0) and "SONDA_SVC activo" in out
 
 
@@ -436,12 +436,12 @@ def test_a7_svc_admin_no_ejecuta_definiciones_del_usuario_ni_como_root():
              "svc start ../../root/evil", "sleep 2", "cat /var/log/raiz.log", "halt"]
     out = boot(img, steps, timeout=240)
     assert "PAYLOAD_ROOT" not in out
-    assert "nombre de servicio no válido" in out.split("d.py ../../root/evil", 1)[1].split("\n")[4] \
-        or "nombre de servicio no válido" in out
+    assert "invalid service name" in out.split("d.py ../../root/evil", 1)[1].split("\n")[4] \
+        or "invalid service name" in out
     for name in ("raiz", "presta"):
         part = out.split("/root/d.py %s" % name, 1)[1]
-        assert "desconocido o mal definido" in part.split("SVC_DIRECTO", 1)[1].split("\n")[0], part[:800]
-    assert "no es solo de root: se ignora" in out
+        assert "unknown or badly defined" in part.split("SVC_DIRECTO", 1)[1].split("\n")[0], part[:800]
+    assert "is not root-only: ignored" in out
 
 
 SPOOF = b'''
@@ -496,7 +496,7 @@ def test_a11_una_dependencia_circular_no_termina_svcd():
                     "/etc/svc/b.svc": b"exec: /bin/sleep.py\nargs: 100\nrequires: a\n",
                     "/root/s.py": SONDA_SVC})
     out = boot(img, [*elevated("-c svc.admin /sbin/svc.py start a"), "/root/s.py 3000", "halt"], timeout=200)
-    assert "dependencia circular: a -> b -> a" in out
+    assert "circular dependency: a -> b -> a" in out
     assert "SONDA_SVC activo" in out and "RecursionError" not in out
 
 
@@ -626,7 +626,7 @@ def test_b1_un_cliente_que_no_lee_no_congela_ningun_servicio(chan):
     out = boot(img, ["/root/nolee.py %s 30000 &" % chan, "sleep 4", "/root/vivo.py " + chan, "sleep 8",
                      "dmesg", "halt"], timeout=200)
     assert "VIVO %s si" % chan in out, out[-2000:]
-    assert "no responde al latido" not in out
+    assert "misses its heartbeat" not in out
 
 
 @pytest.mark.parametrize("chan", ["config", "events", "uc", "net"])
@@ -638,7 +638,7 @@ def test_b2_muchas_conexiones_no_agotan_los_descriptores_de_un_servicio(chan):
     add_files(img, files)
     out = boot(img, _start("fds") + ["sleep 20", "/root/vivo.py " + chan, "dmesg", "halt"], timeout=300)
     assert "VIVO %s si" % chan in out, out[-2000:]
-    assert "no responde al latido" not in out
+    assert "misses its heartbeat" not in out
 
 
 PASSWD = b'''

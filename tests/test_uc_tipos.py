@@ -185,8 +185,8 @@ def test_importar_y_arrancar_una_version_p_mas_s():
     rc, out = run(img, ["uc estado", *elevated("uc importar /root/up.ucb"), "reboot", "sleep 3", "uc estado",
                         "uc historial", "halt"], reboots=4, timeout=300)
     assert "PyOS 2.0.1 preparado en el conjunto B" in out
-    assert "arranque de PRUEBA de PyOS 2.0.1" in out
-    assert "actualización confirmada: PyOS 2.0.1" in out or "2.0.1 es ahora la versión buena" in out
+    assert ("TRIAL boot of PyOS 2.0.1" in out or "arranque de PRUEBA de PyOS 2.0.1" in out)
+    assert ("update confirmed: PyOS 2.0.1" in out or "actualización confirmada: PyOS 2.0.1" in out)
     assert "PyOS instalado:  2.0.1 (stable), conjunto B" in out.rsplit("# uc estado", 1)[1]
     assert "uc: bootloader 2.0.1" in out and "ya instalado" in out       # change=none: no se toca
     assert "stable kernel,system,bootloader preparado" in out or "stable kernel,system preparado" in out

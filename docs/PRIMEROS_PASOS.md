@@ -107,6 +107,9 @@ Para la red, pon `ethernet0.virtualDev = "e1000"` en el `.vmx`. Sin validar por 
    de **12 caracteres como mínimo** (vale una frase: «mi perro come pizza»). Si el disco trae
    datos de una 2.x en `/root`, pasan a esa cuenta. Desde entonces cada arranque pide usuario y
    contraseña, y llegas al escritorio LOOK o al prompt de tu usuario.
+   Desde la 5.0.0 una instalación nueva sale **en inglés**: en esa pantalla, **F4** elige uno de
+   los 14 idiomas (luego, `idioma es-ES` en PyOS Term o *Control Center → Idioma* en LOOK). Un
+   sistema actualizado desde la 4.0.0 o anterior sigue en castellano.
 
 Lo que ejecutas **no** es administrador: lo que cambia el sistema se pide con `elevar` (por
 ejemplo `elevar uc instalar`), que pide la contraseña de un administrador en una pantalla de

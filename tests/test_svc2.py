@@ -63,7 +63,7 @@ def test_dependencias_listas_antes_de_arrancar():
     add_files(img, FILES)
     out = boot(img, [*elevated("svc start cliente"), "svc list", "cat /var/log/cliente.log", "halt"],
                timeout=120)
-    i_ev, i_cl = out.index("svc: eventd arrancado"), out.index("svc: cliente arrancado")
+    i_ev, i_cl = out.index("svc: eventd started"), out.index("svc: cliente started")
     assert i_ev < i_cl
     rows = _list(out, "svc start cliente")
     assert rows["eventd"][0].startswith("activo:") and rows["cliente"][0].startswith("activo:")
@@ -81,4 +81,4 @@ def test_limite_de_memoria_parada_forzosa_y_eventos():
     assert rows["glot"][0] == "fallido"
     assert rows["terco"][0] == "parado"           # ignoraba SIGTERM: SIGKILL tras la gracia
     assert "EV sys.service.started acaba" in out and "EV sys.service.stopped acaba" in out
-    assert "servicio desconocido o mal definido: roto" in out
+    assert "unknown or badly defined service: roto" in out

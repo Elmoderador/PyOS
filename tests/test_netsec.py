@@ -156,7 +156,7 @@ def test_red_de_seguridad_de_interrupciones():
     for _ in range(4):
         intc.service()                          # no lanza: registra y sigue
     assert len(hits) == 4 and intc.errors[3] == 4
-    assert sum("Oops en la IRQ 3" in m for m in logs) == 3          # registro limitado
+    assert sum("Oops in IRQ 3" in m for m in logs) == 3          # registro limitado
 
     def panico():
         raise KernelPanic("de verdad")
@@ -186,7 +186,7 @@ def test_kernelnet_descarta_la_trama_que_hace_fallar_a_la_pila():
         raise struct.error("cabecera imposible")
     st.input = roto
     net.interrupt()
-    assert net.bad_frames == 2 and any("paquete descartado" in m for m in logs)
+    assert net.bad_frames == 2 and any("packet dropped" in m for m in logs)
 
 
 # ---------------------------------------------------------------- 2.0: límites de ARP

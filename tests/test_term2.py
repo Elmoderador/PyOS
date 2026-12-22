@@ -20,7 +20,7 @@ def test_sesiones_independientes_y_ctrl_c_solo_a_la_activa():
     assert "uno-de-s1" in t and "dos-de-s2" in t
     assert "^CInterrupt" in t                                     # spin de la sesión 1
     assert "vuelve-s1" in t and "s2-sigue" in t                   # la 2 no se enteró
-    assert "Sistema detenido" in out
+    assert "System halted." in out
 
 
 def test_term_ayuda():

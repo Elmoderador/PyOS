@@ -1,7 +1,7 @@
 # Getting started with PyOS
 
 This guide takes you from the download to a running PyOS in a virtual machine. It describes
-**PyOS 3.0.0**, the current release. *Versión en español: [PRIMEROS_PASOS.md](PRIMEROS_PASOS.md).*
+**PyOS 5.0.0**, the current release. *Versión en español: [PRIMEROS_PASOS.md](PRIMEROS_PASOS.md).*
 
 - [1. Download and verify](#1-download-and-verify)
 - [2. Create the virtual machine](#2-create-the-virtual-machine)
@@ -112,9 +112,9 @@ What you run is **not** administrator: anything that changes the system is reque
 `elevar` (for example `elevar uc instalar`), which asks for an administrator's password on a
 trusted screen. Ctrl+Alt+Del always brings up PyOS's own secure screen.
 
-The interface starts in Spanish. To switch it to English, type `idioma en` in PyOS Term, or use
-LOOK's *Ajustes → Idioma* (Settings → Language); *Ajustes* also changes the theme and the
-keyboard layout.
+Since 5.0.0 a new install starts in English. Press **F4** on the first-account screen to pick
+one of the 14 languages; later, type `idioma <code>` in PyOS Term (for example `idioma es-ES`; `idioma lista` shows them) or
+use LOOK's *Control Center → Language*. Systems updated from 4.0.0 or earlier keep Spanish.
 
 ## 4. First commands
 

@@ -101,12 +101,12 @@ def test_la_310_publicada_instala_y_confirma_la_400():
                          "cat /proc/kcfs", "sleep 62", "uc estado", "halt"], timeout=400)
     run_machine(info["img"], MEM, lambda: con, max_reboots=1)
     t = con.transcript
-    assert "arranque de PRUEBA de PyOS 4.0.0" in t, t[-3000:]
+    assert ("TRIAL boot of PyOS 4.0.0" in t or "arranque de PRUEBA de PyOS 4.0.0" in t), t[-3000:]
     assert "mis datos de la 3.1.0" in t
     assert "netd" in t.split("svc status netd", 1)[1].split("prueba@pyos", 1)[0]
     assert "Por defecto: entrada permitir, salida permitir" in t and "(sin reglas)" in t
     assert "panico_anterior: no" in t
-    assert "actualización confirmada: PyOS 4.0.0" in t or "4.0.0 es ahora la versión buena" in t
+    assert ("update confirmed: PyOS 4.0.0" in t or "actualización confirmada: PyOS 4.0.0" in t)
     assert "PyOS instalado:  4.0.0" in t.rsplit("# uc estado", 1)[1]
     assert "KERNEL PANIC" not in t and "Traceback" not in t
 
@@ -118,9 +118,10 @@ def test_fallo_forzado_en_la_400_vuelve_sola_a_la_310():
                          "uc estado", "uc historial", "halt"], timeout=500)
     run_machine(info["img"], MEM, lambda: con, max_reboots=8)
     t = con.transcript
-    assert "arranque de PRUEBA de PyOS 4.0.0" in t
-    assert "actualización confirmada" not in t
-    assert "la actualización a 4.0.0 no llegó a confirmarse: se volvió a 3.1.0" in t
+    assert ("TRIAL boot of PyOS 4.0.0" in t or "arranque de PRUEBA de PyOS 4.0.0" in t)
+    assert "update confirmed" not in t and "actualización confirmada" not in t
+    assert ("the update to 4.0.0 was never confirmed: went back to 3.1.0" in t
+            or "la actualización a 4.0.0 no llegó a confirmarse: se volvió a 3.1.0" in t)
     tail = t.rsplit("# uc estado", 1)[1]
     assert "PyOS instalado:  3.1.0" in tail and "mala" in tail
     assert "mis datos de la 3.1.0" in t.rsplit("# cat /root/notas.txt", 1)[1]

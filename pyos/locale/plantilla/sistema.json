@@ -15,7 +15,7 @@
   "userland/bin/sh.py:125"
  ],
  "      Arrancando PyOS Term. Instálalo con: pkg install look": [
-  "userland/sbin/init.py:190"
+  "userland/sbin/init.py:222"
  ],
  "      RX %d tramas (%d bytes)   TX %d tramas (%d bytes)   descartadas %d": [
   "userland/bin/ifconfig.py:29"
@@ -33,10 +33,10 @@
   "userland/bin/ifconfig.py:27"
  ],
  "     (repositorio local en %s; remotos en %s)": [
-  "userland/sbin/pkg.py:655"
+  "userland/sbin/pkg.py:661"
  ],
  "     claves | clave añadir <id> <pubkey> [editor] | clave revocar <id> | historial [n] | repos | actualizar": [
-  "userland/sbin/pkg.py:654"
+  "userland/sbin/pkg.py:660"
  ],
  "     instalar | auto": [
   "userland/sbin/uc-lite.py:142"
@@ -69,7 +69,7 @@
   "userland/bin/sandbox.py:5"
  ],
  "  [REVOCADA]": [
-  "userland/sbin/pkg.py:515"
+  "userland/sbin/pkg.py:521"
  ],
  "  [bloqueado] %-25s %s": [
   "userland/bin/sandbox.py:8"
@@ -108,7 +108,7 @@
   "userland/bin/cortafuegos.py:38"
  ],
  " (reintento en %d s)": [
-  "userland/bin/sh.py:526"
+  "userland/bin/sh.py:573"
  ],
  " Minas %d ": [
   "packages/arcade/bin/minas.py:103"
@@ -259,7 +259,7 @@
   "userland/lib/ucb.py:138"
  ],
  "%s: no coincide con el sha256 del índice de %s": [
-  "userland/sbin/pkg.py:601"
+  "userland/sbin/pkg.py:607"
  ],
  "%s: tamaño no válido": [
   "userland/lib/uctime.py:83"
@@ -268,7 +268,7 @@
   "userland/bin/sh.py:71"
  ],
  "'help' para ver órdenes": [
-  "userland/sbin/init.py:147"
+  "userland/sbin/init.py:148"
  ],
  "(definición inválida)": [
   "userland/sbin/svc.py:124",
@@ -278,28 +278,28 @@
   "userland/sbin/authd.py:280"
  ],
  "(historial vacío)": [
-  "userland/sbin/pkg.py:677"
+  "userland/sbin/pkg.py:683"
  ],
  "(ninguna clave de terceros: solo se instalan paquetes del sistema y locales sin firma)": [
-  "userland/sbin/pkg.py:517"
+  "userland/sbin/pkg.py:523"
  ],
  "(ninguno)": [
-  "userland/sbin/pkg.py:680"
+  "userland/sbin/pkg.py:686"
  ],
  "(ningún paquete instalado)": [
-  "userland/sbin/pkg.py:689"
+  "userland/sbin/pkg.py:695"
  ],
  "(no hay sucesos que puedas ver)": [
   "userland/bin/pysecurity.py:90"
  ],
  "(repositorio %s)": [
-  "userland/sbin/pkg.py:697"
+  "userland/sbin/pkg.py:703"
  ],
  "(sin actualizaciones todavía)": [
   "userland/bin/uc.py:122"
  ],
  "(sin avisos)": [
-  "userland/bin/notify.py:25"
+  "userland/bin/notify.py:27"
  ],
  "(sin información de arranque)": [
   "userland/bin/diag.py:35"
@@ -322,6 +322,9 @@
  "(ucd no está en marcha: uc importar y uc volver siguen funcionando con uc-lite)": [
   "userland/bin/uc.py:58"
  ],
+ "(¿quisiste decir «%s»?)": [
+  "userland/bin/sh.py:179"
+ ],
  "* De una vez a otra el arranque varía cientos de ms: ese milisegundo no se puede medir, así que no se puede demostrar ni desmentir.": [
   "userland/bin/turbo.py:23"
  ],
@@ -341,13 +344,13 @@
   "userland/lib/ucnet.py:252"
  ],
  "1. Para instalarla escribe:   uc instalar": [
-  "userland/bin/sh.py:563"
+  "userland/bin/sh.py:610"
  ],
  "2 0 4 8      Puntos: %d": [
   "packages/arcade/bin/2048.py:116"
  ],
  "2. Después reinicia con:      reboot": [
-  "userland/bin/sh.py:564"
+  "userland/bin/sh.py:611"
  ],
  "64 bytes de %s: seq=%d tiempo=%.1f ms": [
   "userland/bin/ping.py:37"
@@ -377,11 +380,20 @@
  "AVISO: el cifrado de PyOS es EXPERIMENTAL y no está validado. Dificulta": [
   "userland/sbin/authd.py:464"
  ],
+ "Abandono: ganan las blancas.": [
+  "packages/arcade/bin/chess.py:326"
+ ],
+ "Abandono: ganan las negras.": [
+  "packages/arcade/bin/chess.py:327"
+ ],
+ "Adivina": [
+  "userland/lib/games.py:35"
+ ],
  "Administrador": [
-  "userland/sbin/login.py:122"
+  "userland/sbin/login.py:182"
  ],
  "Administradores: %s": [
-  "userland/sbin/login.py:118"
+  "userland/sbin/login.py:178"
  ],
  "Alertas:": [
   "userland/bin/pysecurity.py:117"
@@ -409,7 +421,11 @@
   "userland/bin/sh.py:127"
  ],
  "Bienvenido a PyOS. Aún no hay ninguna cuenta.": [
-  "userland/sbin/login.py:57"
+  "userland/sbin/login.py:107"
+ ],
+ "Blancas": [
+  "packages/arcade/bin/chess.py:107",
+  "packages/arcade/bin/chess.py:112"
  ],
  "Bloqueados: %d de entrada, %d de salida": [
   "userland/bin/cortafuegos.py:25"
@@ -418,13 +434,17 @@
   "userland/sbin/sak.py:80"
  ],
  "Breakout": [
-  "packages/arcade/bin/arcade.py:6"
+  "packages/arcade/bin/arcade.py:8"
  ],
  "CARPETA": [
   "userland/bin/usuarios.py:62"
  ],
  "CAÍDO": [
   "userland/bin/ifconfig.py:22"
+ ],
+ "CHESS · PyOS Arcade": [
+  "packages/arcade/bin/chess.py:64",
+  "packages/arcade/bin/chess.py:376"
  ],
  "Caché de bloques: %s kB pendientes de escribir": [
   "userland/bin/almacenamiento.py:31"
@@ -433,7 +453,13 @@
   "userland/bin/turbo.py:12"
  ],
  "Cancelado.": [
-  "userland/lib/secureui.py:117"
+  "userland/lib/secureui.py:147"
+ ],
+ "Capturan blancas:": [
+  "packages/arcade/bin/chess.py:125"
+ ],
+ "Capturan negras:": [
+  "packages/arcade/bin/chess.py:125"
  ],
  "Carpeta de trabajo: %s": [
   "userland/sbin/authd.py:285"
@@ -463,20 +489,26 @@
   "userland/bin/pysecurity.py:47"
  ],
  "Comprobado con Ctrl+Alt+Supr: esta petición es de PyOS.": [
-  "userland/lib/secureui.py:17"
+  "userland/lib/secureui.py:23"
+ ],
+ "Contra la IA, con blancas": [
+  "packages/arcade/bin/chess.py:369"
+ ],
+ "Contra la IA, con negras": [
+  "packages/arcade/bin/chess.py:369"
  ],
  "Contraseña": [
   "userland/sbin/authd.py:188",
-  "userland/sbin/login.py:92"
+  "userland/sbin/login.py:151"
  ],
  "Contraseña (mínimo %d caracteres)": [
-  "userland/sbin/login.py:65"
+  "userland/sbin/login.py:113"
  ],
  "Contraseña actual: ": [
   "userland/bin/usuarios.py:93"
  ],
  "Contraseña cambiada. Ya puedes iniciar sesión.": [
-  "userland/sbin/login.py:134"
+  "userland/sbin/login.py:194"
  ],
  "Contraseña de %s": [
   "userland/sbin/authd.py:185",
@@ -487,13 +519,13 @@
   "userland/sbin/sak.py:63"
  ],
  "Contraseña nueva (mínimo %d caracteres)": [
-  "userland/sbin/login.py:123"
+  "userland/sbin/login.py:183"
  ],
  "Contraseña nueva: ": [
   "userland/bin/usuarios.py:45"
  ],
  "Crea la cuenta de administrador: podrá aprobar los cambios del sistema.": [
-  "userland/sbin/login.py:58"
+  "userland/sbin/login.py:108"
  ],
  "Crear el grupo «%s»": [
   "userland/sbin/authd.py:641"
@@ -505,7 +537,7 @@
   "userland/sbin/authd.py:486"
  ],
  "Ctrl+Alt+Supr: pantalla segura": [
-  "userland/sbin/init.py:148"
+  "userland/sbin/init.py:149"
  ],
  "Cuenta de administrador": [
   "userland/sbin/authd.py:187"
@@ -530,8 +562,17 @@
  "Diario (journal): no (PyFS 1; cada escritura de metadatos va directa al disco)": [
   "userland/bin/almacenamiento.py:37"
  ],
+ "Difícil": [
+  "packages/arcade/bin/chess.py:6"
+ ],
  "Dirección: %s": [
   "userland/bin/nslookup.py:19"
+ ],
+ "Dos jugadores": [
+  "packages/arcade/bin/chess.py:115"
+ ],
+ "Dos jugadores en este equipo": [
+  "packages/arcade/bin/chess.py:370"
  ],
  "ESTADO": [
   "userland/bin/top.py:10",
@@ -540,6 +581,9 @@
  ],
  "El programa %s": [
   "userland/sbin/authd.py:279"
+ ],
+ "Elige el idioma del sistema (se puede cambiar en Ajustes).": [
+  "userland/sbin/login.py:59"
  ],
  "Elige una opción": [
   "userland/sbin/sak.py:93"
@@ -554,7 +598,7 @@
   "userland/bin/pysecurity.py:64"
  ],
  "Esc: seguir sin cambiar nada.": [
-  "userland/sbin/login.py:119"
+  "userland/sbin/login.py:179"
  ],
  "Escribe código Python. Bloques: termina con una línea vacía. Salir: exit() o Ctrl-D.": [
   "userland/bin/python.py:24"
@@ -569,7 +613,16 @@
   "userland/bin/turbo.py:22"
  ],
  "F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)": [
-  "userland/sbin/login.py:89"
+  "userland/sbin/login.py:147"
+ ],
+ "F3: ocultar": [
+  "userland/lib/secureui.py:242"
+ ],
+ "F3: ver contraseña": [
+  "userland/lib/secureui.py:242"
+ ],
+ "F3: ver u ocultar la contraseña": [
+  "userland/lib/secureui.py:119"
  ],
  "FALLO": [
   "userland/bin/memtest.py:17"
@@ -586,6 +639,9 @@
  "Finished sin autenticar al servidor": [
   "userland/lib/tls.py:283"
  ],
+ "Flechas + Intro, o escribe e2e4 · U deshacer · V girar · R rendirse": [
+  "packages/arcade/bin/chess.py:139"
+ ],
  "Flechas mover · Espacio destapar · F bandera · Q salir": [
   "packages/arcade/bin/minas.py:123"
  ],
@@ -594,6 +650,12 @@
  ],
  "Flechas/WASD · U deshacer · Q salir": [
   "packages/arcade/bin/2048.py:136"
+ ],
+ "Flechas: elegir · Intro: aceptar · Esc: cancelar": [
+  "userland/lib/secureui.py:335"
+ ],
+ "Fácil": [
+  "packages/arcade/bin/chess.py:6"
  ],
  "GRUPO": [
   "userland/bin/usuarios.py:110"
@@ -618,19 +680,26 @@
   "userland/bin/wget.py:78"
  ],
  "HTTP %s en %s": [
-  "userland/sbin/pkg.py:562"
+  "userland/sbin/pkg.py:568"
+ ],
+ "Has ganado en %d jugadas.": [
+  "packages/arcade/bin/chess.py:341"
  ],
  "Has pulsado Ctrl+Alt+Supr. Esta pantalla es de PyOS:": [
   "userland/sbin/sak.py:75"
  ],
  "Hay una versión nueva de PyOS: %s": [
-  "userland/bin/sh.py:554"
+  "userland/bin/sh.py:601"
  ],
  "He pensado un número del 1 al 100.": [
   "packages/juegos/bin/adivina.py:7"
  ],
  "INSTRUCC.": [
   "userland/bin/top.py:10"
+ ],
+ "Idioma": [
+  "userland/sbin/login.py:49",
+  "userland/sbin/login.py:57"
  ],
  "Idioma: %s (%s)": [
   "userland/bin/idioma.py:17",
@@ -639,14 +708,20 @@
  "Intentos de escape de la CPU virtual:": [
   "userland/bin/sandbox.py:17"
  ],
+ "Intro: %s": [
+  "userland/lib/secureui.py:125"
+ ],
  "Intro: aceptar · Tab: siguiente · Esc: cancelar": [
-  "userland/lib/secureui.py:169"
+  "userland/lib/secureui.py:240"
  ],
  "Intro: otra   Q: salir": [
-  "packages/arcade/lib/tui.py:224"
+  "packages/arcade/lib/tui.py:220"
+ ],
+ "Intro: otra · M: menú · Q: salir": [
+  "packages/arcade/bin/chess.py:352"
  ],
  "Invaders": [
-  "packages/arcade/bin/arcade.py:7"
+  "packages/arcade/bin/arcade.py:9"
  ],
  "Is a directory (usa -r)": [
   "userland/bin/rm.py:6"
@@ -661,6 +736,22 @@
  "JSON: %s en la posición %d": [
   "userland/lib/json.py:20"
  ],
+ "Jaque mate: ganan las blancas.": [
+  "packages/arcade/bin/chess.py:322"
+ ],
+ "Jaque mate: ganan las negras.": [
+  "packages/arcade/bin/chess.py:323"
+ ],
+ "Jugada incompleta: %s": [
+  "packages/arcade/bin/chess.py:279"
+ ],
+ "Jugada no válida: %s": [
+  "packages/arcade/bin/chess.py:198",
+  "packages/arcade/bin/chess.py:208"
+ ],
+ "Jugada: ": [
+  "packages/arcade/bin/chess.py:138"
+ ],
  "LOOK no contestó": [
   "userland/lib/look2.py:35"
  ],
@@ -668,8 +759,8 @@
   "userland/lib/look2.py:28"
  ],
  "Las contraseñas no coinciden.": [
-  "userland/sbin/login.py:70",
-  "userland/sbin/login.py:128"
+  "userland/sbin/login.py:122",
+  "userland/sbin/login.py:188"
  ],
  "Listo.": [
   "userland/bin/turbo.py:18"
@@ -712,23 +803,33 @@
  "MODO TURBO ACTIVADO: PyOS ahora arranca 1 ms más rápido.*": [
   "userland/bin/turbo.py:20"
  ],
+ "Medio": [
+  "packages/arcade/bin/chess.py:6"
+ ],
  "Memoria: total %d kB, libre %d kB, en uso %d kB, caché %d kB": [
   "userland/lib/sysmon.py:88"
  ],
  "Minas": [
-  "packages/arcade/bin/arcade.py:9"
+  "packages/arcade/bin/arcade.py:11"
  ],
  "Modo recuperación: contraseña nueva para un administrador.": [
-  "userland/sbin/login.py:117"
+  "userland/sbin/login.py:177"
  ],
  "Motivo (lo escribe quien lo pide): %s": [
   "userland/sbin/authd.py:291"
+ ],
+ "N partida nueva · Q salir": [
+  "packages/arcade/bin/chess.py:140"
  ],
  "NOMBRE": [
   "userland/bin/usuarios.py:62"
  ],
  "Necesita un adaptador VBE (QEMU std-VGA, VirtualBox VBoxSVGA/VBoxVGA) y ratón PS/2.": [
   "userland/sbin/pyos.py:38"
+ ],
+ "Negras": [
+  "packages/arcade/bin/chess.py:107",
+  "packages/arcade/bin/chess.py:112"
  ],
  "Nivel   %d": [
   "packages/arcade/bin/tetris.py:143"
@@ -739,23 +840,36 @@
  "Nivel alcanzado: %d": [
   "packages/arcade/bin/breakout.py:16"
  ],
+ "Nivel:": [
+  "packages/arcade/bin/chess.py:383"
+ ],
  "No coincide: escribe las 5 primeras letras de la clave.": [
   "userland/sbin/authd.py:409"
  ],
  "No hay ninguna sesión abierta en esta pantalla.": [
   "userland/sbin/sak.py:83"
  ],
+ "No se pudo guardar: %s": [
+  "userland/sbin/login.py:66"
+ ],
  "No se puede bloquear: cuenta desconocida.": [
   "userland/sbin/sak.py:103"
+ ],
+ "No se puede mover ahí": [
+  "packages/arcade/bin/chess.py:237"
  ],
  "No se volverá a enseñar (sí se puede crear otra: usuarios clave-recuperacion).": [
   "userland/sbin/authd.py:402"
  ],
  "Nombre (minúsculas, sin espacios)": [
-  "userland/sbin/login.py:64"
+  "userland/sbin/login.py:112"
  ],
  "Nombre: %s": [
   "userland/bin/nslookup.py:17"
+ ],
+ "Número (Intro: %d):": [
+  "userland/lib/secureui.py:182",
+  "userland/lib/secureui.py:200"
  ],
  "OID vacío": [
   "userland/lib/x509.py:66"
@@ -790,11 +904,17 @@
  "Para seguir, escribe su primer grupo": [
   "userland/sbin/authd.py:406"
  ],
+ "Pensando...": [
+  "packages/arcade/bin/chess.py:118"
+ ],
  "Pong": [
-  "packages/arcade/bin/arcade.py:5"
+  "packages/arcade/bin/arcade.py:7"
  ],
  "Por defecto: entrada %s, salida %s": [
   "userland/bin/cortafuegos.py:17"
+ ],
+ "Promoción: %s": [
+  "packages/arcade/bin/chess.py:168"
  ],
  "Puliendo el milisegundo quitado": [
   "userland/bin/turbo.py:13"
@@ -803,10 +923,10 @@
   "packages/arcade/bin/tetris.py:141"
  ],
  "Puntos: %d": [
-  "packages/arcade/lib/tui.py:218"
+  "packages/arcade/lib/tui.py:214"
  ],
  "PyOS %s": [
-  "userland/sbin/login.py:83"
+  "userland/sbin/login.py:141"
  ],
  "PyOS %s (%s, tipo %s) · canal %s · desde %s · clave %s": [
   "userland/bin/uc.py:95"
@@ -819,6 +939,9 @@
  ],
  "PyOS %s preparado: reinicia para usarlo": [
   "userland/sbin/eventd.py:75"
+ ],
+ "PyOS %s · %s · Tab completa órdenes y rutas; «idioma» cambia el idioma.": [
+  "userland/sbin/login.py:238"
  ],
  "PyOS %s · ABI %d · %d syscalls · %s": [
   "userland/bin/diag.py:68"
@@ -833,7 +956,7 @@
   "packages/look/PKGINFO"
  ],
  "PyOS Term — 'help' lista las órdenes, 'pyos' la administración del sistema.": [
-  "userland/sbin/login.py:176"
+  "userland/sbin/login.py:236"
  ],
  "PyOS gfxtest  %dx%d": [
   "userland/bin/gfxtest.py:17"
@@ -860,7 +983,7 @@
   "userland/sbin/authd.py:680"
  ],
  "PyOS · Iniciar sesión": [
-  "userland/sbin/login.py:91"
+  "userland/sbin/login.py:150"
  ],
  "PyOS · Pantalla segura": [
   "userland/sbin/sak.py:93"
@@ -869,7 +992,7 @@
   "userland/sbin/authd.py:293"
  ],
  "PyOS · Primera cuenta": [
-  "userland/sbin/login.py:63"
+  "userland/sbin/login.py:111"
  ],
  "PyOS · Quitar un grupo": [
   "userland/sbin/authd.py:657"
@@ -878,13 +1001,13 @@
   "userland/sbin/authd.py:604"
  ],
  "PyOS · Recuperación": [
-  "userland/sbin/login.py:121"
+  "userland/sbin/login.py:181"
  ],
  "PyOS · Sesión bloqueada": [
   "userland/sbin/sak.py:56"
  ],
  "PyOS — kernel 100% Python": [
-  "userland/sbin/init.py:145"
+  "userland/sbin/init.py:146"
  ],
  "PySecurity — estado de seguridad": [
   "userland/bin/pysecurity.py:113"
@@ -907,6 +1030,9 @@
  "Quitar la cuenta «%s». Su carpeta se conserva.": [
   "userland/sbin/authd.py:605"
  ],
+ "RDTACP": [
+  "packages/arcade/bin/chess.py:12"
+ ],
  "REINICIOS": [
   "userland/sbin/svc.py:172"
  ],
@@ -924,14 +1050,20 @@
   "userland/sbin/sak.py:84"
  ],
  "Repite la contraseña": [
-  "userland/sbin/login.py:66",
-  "userland/sbin/login.py:124"
+  "userland/sbin/login.py:114",
+  "userland/sbin/login.py:184"
  ],
  "Repítela: ": [
   "userland/bin/usuarios.py:48"
  ],
+ "Récord en %s: %d jugadas": [
+  "packages/arcade/bin/chess.py:388"
+ ],
  "Récord: %d": [
-  "packages/arcade/lib/tui.py:220"
+  "packages/arcade/lib/tui.py:216"
+ ],
+ "Récord: %d jugadas.": [
+  "packages/arcade/bin/chess.py:345"
  ],
  "SERVICIO": [
   "userland/sbin/svc.py:118",
@@ -980,7 +1112,7 @@
   "userland/sbin/sak.py:77"
  ],
  "Si la nueva no arranca bien, PyOS vuelve sola a la de ahora.": [
-  "userland/bin/sh.py:565"
+  "userland/bin/sh.py:612"
  ],
  "Siguiente:": [
   "packages/arcade/bin/tetris.py:144"
@@ -992,37 +1124,58 @@
   "userland/bin/pysecurity.py:35"
  ],
  "Snake": [
-  "packages/arcade/bin/arcade.py:3"
+  "packages/arcade/bin/arcade.py:5"
  ],
  "Sucesos recientes: %d denegaciones, %d elevaciones, %d rechazadas, %d contraseñas fallidas": [
   "userland/bin/pysecurity.py:78"
  ],
+ "Tablas por ahogado.": [
+  "packages/arcade/bin/chess.py:329"
+ ],
+ "Tablas por la regla de las 50 jugadas.": [
+  "packages/arcade/bin/chess.py:331"
+ ],
+ "Tablas por material insuficiente.": [
+  "packages/arcade/bin/chess.py:335"
+ ],
+ "Tablas por triple repetición.": [
+  "packages/arcade/bin/chess.py:333"
+ ],
  "Tetris": [
-  "packages/arcade/bin/arcade.py:4"
+  "packages/arcade/bin/arcade.py:6"
  ],
  "Tiempo agotado.": [
-  "userland/lib/secureui.py:107"
+  "userland/lib/secureui.py:135"
  ],
  "Tiempo: %d s": [
   "packages/arcade/bin/minas.py:16"
  ],
  "Trae arreglos de fallos.": [
-  "userland/bin/sh.py:558"
+  "userland/bin/sh.py:605"
  ],
  "Trae arreglos de seguridad: conviene instalarla pronto.": [
-  "userland/bin/sh.py:557"
+  "userland/bin/sh.py:604"
  ],
  "Trae funciones nuevas o cambios en cómo funciona.": [
-  "userland/bin/sh.py:559"
+  "userland/bin/sh.py:606"
+ ],
+ "Tres en raya": [
+  "userland/lib/games.py:36"
+ ],
+ "Turno: %s": [
+  "packages/arcade/bin/chess.py:108"
  ],
  "Tus ficheros de /root pasarán a esta cuenta.": [
-  "userland/sbin/login.py:61"
+  "userland/sbin/login.py:110"
  ],
  "Tú eres X. Elige casilla 1-9.": [
   "packages/juegos/bin/tresenraya.py:40"
  ],
  "Tú:             uid %d, sesión %d, capacidades: %s": [
   "userland/bin/pysecurity.py:66"
+ ],
+ "Tú: %s · Nivel: %s": [
+  "packages/arcade/bin/chess.py:113"
  ],
  "UCSIG 1: formato no válido": [
   "userland/lib/uctime.py:118"
@@ -1062,10 +1215,10 @@
   "userland/etc/svc/ucd.svc"
  ],
  "Usuario": [
-  "userland/sbin/login.py:92"
+  "userland/sbin/login.py:151"
  ],
  "Usuario «%s» sin contraseña: sesión de invitado (se borra al salir).": [
-  "userland/sbin/login.py:86"
+  "userland/sbin/login.py:144"
  ],
  "Verificación:   volumen de sistema de solo lectura con árbol de hashes; kernel y sistema firmados": [
   "userland/bin/pysecurity.py:37"
@@ -1078,31 +1231,31 @@
   "userland/sbin/sak.py:84"
  ],
  "[UC] PyOS %s preparado: reinicia para probarlo (reboot)": [
-  "userland/bin/sh.py:584"
+  "userland/bin/sh.py:631"
  ],
  "[UC] PyOS %s preparado: reinicia para usarlo (reboot)": [
-  "userland/bin/sh.py:532"
- ],
- "[UC] actualización rechazada: %s": [
-  "userland/bin/sh.py:534"
- ],
- "[UC] arranque de PRUEBA de PyOS %s: se confirmará solo si los servicios esenciales siguen sanos": [
   "userland/bin/sh.py:579"
  ],
+ "[UC] actualización rechazada: %s": [
+  "userland/bin/sh.py:581"
+ ],
+ "[UC] arranque de PRUEBA de PyOS %s: se confirmará solo si los servicios esenciales siguen sanos": [
+  "userland/bin/sh.py:626"
+ ],
  "[UC] la última actualización no se confirmó y se volvió a la versión anterior": [
-  "userland/bin/sh.py:536"
+  "userland/bin/sh.py:583"
  ],
  "[UC] la última actualización no se confirmó: se volvió a la versión anterior (uc historial)": [
-  "userland/bin/sh.py:590"
+  "userland/bin/sh.py:637"
  ],
  "[aviso] %s: %s": [
-  "userland/bin/sh.py:540"
+  "userland/bin/sh.py:587"
  ],
  "[aviso] el servicio %s %s": [
-  "userland/bin/sh.py:528"
+  "userland/bin/sh.py:575"
  ],
  "[aviso] el servicio %s ha fallado (estado %s)%s": [
-  "userland/bin/sh.py:530"
+  "userland/bin/sh.py:577"
  ],
  "[error: %s]": [
   "packages/extras/bin/tree.py:6"
@@ -1136,8 +1289,14 @@
  "actualización rechazada: %s": [
   "userland/sbin/eventd.py:83"
  ],
+ "adivina el número del 1 al 100": [
+  "userland/lib/games.py:36"
+ ],
  "administración:": [
   "userland/bin/sh.py:128"
+ ],
+ "ajedrez contra la IA o entre dos personas": [
+  "userland/lib/games.py:35"
  ],
  "al día según el sello del %s": [
   "userland/lib/uctime.py:174"
@@ -1174,7 +1333,7 @@
   "userland/bin/diag.py:81"
  ],
  "authd no responde: %s": [
-  "userland/sbin/login.py:207"
+  "userland/sbin/login.py:270"
  ],
  "automáticas:     %s (tipos %s)": [
   "userland/bin/uc.py:47"
@@ -1203,7 +1362,7 @@
   "userland/etc/svc/eventd.svc"
  ],
  "buscaminas clásico": [
-  "packages/arcade/bin/arcade.py:9"
+  "packages/arcade/bin/arcade.py:11"
  ],
  "cabecera PYOSPKG 1, 2 o 3 no encontrada": [
   "userland/sbin/pkg.py:148"
@@ -1302,7 +1461,7 @@
   "userland/bin/diag.py:51"
  ],
  "come y crece sin morderte": [
-  "packages/arcade/bin/arcade.py:3"
+  "packages/arcade/bin/arcade.py:5"
  ],
  "comillas sin cerrar": [
   "userland/bin/sh.py:51"
@@ -1312,12 +1471,6 @@
  ],
  "conf: %s no está definida": [
   "userland/bin/conf.py:9"
- ],
- "confd: no se pudo recuperar la configuración a medias: %s": [
-  "userland/sbin/confd.py:89"
- ],
- "confd: se terminó de guardar una configuración que un corte dejó a medias": [
-  "userland/sbin/confd.py:87"
  ],
  "configuración del sistema (canal \"config\")": [
   "userland/etc/svc/confd.svc"
@@ -1331,8 +1484,11 @@
  "construir puerta syscall": [
   "userland/bin/sandbox.py:26"
  ],
+ "contra el ordenador, que no pierde nunca": [
+  "userland/lib/games.py:37"
+ ],
  "contra la máquina, a 7": [
-  "packages/arcade/bin/arcade.py:5"
+  "packages/arcade/bin/arcade.py:7"
  ],
  "contraseña cambiada": [
   "userland/bin/usuarios.py:103"
@@ -1394,14 +1550,20 @@
  "demasiadas órdenes elevadas en marcha; prueba en un momento": [
   "userland/sbin/authd.py:253"
  ],
+ "demasiado grande": [
+  "userland/lib/games.py:54"
+ ],
  "demasiado grande: %s": [
-  "userland/sbin/pkg.py:564"
+  "userland/sbin/pkg.py:570"
  ],
  "demasiados certificados": [
   "userland/lib/tls.py:317"
  ],
  "demasiados elementos DER": [
   "userland/lib/x509.py:60"
+ ],
+ "demasiados juegos instalados": [
+  "userland/lib/games.py:120"
  ],
  "demasiados registros de claves": [
   "userland/lib/ucb.py:103",
@@ -1411,7 +1573,7 @@
   "userland/lib/json.py:31"
  ],
  "depende de:": [
-  "userland/sbin/pkg.py:712"
+  "userland/sbin/pkg.py:718"
  ],
  "dependencia de ": [
   "userland/sbin/svcd.py:294"
@@ -1429,7 +1591,7 @@
   "userland/bin/pysecurity.py:53"
  ],
  "descripción:": [
-  "userland/sbin/pkg.py:712"
+  "userland/sbin/pkg.py:718"
  ],
  "dev: %s": [
   "userland/sbin/dev.py:35"
@@ -1538,19 +1700,22 @@
   "userland/bin/elevar.py:32"
  ],
  "en curso": [
-  "userland/lib/libpy.py:647"
+  "userland/lib/libpy.py:650"
  ],
  "en línea:        última consulta %s, disponible %s": [
   "userland/bin/uc.py:50"
  ],
  "encaja piezas, haz líneas": [
-  "packages/arcade/bin/arcade.py:4"
+  "packages/arcade/bin/arcade.py:6"
  ],
  "entrada": [
   "userland/lib/fwrules.py:63"
  ],
  "entrada de fichero inválida: ": [
   "userland/sbin/pkg.py:170"
+ ],
+ "eres un paquete de datos: esquiva procesos por el bus de PyOS": [
+  "userland/lib/games.py:39"
  ],
  "es el único administrador: no se puede quitar": [
   "userland/sbin/authd.py:603"
@@ -1565,7 +1730,7 @@
   "packages/juegos/bin/adivina.py:15"
  ],
  "espera": [
-  "userland/lib/libpy.py:648"
+  "userland/lib/libpy.py:651"
  ],
  "espera unos segundos antes de volver a pedir permiso": [
   "userland/sbin/authd.py:251",
@@ -1585,9 +1750,6 @@
  ],
  "eventd no responde": [
   "userland/lib/events.py:41"
- ],
- "eventd: escuchando en el canal 'events' (pid %d)": [
-  "userland/sbin/eventd.py:194"
  ],
  "expulsada para hacer sitio": [
   "userland/sbin/httpd.py:133"
@@ -1618,6 +1780,15 @@
   "userland/lib/ucb.py:111",
   "userland/lib/uclib.py:316"
  ],
+ "falta «app»": [
+  "userland/lib/games.py:81"
+ ],
+ "falta «formato: 1»": [
+  "userland/lib/games.py:67"
+ ],
+ "falta «nombre»": [
+  "userland/lib/games.py:72"
+ ],
  "fecha no válida": [
   "userland/lib/x509.py:80"
  ],
@@ -1634,10 +1805,10 @@
   "userland/lib/x509.py:253"
  ],
  "firma verificada: ": [
-  "userland/sbin/pkg.py:347"
+  "userland/sbin/pkg.py:353"
  ],
  "firma:": [
-  "userland/sbin/pkg.py:718"
+  "userland/sbin/pkg.py:724"
  ],
  "fsck: %s": [
   "userland/bin/diag.py:76"
@@ -1724,46 +1895,25 @@
   "userland/bin/ifconfig.py:11"
  ],
  "init: PyOS LOOK no está instalado en este sistema.": [
-  "userland/sbin/init.py:189"
- ],
- "init: actualización confirmada: PyOS %s es ahora la versión buena": [
-  "userland/sbin/init.py:103"
- ],
- "init: arranque de PRUEBA de PyOS %s: se confirmará cuando los servicios esenciales lleven %d s en marcha": [
-  "userland/sbin/init.py:46"
- ],
- "init: el inicio de sesión terminó (estado %s); se vuelve a lanzar": [
-  "userland/sbin/init.py:200"
- ],
- "init: la actualización a %s no llegó a confirmarse: se volvió a %s y se restauró /etc": [
-  "userland/sbin/init.py:58"
- ],
- "init: la interfaz terminó, apagando el sistema": [
-  "userland/sbin/init.py:204"
- ],
- "init: no se pudo confirmar el arranque: %s": [
-  "userland/sbin/init.py:96"
- ],
- "init: no se pudo guardar la copia de /etc para la prueba: %s": [
-  "userland/sbin/init.py:82"
- ],
- "init: no se pudo lanzar %s: %s": [
-  "userland/sbin/init.py:135"
+  "userland/sbin/init.py:221"
  ],
  "instalado": [
   "userland/sbin/pyos.py:17"
  ],
  "instalado:": [
-  "userland/sbin/pkg.py:714"
+  "userland/sbin/pkg.py:720"
  ],
  "intento %d/7> ": [
   "packages/juegos/bin/adivina.py:9"
  ],
- "juegos 2D a pantalla completa: snake tetris pong breakout invaders 2048 minas": [
+ "juegos 2D a pantalla completa: snake tetris pong breakout invaders 2048 minas chess": [
   "packages/arcade/PKGINFO"
  ],
  "juegos de terminal: adivina, tresenraya": [
   "packages/juegos/PKGINFO"
+ ],
+ "jugadas": [
+  "userland/lib/games.py:38"
  ],
  "kill %d: %s": [
   "userland/bin/monitor.py:56"
@@ -1796,6 +1946,9 @@
  "la orden es demasiado larga para mostrarla entera en la pantalla de confianza": [
   "userland/sbin/authd.py:274"
  ],
+ "la serpiente gráfica de LOOK": [
+  "userland/lib/games.py:38"
+ ],
  "latido:": [
   "userland/sbin/svc.py:178"
  ],
@@ -1806,7 +1959,7 @@
   "userland/bin/diag.py:91"
  ],
  "listo": [
-  "userland/lib/libpy.py:647"
+  "userland/lib/libpy.py:650"
  ],
  "lo:   inet 127.0.0.1  (bucle local)": [
   "userland/bin/ifconfig.py:17"
@@ -1815,16 +1968,16 @@
   "userland/bin/diag.py:108"
  ],
  "login: PyOS LOOK terminó con estado %s": [
-  "userland/sbin/login.py:173"
+  "userland/sbin/login.py:233"
  ],
  "login: has salido de PyOS LOOK; sigues en tu sesión en PyOS Term.": [
-  "userland/sbin/login.py:175"
+  "userland/sbin/login.py:235"
  ],
  "login: no se pudo abrir la sesión: %s": [
-  "userland/sbin/login.py:149"
+  "userland/sbin/login.py:209"
  ],
  "login: sin pantalla gráfica (%s); inicio de sesión en la consola": [
-  "userland/sbin/login.py:35"
+  "userland/sbin/login.py:83"
  ],
  "logs: %d líneas perdidas": [
   "userland/bin/logs.py:39"
@@ -1928,7 +2081,7 @@
  "no": [
   "userland/sbin/dev.py:26",
   "userland/sbin/dev.py:26",
-  "userland/sbin/pkg.py:714",
+  "userland/sbin/pkg.py:720",
   "userland/sbin/svc.py:123",
   "userland/sbin/svc.py:175"
  ],
@@ -1937,6 +2090,9 @@
  ],
  "no disponible": [
   "userland/sbin/pyos.py:16"
+ ],
+ "no es UTF-8": [
+  "userland/lib/games.py:58"
  ],
  "no es un certificado": [
   "userland/lib/x509.py:93"
@@ -2006,19 +2162,19 @@
   "userland/sbin/authd.py:576"
  ],
  "nombre:": [
-  "userland/sbin/pkg.py:711"
+  "userland/sbin/pkg.py:717"
  ],
  "notify: %s": [
-  "userland/bin/notify.py:31"
+  "userland/bin/notify.py:39"
  ],
  "notify: eventd no está en marcha": [
-  "userland/bin/notify.py:15"
+  "userland/bin/notify.py:17"
  ],
  "nslookup: %s": [
   "userland/bin/nslookup.py:12"
  ],
  "nuevo": [
-  "userland/lib/libpy.py:647"
+  "userland/lib/libpy.py:650"
  ],
  "número demasiado largo": [
   "userland/lib/json.py:146"
@@ -2027,7 +2183,7 @@
   "userland/lib/json.py:151"
  ],
  "oleadas de alienígenas": [
-  "packages/arcade/bin/arcade.py:7"
+  "packages/arcade/bin/arcade.py:9"
  ],
  "opción no válida: %s": [
   "userland/lib/fwrules.py:19"
@@ -2054,10 +2210,10 @@
   "userland/bin/edit.py:80"
  ],
  "origen:": [
-  "userland/sbin/pkg.py:716"
+  "userland/sbin/pkg.py:722"
  ],
  "pantalla demasiado pequeña: %dx%d (hace falta %dx%d)": [
-  "packages/arcade/lib/tui.py:24"
+  "packages/arcade/lib/tui.py:27"
  ],
  "paquete correcto": [
   "userland/bin/uc.py:108"
@@ -2125,114 +2281,114 @@
   "userland/bin/ping.py:18"
  ],
  "pkg: %s %s ya está instalado": [
-  "userland/sbin/pkg.py:302"
+  "userland/sbin/pkg.py:308"
  ],
  "pkg: %s choca con %s (instalado)": [
-  "userland/sbin/pkg.py:299"
+  "userland/sbin/pkg.py:305"
  ],
  "pkg: %s choca con %s, que está instalado": [
-  "userland/sbin/pkg.py:295"
+  "userland/sbin/pkg.py:301"
  ],
  "pkg: %s dañado en el repositorio: %s": [
-  "userland/sbin/pkg.py:218"
+  "userland/sbin/pkg.py:224"
  ],
  "pkg: %s es parte del sistema y no se puede quitar": [
-  "userland/sbin/pkg.py:613"
+  "userland/sbin/pkg.py:619"
  ],
  "pkg: %s es parte del sistema; para volver atrás: uc volver": [
-  "userland/sbin/pkg.py:438"
+  "userland/sbin/pkg.py:444"
  ],
  "pkg: %s es parte del sistema; se actualiza con UC (uc estado)": [
-  "userland/sbin/pkg.py:285"
+  "userland/sbin/pkg.py:291"
  ],
  "pkg: %s está revocada; quita antes la línea «revoke %s» de %s si de verdad quieres": [
-  "userland/sbin/pkg.py:525"
- ],
- "pkg: %s lo necesita %s; desinstala ese primero": [
-  "userland/sbin/pkg.py:618"
- ],
- "pkg: %s no está instalado": [
-  "userland/sbin/pkg.py:610",
-  "userland/sbin/pkg.py:631",
-  "userland/sbin/pkg.py:723"
- ],
- "pkg: %s vuelve a la versión %s": [
-  "userland/sbin/pkg.py:458"
- ],
- "pkg: %s: %d ficheros, %d con diferencias": [
-  "userland/sbin/pkg.py:647"
- ],
- "pkg: %s: %s": [
-  "userland/sbin/pkg.py:578"
- ],
- "pkg: %s: índice actualizado (%d paquetes)": [
-  "userland/sbin/pkg.py:576"
- ],
- "pkg: '%s' no está en el repositorio (pkg avail)": [
-  "userland/sbin/pkg.py:280"
- ],
- "pkg: clave %s revocada: sus paquetes ya no se pueden instalar ni verificar": [
-  "userland/sbin/pkg.py:537"
- ],
- "pkg: clave de terceros %s añadida (solo para paquetes; nunca para UC)": [
   "userland/sbin/pkg.py:531"
  ],
+ "pkg: %s lo necesita %s; desinstala ese primero": [
+  "userland/sbin/pkg.py:624"
+ ],
+ "pkg: %s no está instalado": [
+  "userland/sbin/pkg.py:616",
+  "userland/sbin/pkg.py:637",
+  "userland/sbin/pkg.py:729"
+ ],
+ "pkg: %s vuelve a la versión %s": [
+  "userland/sbin/pkg.py:464"
+ ],
+ "pkg: %s: %d ficheros, %d con diferencias": [
+  "userland/sbin/pkg.py:653"
+ ],
+ "pkg: %s: %s": [
+  "userland/sbin/pkg.py:584"
+ ],
+ "pkg: %s: índice actualizado (%d paquetes)": [
+  "userland/sbin/pkg.py:582"
+ ],
+ "pkg: '%s' no está en el repositorio (pkg avail)": [
+  "userland/sbin/pkg.py:286"
+ ],
+ "pkg: clave %s revocada: sus paquetes ya no se pueden instalar ni verificar": [
+  "userland/sbin/pkg.py:543"
+ ],
+ "pkg: clave de terceros %s añadida (solo para paquetes; nunca para UC)": [
+  "userland/sbin/pkg.py:537"
+ ],
  "pkg: clave no válida (id: minúsculas y cifras; pubkey: 64 cifras hex)": [
-  "userland/sbin/pkg.py:522"
+  "userland/sbin/pkg.py:528"
  ],
  "pkg: completando una operación que quedó a medias": [
-  "userland/sbin/pkg.py:411"
+  "userland/sbin/pkg.py:417"
  ],
  "pkg: conflicto: %s pertenece a %s": [
-  "userland/sbin/pkg.py:318"
+  "userland/sbin/pkg.py:324"
  ],
  "pkg: conflicto: %s ya existe y no pertenece a ningún paquete": [
-  "userland/sbin/pkg.py:322"
+  "userland/sbin/pkg.py:328"
  ],
  "pkg: conflicto: %s ya existe y no pertenece a ningún paquete (es del sistema)": [
-  "userland/sbin/pkg.py:289"
+  "userland/sbin/pkg.py:295"
  ],
  "pkg: dependencia circular: %s": [
-  "userland/sbin/pkg.py:306"
- ],
- "pkg: dependencia imposible: %s necesita %s, que no está en ningún repositorio": [
-  "userland/sbin/pkg.py:310"
- ],
- "pkg: descargando %s %s de %s": [
-  "userland/sbin/pkg.py:275"
- ],
- "pkg: desinstalado %s (pkg rollback %s lo reinstala)": [
-  "userland/sbin/pkg.py:625"
- ],
- "pkg: falta el paquete": [
-  "userland/sbin/pkg.py:704"
- ],
- "pkg: hay una operación a medias; se completa al arrancar o con: elevar pkg recuperar": [
-  "userland/sbin/pkg.py:664"
- ],
- "pkg: instalado %s %s (%d ficheros, %s)": [
-  "userland/sbin/pkg.py:345"
- ],
- "pkg: instalando dependencia %s": [
   "userland/sbin/pkg.py:312"
  ],
+ "pkg: dependencia imposible: %s necesita %s, que no está en ningún repositorio": [
+  "userland/sbin/pkg.py:316"
+ ],
+ "pkg: descargando %s %s de %s": [
+  "userland/sbin/pkg.py:281"
+ ],
+ "pkg: desinstalado %s (pkg rollback %s lo reinstala)": [
+  "userland/sbin/pkg.py:631"
+ ],
+ "pkg: falta el paquete": [
+  "userland/sbin/pkg.py:710"
+ ],
+ "pkg: hay una operación a medias; se completa al arrancar o con: elevar pkg recuperar": [
+  "userland/sbin/pkg.py:670"
+ ],
+ "pkg: instalado %s %s (%d ficheros, %s)": [
+  "userland/sbin/pkg.py:351"
+ ],
+ "pkg: instalando dependencia %s": [
+  "userland/sbin/pkg.py:318"
+ ],
  "pkg: no hay copia de %s %s en el repositorio para comparar": [
-  "userland/sbin/pkg.py:635"
+  "userland/sbin/pkg.py:641"
  ],
  "pkg: no hay una versión anterior de %s": [
-  "userland/sbin/pkg.py:442"
+  "userland/sbin/pkg.py:448"
  ],
  "pkg: no se pudo anotar el historial: %s": [
-  "userland/sbin/pkg.py:495"
+  "userland/sbin/pkg.py:501"
  ],
  "pkg: orden desconocida: ": [
-  "userland/sbin/pkg.py:739"
+  "userland/sbin/pkg.py:745"
  ],
  "pkg: paquete desconocido: ": [
-  "userland/sbin/pkg.py:709"
+  "userland/sbin/pkg.py:715"
  ],
  "pkg: paquete inválido: %s": [
-  "userland/sbin/pkg.py:737"
+  "userland/sbin/pkg.py:743"
  ],
  "posible ataque de congelación: %s": [
   "userland/lib/ucnet.py:386"
@@ -2245,10 +2401,13 @@
   "userland/lib/uclib.py:340"
  ],
  "procesos sobre la CPU virtual PVM": [
-  "userland/sbin/init.py:146"
+  "userland/sbin/init.py:147"
  ],
  "programas:": [
   "userland/bin/sh.py:126"
+ ],
+ "puntos": [
+  "userland/lib/games.py:38"
  ],
  "pyfs        {:>10} {:>8} {:>8}  {:>5}({:>5})  /": [
   "userland/bin/df.py:7"
@@ -2302,6 +2461,18 @@
  "reinicio": [
   "userland/sbin/svc.py:20"
  ],
+ "renice: la prioridad va de 0 (más) a 19 (menos)": [
+  "userland/bin/renice.py:14"
+ ],
+ "renice: pid %s -> %d": [
+  "userland/bin/renice.py:20"
+ ],
+ "renice: pid %s: %s": [
+  "userland/bin/renice.py:22"
+ ],
+ "repetido: ya hay un juego con ese «id»": [
+  "userland/lib/games.py:128"
+ ],
  "respuesta HTTP inválida": [
   "userland/lib/http.py:42",
   "userland/lib/http.py:49"
@@ -2331,7 +2502,7 @@
   "userland/bin/sandbox.py:29"
  ],
  "rompe el muro de ladrillos": [
-  "packages/arcade/bin/arcade.py:6"
+  "packages/arcade/bin/arcade.py:8"
  ],
  "rtt mín/media/máx = %.1f/%.1f/%.1f ms": [
   "userland/bin/ping.py:43"
@@ -2341,7 +2512,7 @@
   "userland/sbin/pkg.py:179"
  ],
  "récord": [
-  "packages/arcade/bin/arcade.py:34"
+  "packages/arcade/bin/arcade.py:64"
  ],
  "salida": [
   "userland/lib/fwrules.py:63"
@@ -2395,10 +2566,10 @@
   "userland/etc/svc/httpd.svc"
  ],
  "sh: %s: no está en el historial": [
-  "userland/bin/sh.py:656"
+  "userland/bin/sh.py:705"
  ],
  "sh: error de sintaxis: ": [
-  "userland/bin/sh.py:673"
+  "userland/bin/sh.py:722"
  ],
  "sin alertas": [
   "userland/bin/pysecurity.py:108"
@@ -2410,10 +2581,10 @@
   "userland/bin/diag.py:76"
  ],
  "sin firma (PYOSPKG 1)": [
-  "userland/sbin/pkg.py:719"
+  "userland/sbin/pkg.py:725"
  ],
  "sin firma: paquete local": [
-  "userland/sbin/pkg.py:347"
+  "userland/sbin/pkg.py:353"
  ],
  "sin límite": [
   "userland/bin/almacenamiento.py:44",
@@ -2441,7 +2612,7 @@
   "userland/bin/sh.py:129"
  ],
  "sistema (se actualiza con UC)": [
-  "userland/sbin/pkg.py:716"
+  "userland/sbin/pkg.py:722"
  ],
  "sistema de archivos": [
   "userland/bin/diag.py:70"
@@ -2465,69 +2636,7 @@
   "userland/bin/lx.py:44"
  ],
  "suma fichas hasta 2048": [
-  "packages/arcade/bin/arcade.py:8"
- ],
- "svc: %s arrancado (pid %d)": [
-  "userland/sbin/svc.py:98",
-  "userland/sbin/svcd.py:315"
- ],
- "svc: %s deshabilitado en el arranque": [
-  "userland/sbin/svc.py:230"
- ],
- "svc: %s detenido (pid %d)": [
-  "userland/sbin/svc.py:112",
-  "userland/sbin/svcd.py:372"
- ],
- "svc: %s es obligatorio y no se puede parar": [
-  "userland/sbin/svcd.py:356"
- ],
- "svc: %s habilitado en el arranque": [
-  "userland/sbin/svc.py:229"
- ],
- "svc: %s no arranca: falta su dependencia %s": [
-  "userland/sbin/svcd.py:297"
- ],
- "svc: %s no está en marcha": [
-  "userland/sbin/svc.py:105",
-  "userland/sbin/svcd.py:363"
- ],
- "svc: %s ya está en marcha (pid %d)": [
-  "userland/sbin/svc.py:86",
-  "userland/sbin/svcd.py:287"
- ],
- "svc: AVISO: %s no estuvo listo en %d ms (no registra el canal %s): no cuenta como sano": [
-  "userland/sbin/svcd.py:317"
- ],
- "svc: dependencia circular: %s": [
-  "userland/sbin/svcd.py:273"
- ],
- "svc: el supervisor no respondió; servicios en modo 1.x": [
-  "userland/sbin/svc.py:159"
- ],
- "svc: falta el nombre del servicio": [
-  "userland/sbin/svc.py:211",
-  "userland/sbin/svc.py:205"
- ],
- "svc: no se pudo arrancar %s: %s": [
-  "userland/sbin/svc.py:93",
-  "userland/sbin/svcd.py:303"
- ],
- "svc: nombre de servicio no válido: %s": [
-  "userland/sbin/svc.py:194",
-  "userland/sbin/svcd.py:270"
- ],
- "svc: orden desconocida: ": [
-  "userland/sbin/svc.py:232"
- ],
- "svc: servicio desconocido o mal definido: ": [
-  "userland/sbin/svc.py:82",
-  "userland/sbin/svcd.py:283"
- ],
- "svc: servicio desconocido: ": [
-  "userland/sbin/svc.py:223"
- ],
- "svcd: no se pudo preparar %s para el uid %d: %s": [
-  "userland/sbin/svcd.py:152"
+  "packages/arcade/bin/arcade.py:10"
  ],
  "syscall.pid (puerta)": [
   "userland/bin/sandbox.py:23"
@@ -2576,6 +2685,9 @@
  ],
  "tras tocar 256 páginas, RSS: ": [
   "userland/bin/memtest.py:15"
+ ],
+ "tres niveles, primer clic seguro": [
+  "userland/lib/games.py:37"
  ],
  "tubería vacía": [
   "userland/bin/sh.py:87",
@@ -2739,7 +2851,7 @@
   "userland/bin/nice.py:10"
  ],
  "uso: notify \"texto\" | notify --historial": [
-  "userland/bin/notify.py:10"
+  "userland/bin/notify.py:12"
  ],
  "uso: nslookup nombre": [
   "userland/bin/nslookup.py:4"
@@ -2748,10 +2860,10 @@
   "userland/bin/ping.py:9"
  ],
  "uso: pkg claves | pkg clave añadir <id> <pubkey hex> [editor] | pkg clave revocar <id>": [
-  "userland/sbin/pkg.py:539"
+  "userland/sbin/pkg.py:545"
  ],
  "uso: pkg list | avail | info P | files P | install P|ruta.pkg | remove P | verify P | rollback P | recuperar": [
-  "userland/sbin/pkg.py:653"
+  "userland/sbin/pkg.py:659"
  ],
  "uso: ps [-l]": [
   "userland/bin/ps.py:12"
@@ -2761,6 +2873,9 @@
  ],
  "uso: pysecurity [sucesos [N] | alertas]": [
   "userland/bin/pysecurity.py:111"
+ ],
+ "uso: renice 0..19 pid [pid...]": [
+  "userland/bin/renice.py:10"
  ],
  "uso: svc list | status [srv] | start|stop|restart|enable|disable srv | boot": [
   "userland/sbin/svc.py:189"
@@ -2816,7 +2931,7 @@
   "userland/bin/uc.py:106"
  ],
  "verificada: %s": [
-  "userland/sbin/pkg.py:718"
+  "userland/sbin/pkg.py:724"
  ],
  "verity: %d bloques comprobados, %d alterados": [
   "userland/bin/diag.py:23"
@@ -2828,7 +2943,7 @@
   "userland/lib/svcapi.py:101"
  ],
  "versión:": [
-  "userland/sbin/pkg.py:711"
+  "userland/sbin/pkg.py:717"
  ],
  "volumen de sistema": [
   "userland/bin/diag.py:79"
@@ -2846,8 +2961,8 @@
   "userland/bin/wget.py:66"
  ],
  "write: %s %s": [
-  "userland/sbin/pkg.py:452",
-  "userland/sbin/pkg.py:335"
+  "userland/sbin/pkg.py:458",
+  "userland/sbin/pkg.py:341"
  ],
  "ya existe la cuenta %s": [
   "userland/sbin/authd.py:580"
@@ -2862,7 +2977,7 @@
   "userland/sbin/authd.py:582"
  ],
  "zombi": [
-  "userland/lib/libpy.py:648"
+  "userland/lib/libpy.py:651"
  ],
  "¡2048! Sigue si quieres": [
   "packages/arcade/bin/2048.py:103"
@@ -2876,14 +2991,45 @@
  "¡Has ganado!": [
   "packages/juegos/bin/tresenraya.py:54"
  ],
+ "¡Jaque!": [
+  "packages/arcade/bin/chess.py:120"
+ ],
  "¡NO! el servidor esconde versiones": [
   "userland/bin/uc.py:53"
  ],
  "¡NUEVO RÉCORD!": [
-  "packages/arcade/lib/tui.py:220"
+  "packages/arcade/lib/tui.py:216"
+ ],
+ "¡Nuevo récord!": [
+  "packages/arcade/bin/chess.py:343"
+ ],
+ "«id» no válido o distinto del nombre del fichero": [
+  "userland/lib/games.py:70"
+ ],
+ "«marcador» no válido": [
+  "userland/lib/games.py:87"
+ ],
+ "«orden» tiene que ser un .py de /bin o /usr/local/bin": [
+  "userland/lib/games.py:78"
+ ],
+ "«puntuacion» tiene que ser alta, baja o no": [
+  "userland/lib/games.py:85"
+ ],
+ "«tipo» tiene que ser terminal, ventana o look": [
+  "userland/lib/games.py:83"
  ],
  "¿Dudas? Ctrl+Alt+Supr comprueba que es de PyOS.": [
-  "userland/lib/secureui.py:21"
+  "userland/lib/secureui.py:27"
+ ],
+ "¿Empezar otra partida? (S/N)": [
+  "packages/arcade/bin/chess.py:310"
+ ],
+ "¿Rendirte? (S/N)": [
+  "packages/arcade/bin/chess.py:307"
+ ],
+ "¿Salir de la partida? (S/N)": [
+  "packages/arcade/bin/chess.py:291",
+  "packages/arcade/bin/chess.py:313"
  ],
  "órdenes internas:": [
   "userland/bin/sh.py:125"
@@ -2907,7 +3053,10 @@
   "packages/arcade/bin/tetris.py:148"
  ],
  "↑/↓ elegir · Intro jugar · número directo · Q salir": [
-  "packages/arcade/bin/arcade.py:35"
+  "packages/arcade/bin/arcade.py:65"
+ ],
+ "↑/↓ modo · ←/→ nivel · Intro jugar · Q salir": [
+  "packages/arcade/bin/chess.py:389"
  ],
  "↑/↓ o W/S · primero a %d · Q salir": [
   "packages/arcade/bin/pong.py:86"

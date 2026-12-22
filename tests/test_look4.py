@@ -96,4 +96,7 @@ def test_el_buscador_global_conoce_todas_las_secciones_del_cc():
                             vals[st.targets[0].attr] = st.value.args[0].value
                     if "title" in vals:
                         sections[vals["title"]] = vals.get("keywords")
-    assert sections and dict(index) == sections
+    # 5.0.0 (D5-3): las pestañas de Ajustes son secciones del CC (CCSettings, título no literal)
+    settings = {"Apariencia", "Idioma", "Accesibilidad", "Teclado", "Reloj", "Servicios", "Sistema"}
+    assert sections and set(sections.items()) <= set(index)
+    assert {t for t, _ in index} == set(sections) | settings and len(index) == len(set(index))

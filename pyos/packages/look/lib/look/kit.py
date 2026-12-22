@@ -21,13 +21,27 @@ def k_state_color(state):
     return K_STATE_COL.get(state, K_STATE_COL["?"])
 
 
+def k_sidebar_first(h, n, sel):
+    """5.0.0: primera fila visible para que `sel` se vea cuando no caben todas (zoom 150 %, el CC
+    con las secciones de Ajustes)."""
+    rh = max(30, line_h() + 10)
+    rows = max(1, (h - 6) // rh)
+    return 0 if n <= rows else max(0, min(sel - rows + 1, n - rows))
+
+
 def k_sidebar(g, x, y, w, h, items, sel, focused):
     g.append(("rect", x, y, w, h, T["field"]))
     g.append(("rect", x + w - 1, y, 1, h, T["line"]))
     rh = max(30, line_h() + 10)
+    first = k_sidebar_first(h, len(items), sel)
+    if first:
+        g.append(("text", x + w - 18, y, "^", T["muted"], None))
     for i, (label, icon) in enumerate(items):
-        ry = y + 6 + i * rh
+        if i < first:
+            continue
+        ry = y + 6 + (i - first) * rh
         if ry + rh > y + h:
+            g.append(("text", x + w - 18, y + h - FH, "v", T["muted"], None))
             break
         on = i == sel
         if on:
@@ -41,10 +55,10 @@ def k_sidebar(g, x, y, w, h, items, sel, focused):
             d_focus(g, x + 4, ry, w - 9, rh - 4)
 
 
-def k_sidebar_hit(y0, y, n):
+def k_sidebar_hit(y0, y, n, first=0):
     rh = max(30, line_h() + 10)
-    i = (y - y0 - 6) // rh
-    return i if 0 <= i < n else None
+    i = (y - y0 - 6) // rh + first
+    return i if first <= i < n else None
 
 
 def k_card(g, x, y, w, h, title, value, sub, state):

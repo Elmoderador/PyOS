@@ -57,36 +57,41 @@ y tipo, como mucho 4 nombrados; el resto se cuenta) y se sigue con el siguiente.
 propaga excepciones salvo `KeyboardInterrupt`, que en la máquina emulada es el corte de
 corriente.
 
-Las dos primeras líneas de la pantalla son las mismas que en la 3.x:
+Desde la 5.0.0 este texto es registro técnico y va **siempre en inglés** (hasta la 4.0.0, en
+castellano: «Sistema detenido.», «clase», «Pila del kernel»…). La descripción de la clase y el
+mensaje del error siguen siendo los del kernel:
 
 ```
 *** KERNEL PANIC: <mensaje>
-*** Sistema detenido.
-*** KCFS: clase almacenamiento (el volumen de sistema o de datos no se puede usar) · KError · t=0.003 s
-*** PyOS 4.0.0 · kernel e36128218563b91e
-*** Pila del kernel (la más reciente al final):
+*** System halted.
+*** KCFS: class almacenamiento (el volumen de sistema o de datos no se puede usar) · KError · t=0.003 s
+*** PyOS 5.0.0 · kernel e36128218563b91e
+*** Kernel stack (most recent last):
 ***   kernel/main.py:135 run
 ***   ...
 ***   kernel/fs/verity.py:74 _fail
-*** Últimas líneas del registro del kernel:
-***   [   0.0026] pyfs: datos montados en / (1978/2048 bloques libres)
-***   [   0.0032] kcfs: pánico (almacenamiento): EIO: verity: bloque 0 del nivel 1 ...
+*** Last lines of the kernel log:
+***   [   0.0026] pyfs: data mounted on / (1978/2048 blocks free)
+***   [   0.0032] kcfs: panic (almacenamiento): EIO: verity: bloque 0 del nivel 1 ...
 ```
 
 ### Pantalla de pánico
 
 El texto de arriba sale siempre (consola, UART y `dmesg`). Después, si hay framebuffer, KCFS
-dibuja encima una pantalla completa con el fondo de PyOS:
+dibuja encima una pantalla completa con el fondo de PyOS, en el **idioma del sistema** (5.0.0:
+el que el kernel leyó de `sys.idioma` al arrancar; si el pánico llega antes, en inglés). Los
+textos están en `kernel/kcfsmsg.py`, dentro de la imagen del kernel: en un pánico no se lee nada
+del disco. En castellano:
 
 - título «PyOS se ha detenido» y qué ha pasado en palabras normales, según la clase;
-- qué hacer: pulsar una tecla para reiniciar, elegir «PyOS (versión anterior)» si el selector
-  la ofrece, y si el informe se ha guardado en la ESP (lo dice solo si el paso 8 ha ido bien).
+- qué hacer: pulsar una tecla para reiniciar, elegir la entrada anterior si el selector la
+  ofrece (con el mismo nombre que le da el selector en ese idioma: «PyOS (versión anterior)»), y si el informe se ha guardado en la ESP (lo dice solo si el paso 8 ha ido bien).
   En un arranque de prueba dice que el equipo vuelve solo a la versión anterior;
 - un recuadro «Detalles técnicos (KCFS)» con clase, excepción, mensaje, versión, huella del
   kernel y las 3 funciones más recientes de la pila. Son datos que ya estaban en el texto: la
   pantalla no muestra nada nuevo.
 
-Reglas, comprobadas en `tests/test_kcfs_pantalla.py`:
+Reglas, comprobadas en `tests/test_kcfs_pantalla.py` y `tests/test_kcfs_idioma.py`:
 
 - Usa el framebuffer que tenía LOOK o, si no, el de la HAL. Solo dibuja si la copia rápida
   funciona (`fast`): píxel a píxel tardaría minutos.
@@ -96,8 +101,9 @@ Reglas, comprobadas en `tests/test_kcfs_pantalla.py`:
   LOOK no había cargado la fuente grande del título, se carga en ese momento (un módulo más del
   kernel; es la única reserva que no es pequeña).
 - Deja libres las 3 últimas filas de texto y coloca ahí el cursor del firmware: la etapa 1
-  (fija, no se actualiza) escribe después «La máquina PyOS se detuvo (código 2). Pulsa una tecla
-  para reiniciar.», y así esa línea no desplaza ni tapa el dibujo.
+  (fija, no se actualiza) escribe después «The PyOS machine stopped (code 2). Press a key to restart.» (en el
+  idioma del sistema en discos instalados con la 5.0.0; en castellano en los anteriores), y así
+  esa línea no desplaza ni tapa el dibujo.
 
 Probado en QEMU + OVMF con una copia dañada a propósito (`forzar_kcfs.py`): sale la pantalla
 en 1280×800 y, tras reparar la copia, el arranque siguiente avisa del pánico anterior. En un

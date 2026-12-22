@@ -309,7 +309,7 @@ def test_eventd_publicar_suscribirse_y_no_bloquearse():
     img = _image()
     add_files(img, {"/bin/evdemo.py": EVDEMO})
     out = boot(img, [*elevated("svc start eventd"), "evdemo", "halt"], timeout=120)
-    assert "svc: eventd arrancado" in out
+    assert "svc: eventd started" in out
     assert "evento: demo.hola {'n': 1} True" in out
     assert "evento: app.update.available {'version': '2.0.1'} True" in out
     assert "nada más: None" in out and "error esperado: tema no válido" in out

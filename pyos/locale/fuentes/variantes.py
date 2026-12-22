@@ -474,6 +474,37 @@ V["es-419"]["look"].update({
     "el fichero tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)": "el archivo tiene que ser de root y nadie más puede escribirlo; /sbin no se limita)"
 })
 
+# ---------------------------------------------------------------- 5.0.0: juegos y Chess
+V["en-GB"]["look"].update({"Favorito": "Favourite"})
+V["pt-BR"]["sistema"].update({
+    "Has ganado en %d jugadas.": "Você venceu em %d jogadas.",
+    "Tú: %s · Nivel: %s": "Você: %s · Nível: %s",
+    "Pensando...": "Pensando...",
+    "Tres en raya": "Jogo da velha",
+    "Intro: otra · M: menú · Q: salir": "Enter: outra · M: menu · Q: sair",
+    "«id» no válido o distinto del nombre del fichero": "«id» inválido ou diferente do nome do arquivo",
+    "juegos 2D a pantalla completa: snake tetris pong breakout invaders 2048 minas chess":
+        "jogos 2D em tela cheia: snake tetris pong breakout invaders 2048 minas chess",
+})
+V["pt-BR"]["look"].update({
+    "%d ficheros .game no válidos (el primero: %s: %s)": "%d arquivos .game inválidos (o primeiro: %s: %s)",
+    "Intro o doble clic: jugar · las marcas son de tu cuenta": "Enter ou clique duplo: jogar · as marcas são da sua conta",
+})
+V["ca-valencia"]["sistema"].update({
+    "Flechas + Intro, o escribe e2e4 · U deshacer · V girar · R rendirse":
+        "Fletxes + Retorn, o escriu e2e4 · U desfés · V gira · R rendix-te",
+    "¿Rendirte? (S/N)": "Et rendixes? (S/N)",
+    "Intro: otra · M: menú · Q: salir": "Retorn: una altra · M: menú · Q: ix",
+    "N partida nueva · Q salir": "N partida nova · Q ix",
+    "↑/↓ modo · ←/→ nivel · Intro jugar · Q salir": "↑/↓ mode · ←/→ nivell · Retorn juga · Q ix",
+})
+V["es-419"]["sistema"].update({
+    "«id» no válido o distinto del nombre del fichero": "«id» no válido o distinto del nombre del archivo",
+})
+V["es-419"]["look"].update({
+    "%d ficheros .game no válidos (el primero: %s: %s)": "%d archivos .game no válidos (el primero: %s: %s)",
+})
+
 
 def valencia_look():
     ca = json.loads((LOCALE / "ca" / "look.json").read_text("utf-8"))

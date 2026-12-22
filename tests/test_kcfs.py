@@ -156,8 +156,8 @@ def test_captura_del_informe_y_salida_compatible_con_la_3x():
     rc = k.kcfs.panic(k, panic_of(nivel2))
     assert rc == 2 and k.intc.enabled is False
     t = screen(k)
-    assert t.startswith("\n*** KERNEL PANIC: estado imposible en nivel3\n*** Sistema detenido.\n")
-    assert "clase excepcion" in t and "ValueError" in t and "pid 7 (look)" in t
+    assert t.startswith("\n*** KERNEL PANIC: estado imposible en nivel3\n*** System halted.\n")
+    assert "class excepcion" in t and "ValueError" in t and "pid 7 (look)" in t
     rep = k.kcfs.report
     assert rep["kind"] == "excepcion" and rep["frames"][-1].endswith(" nivel3")
     assert rep["frames"][-2].endswith(" nivel2") and rep["t"] == 2.5
@@ -166,21 +166,21 @@ def test_captura_del_informe_y_salida_compatible_con_la_3x():
     # registro estructurado, sin volver a escribirlo en la pantalla
     recs = [r for r in k.log.read(0)[0] if r["sub"] == "kcfs"]
     assert len(recs) == 1 and recs[0]["level"] == "err" and recs[0]["pid"] == 0
-    assert t.count("kcfs: pánico") == 1                              # solo en la cola del informe
+    assert t.count("kcfs: panic (") == 1                              # solo en la cola del informe
     assert any("*** KERNEL PANIC" in x for x in k.log.buf)          # como en la 3.x, en dmesg
 
 
 def test_arranque_de_prueba_reinicia_como_antes():
     k = K(trial=True)
     assert k.kcfs.panic(k, KernelPanic("x", "almacenamiento")) == 1
-    assert "*** Arranque de prueba de una actualización: reiniciando" in screen(k)
+    assert "*** Trial boot of an update: rebooting" in screen(k)
 
 
 def test_panic_screen_de_la_3x_sigue_funcionando():
     from pyos.kernel.main import Kernel
     k = K()
     assert Kernel._panic_screen(k, "mensaje viejo") == 2
-    assert screen(k).startswith("\n*** KERNEL PANIC: mensaje viejo\n*** Sistema detenido.\n")
+    assert screen(k).startswith("\n*** KERNEL PANIC: mensaje viejo\n*** System halted.\n")
 
 
 # ------------------------------------------------------------------ 4. recursión
@@ -195,7 +195,7 @@ def test_reentrada_en_kcfs_no_recurre():
     k.m.console.fail = write_que_vuelve_a_entrar
     assert k.kcfs.panic(k, KernelPanic("fuera")) == 2
     t = screen(k)
-    assert "KCFS: fallo al gestionar el panico" in t and "KERNEL PANIC: fuera" in t
+    assert "KCFS: failure while handling the panic" in t and "KERNEL PANIC: fuera" in t
     assert "dentro" not in t and len(llamadas) == 2
 
 
@@ -230,7 +230,7 @@ def test_errores_secundarios_no_impiden_el_informe():
     assert rc == 2 and "*** KERNEL PANIC: <str() falló: RuntimeError>" in t
     pasos = [p for p, _ in k.kcfs.secondary]
     assert "interrupciones" in pasos and "registro" in pasos
-    assert "Fallos durante la captura" in t
+    assert "Failures during the capture" in t
 
 
 def test_si_la_pantalla_falla_sale_por_la_uart():
@@ -319,7 +319,7 @@ def test_panico_antes_de_pyfs_por_la_hal():
     rc = run_machine(img, 32 << 20, lambda: con, max_reboots=1, setup=setup)
     t = con.transcript
     assert rc == firmware.EXIT_PANIC
-    assert "*** KERNEL PANIC: la HAL no cumple el contrato" in t and "clase hal" in t
+    assert "*** KERNEL PANIC: la HAL no cumple el contrato" in t and "class hal" in t
     k = seen["m"].kernel
     assert k.kcfs.report["kind"] == "hal" and getattr(k, "rootfs", None) is None
 
@@ -360,7 +360,7 @@ def test_volumen_de_sistema_danado_panico_de_almacenamiento_sin_escribir_en_disc
     rc = run_machine(img, 32 << 20, lambda: con, max_reboots=1, setup=setup)
     t = con.transcript
     assert rc == firmware.EXIT_PANIC
-    assert "*** KERNEL PANIC: EIO: verity:" in t and "clase almacenamiento" in t
+    assert "*** KERNEL PANIC: EIO: verity:" in t and "class almacenamiento" in t
     assert "kernel/fs/verity.py" in t
     assert seen["m"].kernel.kcfs.report["kind"] == "almacenamiento"
     assert seen["m"].kernel.kcfs.depth == 1                 # pasó por KCFS una vez
@@ -419,7 +419,7 @@ def test_panico_con_look_en_pantalla_se_ve_y_no_escribe_en_disco(monkeypatch):
     assert S.rc == firmware.EXIT_PANIC
     vis = S.con.visible.decode("utf-8", "replace")
     assert "*** KERNEL PANIC: fallo inyectado en el bucle principal" in vis
-    assert "clase excepcion" in vis and "RuntimeError" in vis
+    assert "class excepcion" in vis and "RuntimeError" in vis
     assert info["writes"][0] == 0                       # KCFS no escribe en el disco
     assert info["k"].kcfs.report["kind"] == "excepcion"
 
@@ -549,7 +549,7 @@ def test_panico_real_guardado_en_la_esp_y_visto_al_arrancar_otra_vez():
     import tests.conftest  # noqa: F401
     run_machine(img, 32 << 20, lambda: con2, max_reboots=1)
     t = con2.transcript
-    assert "kcfs: el arranque anterior terminó con un pánico (hal, KernelPanic)" in t
+    assert "kcfs: the previous boot ended in a panic (hal, KernelPanic)" in t
     assert "panico_anterior: hal (informe 1)" in t
 
 

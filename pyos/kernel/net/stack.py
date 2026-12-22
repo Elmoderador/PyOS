@@ -137,7 +137,7 @@ class NetStack(object):
         self.ip, self.mask, self.gw, self.dns = ip, mask, gw, dns
         self.configured = ip != ZERO_IP
         self.method = method
-        self.log("net: %s %s/%s puerta %s dns %s" % (method, ip2s(ip), ip2s(mask), ip2s(gw), ip2s(dns)))
+        self.log("net: %s %s/%s gateway %s dns %s" % (method, ip2s(ip), ip2s(mask), ip2s(gw), ip2s(dns)))
         self.cfg_wq.wake_all()
 
     def info(self):
@@ -803,7 +803,7 @@ class NetStack(object):
             if d.get("renew_at") is not None and now >= d["renew_at"]:
                 d.update(state="REQUEST", tries=0, next=0.0, renewing=True,
                          offer={"ip": self.ip, "server": d.get("server", ZERO_IP)})
-                self.log("net: renovando la concesión DHCP de %s" % ip2s(self.ip))
+                self.log("net: renewing the DHCP lease of %s" % ip2s(self.ip))
             else:
                 return
         if d["state"] == "FAILED" or now < d["next"]:
@@ -815,13 +815,13 @@ class NetStack(object):
             left = d["expire"] - now
             if left <= 0:
                 d.update(state="DISCOVER", tries=0, next=0.0, renew_at=None)
-                self.log("net: la concesión DHCP ha caducado", "warn")
+                self.log("net: the DHCP lease has expired", "warn")
             else:
                 d["renew_at"] = now + max(30.0, left / 2)
             return
         if d["tries"] > 8:
             d["state"] = "FAILED"
-            self.log("net: DHCP sin respuesta; configura la red con 'ifconfig ip ...'", "warn")
+            self.log("net: no DHCP answer; set up the network with 'ifconfig ip ...'", "warn")
             self.cfg_wq.wake_all()
             return
         d["next"] = now + min(8.0, 1.0 * d["tries"])
