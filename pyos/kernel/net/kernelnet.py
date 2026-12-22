@@ -86,7 +86,7 @@ class SocketFile(FileOps):
 
 class NullNIC(object):
     """Sin tarjeta de red: solo existe la interfaz de bucle local (127.0.0.1)."""
-    desc = "sin tarjeta (solo loopback)"
+    desc = "no card (loopback only)"
     mac = b"\x00" * 6
     present = False
 
@@ -123,9 +123,9 @@ class KernelNet(object):
             self.stack.dhcp_start()
         elif mode != "off":
             self.config_static(mode)
-        kernel.log("net: %s, MAC %s, enlace %s" % (
+        kernel.log("net: %s, MAC %s, link %s" % (
             getattr(nic, "desc", "NIC"), ":".join("%02x" % b for b in nic.mac),
-            "activo" if getattr(nic, "link_up", lambda: True)() else "caído"))
+            "up" if getattr(nic, "link_up", lambda: True)() else "down"))
 
     def config_static(self, spec):
         """ip/prefijo,puerta,dns  p. ej. 10.0.2.15/24,10.0.2.2,10.0.2.3"""
@@ -158,7 +158,7 @@ class KernelNet(object):
                 self.bad_frames += 1
                 self.stack.stats["drop"] += 1
                 if self.bad_frames <= 5 or self.bad_frames % 1000 == 0:
-                    self.k.log("net: paquete descartado (%d): %s: %s" % (
+                    self.k.log("net: packet dropped (%d): %s: %s" % (
                         self.bad_frames, type(e).__name__, str(e)[:80]), "warn")
         self.stack.loopback()
 

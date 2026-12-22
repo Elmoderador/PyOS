@@ -173,7 +173,11 @@ def run(cmds, bg):
         for idx, c in enumerate(cmds):
             path = find_program(c["argv"][0])
             if path is None:
-                raise OSError(2, c["argv"][0] + tr(": orden no encontrada"))
+                msg = c["argv"][0] + tr(": orden no encontrada")
+                near = similar_command(c["argv"][0])
+                if near:                        # 5.0.0: «¿quisiste decir…?»
+                    msg += " " + tr("(¿quisiste decir «%s»?)") % near
+                raise OSError(2, msg)
             fds = {0: 0, 1: 1, 2: 2}
             if prev is not None:
                 fds[0] = prev
@@ -290,18 +294,54 @@ def console_input():
     return False
 
 
-def complete_candidates(word, first):
-    """Candidatos para completar `word`: órdenes si es la primera palabra, rutas si no."""
+def command_names():
+    names = set(BUILTINS)
+    for d in ("/bin", "/sbin", "/usr/local/bin"):
+        try:
+            for n, t in listdir(d):
+                if n.endswith(".py") and n != "init.py":
+                    names.add(n[:-3])
+        except OSError:
+            pass
+    return names
+
+
+def edit_distance(a, b, limit):
+    """Distancia de edición (con trasposiciones de dos letras), o limit+1 si la pasa."""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    prev2, prev = None, list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        if min(cur) > limit:
+            return limit + 1
+        prev2, prev = prev, cur
+    return prev[-1]
+
+
+def similar_command(name):
+    """5.0.0: la orden instalada más parecida a `name` (una o dos letras de diferencia), o None."""
+    if not name or "/" in name or len(name) > 32:
+        return None
+    limit = 1 if len(name) <= 4 else 2
+    best, best_d = None, limit + 1
+    for n in sorted(command_names()):
+        d = edit_distance(name, n, limit)
+        if d < best_d:
+            best, best_d = n, d
+    return best
+
+
+def complete_candidates(word, first, dirs_only=False):
+    """Candidatos para completar `word`: órdenes si es la primera palabra, rutas si no (solo
+    carpetas si dirs_only: los argumentos de cd)."""
     if first and "/" not in word:
-        names = set(BUILTINS)
-        for d in ("/bin", "/sbin", "/usr/local/bin"):
-            try:
-                for n, t in listdir(d):
-                    if n.endswith(".py") and n != "init.py":
-                        names.add(n[:-3])
-            except OSError:
-                pass
-        return sorted(n + " " for n in names if n.startswith(word))
+        return sorted(n + " " for n in command_names() if n.startswith(word))
     d, _, pre = word.rpartition("/")
     base = d if word.startswith("/") or d else "."
     if word.startswith("/") and not d:
@@ -312,6 +352,8 @@ def complete_candidates(word, first):
         return []
     out = []
     for n, t in entries:
+        if dirs_only and t != "dir":
+            continue
         if n.startswith(pre) and (pre.startswith(".") or not n.startswith(".")):
             out.append((d + "/" if d or word.startswith("/") else "") + n + ("/" if t == "dir" else " "))
     return sorted(out)
@@ -410,7 +452,12 @@ class LineEditor:
                     text = "".join(buf[:pos])
                     start = max(text.rfind(" "), text.rfind("|"), text.rfind("<"), text.rfind(">")) + 1
                     word = text[start:]
-                    cands = complete_candidates(word, not text[:start].strip() or text[:start].rstrip()[-1:] == "|")
+                    before = text[:start].split()
+                    # 5.0.0: tras «elevar» (y sus -c caps) va otra orden; cd solo quiere carpetas
+                    first = not before or text[:start].rstrip()[-1:] == "|" or \
+                        (before[0] == "elevar" and (len(before) == 1 or
+                                                    (len(before) == 3 and before[1] == "-c")))
+                    cands = complete_candidates(word, first, len(before) == 1 and before[0] == "cd")
                     if not cands:
                         continue
                     add = common_prefix(cands)[len(word):]
@@ -639,6 +686,8 @@ def main(argv):
             if bus is not None:
                 bus = notices_show(bus)
             prompt = user + "@pyos:" + getcwd() + "# "  # «# » siempre: guiones de la 2.x
+            if status and editor is not None:
+                prompt = "[%d] " % status + prompt     # 5.0.0: la última orden falló
             if editor is None:
                 write(STDOUT, prompt)
         if editor is not None:

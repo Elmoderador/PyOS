@@ -23,6 +23,7 @@ import hashlib
 import traceback
 
 from .errors import EIO, NAMES
+from . import kcfsmsg
 
 PANIC, OOPS = "panico", "oops"
 
@@ -49,7 +50,7 @@ OOPS_KEEP = 8           # resúmenes de Oops que se guardan
 
 FAIL = object()         # lo que devuelve un paso de la captura que falló
 
-_FALLBACK = b"\r\n*** KERNEL PANIC (KCFS: fallo al gestionar el panico)\r\n*** Sistema detenido.\r\n"
+_FALLBACK = b"\r\n*** KERNEL PANIC (KCFS: failure while handling the panic)\r\n*** System halted.\r\n"
 
 
 def cut(text, n):
@@ -165,7 +166,7 @@ class Kcfs(object):
         self._step("consola de texto", _restore_text_console, k)
         text = self._get("texto", self._render, k, rep)
         if text is None:
-            text = "\n*** KERNEL PANIC: %s\n*** Sistema detenido.\n" % rep.get("msg", "?")
+            text = "\n*** KERNEL PANIC: %s\n*** System halted.\n" % rep.get("msg", "?")
         data = text.encode("utf-8", "replace")
         if self._step("pantalla", k._screen, data) is FAIL:
             self._step("uart", _uart_write, k, data)
@@ -201,36 +202,36 @@ class Kcfs(object):
         return rep
 
     def _record(self, k, rep):
-        k.log("kcfs: pánico (%s): %s" % (rep["kind"], rep["msg"]), "err", "kcfs", 0, echo=False)
+        k.log("kcfs: panic (%s): %s" % (rep["kind"], rep["msg"]), "err", "kcfs", 0, echo=False)
 
     def _render(self, k, rep):
         lines = ["", "*** KERNEL PANIC: %s" % rep["msg"],
-                 "*** " + ("Arranque de prueba de una actualización: reiniciando (el bootloader "
-                           "volverá a la versión anterior si no se confirma)." if rep["trial"]
-                           else "Sistema detenido.")]
+                 "*** " + ("Trial boot of an update: rebooting (the bootloader goes back to the "
+                           "previous version if it is not confirmed)." if rep["trial"]
+                           else "System halted.")]
         where = ""
         if rep.get("pid") is not None:
             where = " · pid %d (%s)" % (rep["pid"], rep.get("proc") or "?")
         t = rep.get("t")
-        lines.append("*** KCFS: clase %s (%s) · %s%s%s" % (
+        lines.append("*** KCFS: class %s (%s) · %s%s%s" % (
             rep["kind"], KINDS.get(rep["kind"], "?"), rep["exc"],
             " · t=%.3f s" % t if isinstance(t, float) else "", where))
         if rep.get("version") or rep.get("kernel"):
             lines.append("*** PyOS %s · kernel %s" % (rep.get("version") or "?", rep.get("kernel") or "?"))
         if rep["frames"]:
-            lines.append("*** Pila del kernel (la más reciente al final):")
+            lines.append("*** Kernel stack (most recent last):")
             lines += ["***   " + f for f in rep["frames"]]
         tail = self._get("registro", _tail, k)
         if tail:
-            lines.append("*** Últimas líneas del registro del kernel:")
+            lines.append("*** Last lines of the kernel log:")
             lines += ["***   " + cut(x, MAX_TAIL_LINE) for x in tail]
         if self.secondary_count:
-            lines.append("*** Fallos durante la captura: %d (%s)" % (
+            lines.append("*** Failures during the capture: %d (%s)" % (
                 self.secondary_count, ", ".join("%s: %s" % s for s in self.secondary)))
         text = "\n".join(lines) + "\n"
         if len(text.encode("utf-8", "replace")) > MAX_SCREEN:
             text = text.encode("utf-8", "replace")[:MAX_SCREEN - 40].decode("utf-8", "ignore") + \
-                "\n*** (informe recortado)\n"
+                "\n*** (report truncated)\n"
         return text
 
     # ------------------------------------------------------------ persistencia en la ESP (4.0)
@@ -269,7 +270,7 @@ class Kcfs(object):
         self.previous = last[0]
         seen = esp.read("state/kcfs.visto")
         if seen is None or seen.strip() != str(last[0]["seq"]).encode():
-            k.log("kcfs: el arranque anterior terminó con un pánico (%s, %s): %s · cat /proc/kcfs" % (
+            k.log("kcfs: the previous boot ended in a panic (%s, %s): %s · cat /proc/kcfs" % (
                 last[0].get("kind"), last[0].get("exc"), last[0].get("msg")), "warn", "kcfs")
             esp.write("state/kcfs.visto", str(last[0]["seq"]).encode())
         return last[0]
@@ -297,16 +298,7 @@ class Kcfs(object):
 # ha pasado en palabras normales y los datos técnicos en un recuadro. Es un extra: si no hay
 # framebuffer, si la copia es la lenta (píxel a píxel: tardaría minutos) o si algo falla, se
 # queda el texto, que es lo que había hasta ahora. No escribe en disco ni llama a procesos.
-PLAIN = {
-    "hal": "La máquina (o la máquina virtual) no se comporta como PyOS necesita.",
-    "memoria": "La memoria se ha agotado o está en un estado imposible.",
-    "init": "El primer proceso del sistema (init) ha terminado.",
-    "almacenamiento": "Un volumen del sistema o de datos está dañado o no se puede usar, y no es seguro seguir.",
-    "interrupcion": "Ha llegado una interrupción del hardware que nadie sabe atender.",
-    "recursos": "El kernel se ha quedado sin memoria o sin pila.",
-    "excepcion": "El motivo es un fallo inesperado en el propio código del kernel.",
-    "kernel": "El kernel no puede seguir funcionando.",
-}
+# 5.0.0 (U3): los textos van en kcfsmsg, en el idioma del sistema (k.boot_lang).
 GFX_BG, GFX_PANEL, GFX_EDGE = 0x0B1426, 0x16233D, 0x39FF88
 GFX_INK, GFX_SOFT, GFX_QUIET = 0xFFFFFF, 0xD6DEEC, 0x9AA8C2
 GFX_BUDGET_S = 3.0
@@ -352,38 +344,37 @@ def _gfx_screen(k, rep, saved, t0):
     step = GH + (1 if small else 4)             # interlineado
     gap = GH // 2 if small else GH              # entre bloques
     y = max(16, H // (14 if small else 9))
-    p.text_zoom(mx // 2, y // 2, "PyOS se ha detenido", GFX_INK, None, (2, 1))
+    try:
+        T = kcfsmsg.texts(getattr(k, "boot_lang", None) or "en-US")
+    except Exception:
+        T = kcfsmsg.texts("en-US")
+    p.text_zoom(mx // 2, y // 2, T["title"], GFX_INK, None, (2, 1))
     y += 2 * GH + (8 if small else 14)
     p.rect(mx, y, min(W - 2 * mx, 18 * GW * 2), 3, GFX_EDGE)
     y += 10 if small else 18
-    intro = ("Ha ocurrido un error grave en el kernel y PyOS se ha parado para proteger tus "
-             "datos. " + PLAIN.get(rep.get("kind"), PLAIN["kernel"]))
+    intro = T["intro"] + " " + T.get("k_" + str(rep.get("kind")), T["k_kernel"])
     for line in _wrap(intro, cols):
         p.text(mx, y, line, GFX_SOFT)
         y += step
     check()
     y += gap
     if rep.get("trial"):
-        todo = ["Era el arranque de prueba de una actualización: el equipo se reiniciará y "
-                "volverá solo a la versión anterior."]
+        todo = [T["trial"]]
     else:
-        todo = ["Para reiniciar, pulsa una tecla (o apaga y enciende el equipo).",
-                "Si vuelve a pasar y el selector de arranque ofrece «PyOS (versión anterior)», "
-                "elígela."]
-    todo.append("Se ha guardado un informe: al volver a arrancar, verás un aviso y los detalles "
-                "con cat /proc/kcfs." if saved else "No se ha podido guardar el informe en el disco.")
+        todo = [T["reboot"], T["prev"]]
+    todo.append(T["saved"] if saved else T["unsaved"])
     for item in todo:
         for i, line in enumerate(_wrap(item, cols - 2)):
             p.text(mx, y, ("- " if i == 0 else "  ") + line, GFX_INK)
             y += step
     check()
     y += gap
-    det = ["Clase: %s · %s" % (rep.get("kind"), rep.get("exc")),
-           "Error: " + str(rep.get("msg") or "?"),
+    det = ["%s: %s · %s" % (T["kind"], rep.get("kind"), rep.get("exc")),
+           "%s: %s" % (T["error"], rep.get("msg") or "?"),
            "PyOS %s · kernel %s" % (rep.get("version") or "?", rep.get("kernel") or "?")]
     fr = rep.get("frames") or []
     if fr:
-        det.append("Pila (la más reciente primero): " + " · ".join(
+        det.append(T["stack"] + ": " + " · ".join(
             "%s (%s)" % (f.split(" ", 1)[-1], f.split(" ")[0].split("/")[-1]) for f in reversed(fr[-3:])))
     inner = cols - 4
     lines = []
@@ -397,7 +388,7 @@ def _gfx_screen(k, rep, saved, t0):
         p.rect(mx, y, W - 2 * mx, box_h, GFX_PANEL)
         p.rect(mx, y, 4, box_h, GFX_EDGE)
         yy = y + pad
-        p.text(mx + 2 * GW, yy, "Detalles técnicos (KCFS)", GFX_QUIET)
+        p.text(mx + 2 * GW, yy, T["details"], GFX_QUIET)
         yy += step
         for line in lines:
             if yy + GH > y + box_h - 2:
@@ -406,7 +397,7 @@ def _gfx_screen(k, rep, saved, t0):
             yy += step
         y += box_h
     check()
-    p.text(mx, y + gap, "KCFS · Kernel Crash Failure System de PyOS", GFX_QUIET)
+    p.text(mx, y + gap, T["footer"], GFX_QUIET)
     _park_cursor(k)
 
 

@@ -1,0 +1,8 @@
+formato: 1
+id: tresenraya
+nombre: Tres en raya
+descripcion: contra el ordenador, que no pierde nunca
+tipo: terminal
+orden: /bin/tresenraya.py
+paquete: juegos
+puntuacion: no

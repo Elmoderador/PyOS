@@ -64,7 +64,7 @@ class Accounting(object):
         lim = p.rlimits.get("cpu")
         if lim is not None and p.cpu_ticks >= lim * self.hz:
             self.cpu_kills += 1
-            self.log("cpu: pid %d (%s) agotó su límite de CPU (%d s); se le mata"
+            self.log("cpu: pid %d (%s) used up its CPU limit (%d s); killing it"
                      % (p.pid, p.name, lim), "warn")
             self.kill(p)
             return True
@@ -83,7 +83,7 @@ class Accounting(object):
         if acct.scanning and acct.step(budget):
             acct.kills += 1
             self.mem_kills += 1
-            self.log("memoria: pid %d (%s) supera su cuota de %d MB (medidos %d MB); se le mata"
+            self.log("memory: pid %d (%s) exceeds its %d MB quota (measured %d MB); killing it"
                      % (p.pid, p.name, acct.quota >> 20, acct.used >> 20), "warn")
             self.kill(p)
             return True

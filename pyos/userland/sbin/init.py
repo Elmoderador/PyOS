@@ -9,6 +9,7 @@
 include("/lib/caps.py")
 include("/lib/uclib.py")
 include("/lib/chan.py")
+include("/lib/conf.py")
 
 STATE = {"pending": False, "stable_ms": 60000, "next": 0}
 
@@ -43,8 +44,8 @@ def uc_boot_checks(args):
     if info.get("trial"):
         trial_snapshot(info, meta)
         STATE["pending"] = True
-        print(tr("init: arranque de PRUEBA de PyOS %s: se confirmará cuando los servicios "
-              "esenciales lleven %d s en marcha") % (info.get("version"), STATE["stable_ms"] // 1000))
+        print(("init: TRIAL boot of PyOS %s: it will be confirmed once the essential "
+              "services have run for %d s") % (info.get("version"), STATE["stable_ms"] // 1000))
         return
     if meta is None:
         return
@@ -55,7 +56,7 @@ def uc_boot_checks(args):
         snapshot_restore()
         history_add(meta.get("to"), meta.get("from"), info.get("channel"), [], "vuelta-atras",
                     "la versión %s no se confirmó; /etc restaurado" % meta.get("to"))
-        print(tr("init: la actualización a %s no llegó a confirmarse: se volvió a %s y se restauró "
+        print(("init: the update to %s was never confirmed: went back to %s and restored "
               "/etc") % (meta.get("to"), meta.get("from")))
     elif info.get("booted") == meta.get("target") or tgt.get("state") != "probando":
         snapshot_drop()
@@ -79,7 +80,7 @@ def trial_snapshot(info, meta):
     try:
         snapshot_etc(frm[0] if frm else "?", info.get("version"), info.get("booted"))
     except OSError as e:
-        print(tr("init: no se pudo guardar la copia de /etc para la prueba: %s") % e)
+        print(("init: could not save the /etc copy for the trial: %s") % e)
 
 
 def uc_tick():
@@ -93,14 +94,14 @@ def uc_tick():
     try:
         r = update_commit()
     except OSError as e:
-        print(tr("init: no se pudo confirmar el arranque: %s") % e)
+        print(("init: could not confirm the boot: %s") % e)
         STATE["pending"] = False
         return
     STATE["pending"] = False
     if r.get("committed"):
         snapshot_drop()
         history_add(None, r.get("version"), None, [], "confirmado", "servicios esenciales sanos")
-        print(tr("init: actualización confirmada: PyOS %s es ahora la versión buena") % r.get("version"))
+        print(("init: update confirmed: PyOS %s is now the good version") % r.get("version"))
 
 
 def wait_for(pid):
@@ -132,7 +133,7 @@ def run_and_wait(path, argv, cwd="/", caps=None):
     try:
         pid = spawn_caps(path, argv, cwd=cwd, caps=caps)
     except OSError as e:
-        print(tr("init: no se pudo lanzar %s: %s") % (path, e))
+        print(("init: could not start %s: %s") % (path, e))
         return None
     return wait_for(pid)
 
@@ -166,10 +167,39 @@ def keyboard_access():
 LOGIN_CAPS = ["auth", "display"] + USER_CAPS
 
 
+def keep_old_language():
+    """5.0.0: sin sys.idioma, PyOS sale en inglés. Un sistema que ya tenía cuentas (o datos en
+    /root, de la 2.x) y nunca eligió idioma salía en castellano (el valor por defecto hasta la 4.0.0): se le deja en castellano
+    para que actualizar no le cambie el idioma. Un disco nuevo no tiene cuentas: inglés, y la
+    primera cuenta deja elegir (F4)."""
+    if exists(CONF_REDO):
+        return False                                # un corte dejó /etc/pyos.conf a medias: que
+                                                    # confd lo termine primero (se repite tras svc boot)
+    if "sys.idioma" in etc_conf():
+        return True
+    old = exists("/etc/pyos/users") or exists("/etc/pyos/users.nuevo")
+    if not old:                                     # una 2.x no tenía cuentas: sus datos en /root
+        try:
+            old = any(n != ".profile" for n, t in listdir("/root"))   # como login.has_user_data
+        except OSError:
+            old = False
+    if not old:
+        return True
+    try:
+        conf_set("sys.idioma", "es-ES")             # sin confd: conf_set escribe el fichero
+    except (OSError, ValueError) as e:
+        print("init: could not keep the previous language (es-ES): %s" % e)
+        return True
+    print("init: no system language set on an existing system: keeping es-ES (default up to 4.0.0)")
+    i18n_init(lang="es-ES")
+    return True
+
+
 def main(argv):
     args = cmdline_args()
     mode = args.get("mode", "term")
     uc_boot_checks(args)
+    lang_done = keep_old_language()
     keyboard_access()
     try:
         print(motd(), end="")
@@ -179,6 +209,8 @@ def main(argv):
         run_and_wait("/sbin/pkg.py", ["pkg", "recuperar"])     # 3.0: lo cortado lo termina init
     if exists("/sbin/svc.py"):
         run_and_wait("/sbin/svc.py", ["svc", "boot"])
+    if not lang_done:
+        keep_old_language()                         # confd ya terminó la escritura cortada
     login = ["login"]
     if mode == "recuperacion":
         login.append("--recuperacion")
@@ -197,11 +229,11 @@ def main(argv):
         if status == 6:
             break
         fails = fails + 1 if uptime_ms() - t0 < 5000 else 0
-        print(tr("init: el inicio de sesión terminó (estado %s); se vuelve a lanzar") % status)
+        print(("init: login exited (status %s); starting it again") % status)
         if fails >= 3:
             login = [a for a in login if a != "--look"]   # la pantalla gráfica puede ser el problema
             sleep_ms(2000)
-    print(tr("init: la interfaz terminó, apagando el sistema"))
+    print(("init: the interface exited, powering off"))
     sync()
     reboot("poweroff")
     while True:

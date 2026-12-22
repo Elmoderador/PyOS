@@ -1,0 +1,10 @@
+# Registro del juego (docs/JUEGOS.md). Al instalar el paquete va a /usr/local/share/games.
+formato: 1
+id: holajuego
+nombre: Hola juego
+descripcion: adivina el número en los menos intentos posibles
+tipo: terminal
+orden: /bin/holajuego.py
+paquete: holajuego
+puntuacion: baja
+unidad: intentos

@@ -53,9 +53,12 @@ function SerialText {
     try { (New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8)).ReadToEnd() } finally { $fs.Close() }
 }
 function WaitFor($needle, $secs) {
+    # $needle: un texto o varios (el primero que aparezca). 5.0.0 pasó el cargador al inglés;
+    # las imágenes anteriores siguen en castellano.
     $end = (Get-Date).AddSeconds($secs)
     while ((Get-Date) -lt $end) {
-        if ((SerialText).Contains($needle)) { return $true }
+        $txt = SerialText
+        foreach ($n in @($needle)) { if ($txt.Contains($n)) { return $true } }
         Start-Sleep -Milliseconds 500
     }
     return $false
@@ -88,28 +91,28 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "startvm: $r" }
     Start-Sleep 10; Shot "0-firmware-10s"
     $fase = "firmware, Shell y etapa 1 (hasta el selector)"
-    if (-not (WaitFor "Esperando tu elecci" 300)) { Shot "x-sin-selector"; throw "no aparecio el selector en 300 s" }
+    if (-not (WaitFor @("Your rules.", "Esperando tu elecci") 300)) { Shot "x-sin-selector"; throw "no aparecio el selector en 300 s" }
     $rec.fases_s.selector = Elapsed; Shot "1-selector"
     Keys @("02", "82")                                         # "1": PyOS LOOK
     $fase = "cargador"
-    if (-not (WaitFor "saltando a kernel_main" 300)) { Shot "x-sin-cargador"; throw "el cargador no salto al kernel" }
+    if (-not (WaitFor @("jumping to kernel_main", "saltando a kernel_main") 300)) { Shot "x-sin-cargador"; throw "el cargador no salto al kernel" }
     $rec.fases_s.cargador = Elapsed
     $fase = "kernel"
-    if (-not (WaitFor "init: lanzado /sbin/init.py" 300)) { Shot "x-sin-kernel"; throw "el kernel no lanzo init" }
+    if (-not (WaitFor @("init: started /sbin/init.py", "init: lanzado /sbin/init.py") 300)) { Shot "x-sin-kernel"; throw "el kernel no lanzo init" }
     $rec.fases_s.kernel = Elapsed
     $fase = "LOOK"
-    if (-not (WaitFor "escritorio listo" 600)) { Shot "x-sin-look"; throw "LOOK no termino de arrancar" }
+    if (-not (WaitFor @("look: desktop ready", "escritorio listo") 600)) { Shot "x-sin-look"; throw "LOOK no termino de arrancar" }
     $rec.fases_s.look = Elapsed
     Start-Sleep 8; Shot "2-look"
     $fase = "teclado en LOOK"
     Keys @("3b", "bb"); Start-Sleep 5; Shot "3-look-menu-f1"   # F1
     foreach ($i in 1..3) { Keys @("e0", "48", "e0", "c8"); Start-Sleep 1 }   # flecha arriba
     Keys @("1c", "9c")                                         # Intro
-    if (-not (WaitFor "has salido de PyOS LOOK" 300)) { Shot "x-teclado"; throw "LOOK no respondio al teclado" }
+    if (-not (WaitFor @("you left PyOS LOOK", "has salido de PyOS LOOK") 300)) { Shot "x-teclado"; throw "LOOK no respondio al teclado" }
     $rec.fases_s.teclado = Elapsed; Start-Sleep 3; Shot "4-term"
     $fase = "apagado"
     VB controlvm $vm acpipowerbutton | Out-Null
-    if (-not (WaitFor "Sistema detenido" 180)) { $rec.avisos += "no se vio 'Sistema detenido' tras el boton ACPI" }
+    if (-not (WaitFor @("System halted.", "Sistema detenido") 180)) { $rec.avisos += "no se vio 'Sistema detenido' tras el boton ACPI" }
     $fase = "fin"
 } catch {
     $rec.errores += "se detuvo en la fase '$fase': $($_.Exception.Message)"
@@ -130,13 +133,13 @@ try {
 $log = SerialText
 $rec.criterios."1_firmware_detecta_disco" = $log.Contains("PyOS")       # PyOS solo arranca desde el disco
 $rec.criterios."2_cargador" = $log.Contains("PyOS bootloader: saltando a kernel_main")
-$rec.criterios."3_kernel" = $log.Contains("init: lanzado /sbin/init.py")
-$rec.criterios."4_llega_a_look" = $log.Contains("escritorio listo")
-$rec.criterios."5_teclado_en_look" = $log.Contains("has salido de PyOS LOOK")
+$rec.criterios."3_kernel" = ($log.Contains("init: started /sbin/init.py") -or $log.Contains("init: lanzado /sbin/init.py"))
+$rec.criterios."4_llega_a_look" = ($log.Contains("look: desktop ready") -or $log.Contains("escritorio listo"))
+$rec.criterios."5_teclado_en_look" = ($log.Contains("you left PyOS LOOK") -or $log.Contains("has salido de PyOS LOOK"))
 $bad = ($log -split "`n") | Where-Object { $_ -match "!!!! X64 Exception|Oops|PANICO|PÁNICO|panic" } | Select-Object -First 20
 $rec.errores += $bad
 $rec.criterios."6_sin_bloqueos" = (-not $bad) -and ($fase -eq "fin")
-$m = [regex]::Match($log, "escritorio listo en (\d+) ms")
+$m = [regex]::Match($log, "(?:look: desktop ready in|escritorio listo en) (\d+) ms")
 $rec.look_listo_ms_segun_look = if ($m.Success) { [int]$m.Groups[1].Value } else { $null }
 $rec.tiempo_hasta_look_s = $rec.fases_s.look
 $ok = ($rec.criterios.Values | Where-Object { -not $_ }).Count -eq 0

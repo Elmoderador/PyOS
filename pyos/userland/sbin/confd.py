@@ -84,9 +84,9 @@ def respond(msg, state, bus, pid, caps):
 def main(argv):
     try:
         if conf_recover():
-            print(tr("confd: se terminó de guardar una configuración que un corte dejó a medias"))
+            print(("confd: finished saving a configuration that a power cut left half written"))
     except OSError as e:
-        print(tr("confd: no se pudo recuperar la configuración a medias: %s") % e)
+        print(("confd: could not recover the half-written configuration: %s") % e)
     lst = chan_listen("config")
     state = list(conf_load())
     bus = [None]
@@ -113,7 +113,7 @@ def main(argv):
             try:
                 rep = respond(msg, state, bus, conns[fd][0], conns[fd][1])
             except Exception as e:                       # ninguna petición tira confd
-                klog("confd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                klog("confd: error handling a request: %s: %s" % (type(e).__name__, e))
                 rep = svc_err(E_INTERNAL, tr("petición no válida")) if svc_is_v(msg) else {"error": tr("petición no válida")}
             try:
                 chan_send(fd, rep)

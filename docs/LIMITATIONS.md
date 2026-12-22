@@ -138,10 +138,24 @@ Detalle en `docs/qa/AUDITORIA_4.0.0.md`.
 - Una definición de `/etc/svc` escrita por root puede usar el uid de un servicio del sistema
   (las pruebas lo usan para simular un servicio comprometido): es configuración de root.
 
+## 6 quater. Escritorio e idiomas en 5.0.0
+- **Combinaciones de teclas**: Super, Super+flechas y los atajos con modificadores dependen del
+  teclado PS/2 del kernel. Por la consola serie o la máquina emulada de las pruebas llegan como
+  secuencias xterm, pero en un teclado USB sin emulación PS/2 del firmware no hay Super.
+- **Animaciones**: son un contorno, no la ventana real escalada (no hay memoria ni CPU para eso
+  en la PVM). En UEFI cada paso son cuatro tiras de framebuffer; con «Reducir movimiento» no hay.
+- **Fondo según la hora**: usa la hora local de LOOK (`tz` de `~/.look.conf`); sin reloj fiable
+  (RTC a cero) puede escoger la franja equivocada.
+- **Traducciones**: euskera y gallego no los ha revisado ningún hablante nativo. Unos 95 textos de
+  seguridad y administración de la 3.x (pysecurity, usuarios, elevar, cifrado) siguen solo en
+  castellano e inglés; en portugués, catalán, euskera, gallego, alemán, francés e italiano se ven
+  en castellano (la cadena de reserva de cada idioma no pasa por el inglés).
+- **Perfiles** guardan solo `~/.look.conf`: el idioma y `/etc/pyos.conf` son del sistema.
+
 ## 7. Siguientes pasos posibles
 - PyOS Term sobre el framebuffer (consola gráfica propia con colores), sin la consola
   de texto del firmware.
-- Protocolo para que otros procesos abran ventanas en LOOK.
+- (Hecho en 2.0: otros procesos abren ventanas en LOOK con `/lib/look2.py`, `LOOK_API` 2.)
 - Driver ATA/AHCI en Python para leer el disco sin pasar por el firmware.
 - Driver virtio-net (más rápido que e1000 en QEMU/KVM) y netvsc (red en Hyper-V gen. 2).
 - (Hecho en 3.0: el kernel sella las credenciales del par al conectar a un canal, E14.)

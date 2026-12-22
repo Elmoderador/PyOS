@@ -1,0 +1,11 @@
+formato: 1
+id: buscaminas
+nombre: Buscaminas
+descripcion: tres niveles, primer clic seguro
+tipo: look
+app: buscaminas
+icono: mines
+paquete: look
+puntuacion: baja
+unidad: s
+marcador: look-minas-1

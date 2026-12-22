@@ -56,7 +56,7 @@ def test_t_uc_10_12_23_buscar_filtra_y_instalar_por_github():
     assert "disponible PyOS 2.0.1 (canal stable" in b and "firma verificada" in b, b
     assert "9.9.9" not in b and "2.0.2" not in b and "2.0.1.1" not in b
     assert "preparado en el conjunto B" in tr
-    assert "actualización confirmada: PyOS 2.0.1" in tr
+    assert ("update confirmed: PyOS 2.0.1" in tr or "actualización confirmada: PyOS 2.0.1" in tr)
     assert "PyOS instalado:  2.0.1 (stable), conjunto B" in out_of(tr, "uc estado")
     assert "soy la 2.0.1" in out_of(tr, "novedad")
     assert not any(n == "SHA256SUMS" for n, _ in gh.served)

@@ -1,5 +1,7 @@
 # notify — avisos del sistema (G6).
 #   notify "texto"      publica un aviso (tema notify.user): LOOK lo muestra y queda en el historial
+#   notify --app NOMBRE "texto"  (5.0.0) aviso de una app (tema notify.NOMBRE): en LOOK se puede
+#                       silenciar por app desde el panel de avisos
 #   notify --historial  los últimos avisos (notify., uc., servicios caídos), también de antes
 #                       de reiniciar (/var/lib/notify/history)
 include("/lib/events.py")
@@ -24,7 +26,13 @@ def main(argv):
             if not rep.get("lines"):
                 print(tr("(sin avisos)"))
             return 0
-        ev_publish(bus, "notify.user", {"text": " ".join(argv[1:])})
+        topic, words = "notify.user", argv[1:]
+        if words[0] == "--app" and len(words) >= 3:
+            app = "".join(c for c in words[1].lower() if c.isalnum() or c in "-_")[:24]
+            if app and app != "user":
+                topic = "notify." + app
+            words = words[2:]
+        ev_publish(bus, topic, {"text": " ".join(words)})
         sleep_ms(50)
         r, _ = poll([bus], [], 0)
         if r:

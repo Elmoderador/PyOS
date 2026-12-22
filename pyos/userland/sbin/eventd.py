@@ -191,7 +191,7 @@ def main(argv):
         stats["seq"] = max([int(l.split(" ", 1)[0]) for l in stats["mem"] if l[:1].isdigit()] or [0])
     except OSError:
         pass
-    print(tr("eventd: escuchando en el canal 'events' (pid %d)") % getpid())
+    print(("eventd: listening on channel 'events' (pid %d)") % getpid())
     save_stats(clients, stats)
     while True:
         r, _ = poll([lst] + list(clients))

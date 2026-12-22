@@ -1,0 +1,10 @@
+formato: 1
+id: minas
+nombre: Minas
+descripcion: buscaminas clásico
+tipo: terminal
+orden: /bin/minas.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

@@ -79,37 +79,37 @@ def pid_of(name):
 def start(name):
     d = parse(name)
     if d is None:
-        print(tr("svc: servicio desconocido o mal definido: ") + name)
+        print(("svc: unknown or badly defined service: ") + name)
         return 1
     pid = pid_of(name)
     if pid is not None:
-        print(tr("svc: %s ya está en marcha (pid %d)") % (name, pid))
+        print(("svc: %s is already running (pid %d)") % (name, pid))
         return 0
     log = open("/var/log/" + name + ".log", O_WRONLY | O_CREAT | O_APPEND)
     try:
         pid = spawn_caps(d["exec"], [name] + d["args"].split(), {1: log, 2: log}, "/", None,
                          USER_CAPS)
     except OSError as e:
-        print(tr("svc: no se pudo arrancar %s: %s") % (name, e))
+        print(("svc: could not start %s: %s") % (name, e))
         return 1
     finally:
         close(log)
     write_file(RUN + "/" + name + ".pid", str(pid) + "\n")
-    print(tr("svc: %s arrancado (pid %d)") % (name, pid))
+    print(("svc: %s started (pid %d)") % (name, pid))
     return 0
 
 
 def stop(name):
     pid = pid_of(name)
     if pid is None:
-        print(tr("svc: %s no está en marcha") % name)
+        print(("svc: %s is not running") % name)
         return 1
     kill(pid, SIGTERM)
     try:
         unlink(RUN + "/" + name + ".pid")
     except OSError:
         pass
-    print(tr("svc: %s detenido (pid %d)") % (name, pid))
+    print(("svc: %s stopped (pid %d)") % (name, pid))
     return 0
 
 
@@ -156,7 +156,7 @@ def boot_svcd():
         close(log)
     fd = svcd_connect(5000)
     if fd is None:
-        print(tr("svc: el supervisor no respondió; servicios en modo 1.x"))
+        print(("svc: the supervisor did not answer; services in 1.x mode"))
         return None
     rep = ask(fd, {"op": "boot"})
     if rep is not None and rep["text"]:
@@ -191,7 +191,7 @@ def main(argv):
     cmd = argv[1]
     arg = argv[2] if len(argv) > 2 else None
     if arg is not None and not valid_name(arg):
-        print(tr("svc: nombre de servicio no válido: %s") % arg[:40])
+        print(("svc: invalid service name: %s") % arg[:40])
         return 2
     if cmd == "boot":
         if exists(SVCD) and svcd_connect() is None and boot_svcd() is not None:
@@ -202,13 +202,13 @@ def main(argv):
     fd = svcd_connect() if cmd in ("list", "status", "start", "stop", "restart") else None
     if fd is not None:
         if cmd not in ("list", "status") and arg is None:
-            print(tr("svc: falta el nombre del servicio"))
+            print(("svc: missing service name"))
             return 2
         return remote(fd, cmd, arg)
     if cmd in ("list", "status"):
         return status([arg] if arg else services())
     if arg is None:
-        print(tr("svc: falta el nombre del servicio"))
+        print(("svc: missing service name"))
         return 2
     if cmd == "start":
         return start(arg)
@@ -220,14 +220,14 @@ def main(argv):
         return start(arg)
     if cmd in ("enable", "disable"):
         if parse(arg) is None:
-            print(tr("svc: servicio desconocido: ") + arg)
+            print(("svc: unknown service: ") + arg)
             return 1
         en = [n for n in enabled() if n != arg]
         if cmd == "enable":
             en.append(arg)
         set_enabled(en)
-        print((tr("svc: %s habilitado en el arranque") if cmd == "enable"
-               else tr("svc: %s deshabilitado en el arranque")) % arg)
+        print((("svc: %s enabled at boot") if cmd == "enable"
+               else ("svc: %s disabled at boot")) % arg)
         return 0
-    print(tr("svc: orden desconocida: ") + cmd)
+    print(("svc: unknown command: ") + cmd)
     return 2

@@ -86,6 +86,402 @@ class CCJob:
         return self.run.text().splitlines()
 
 
+# ================================================================== Ajustes (5.0.0, D5-3)
+class CCSettings(CCSection):
+    """Una pestaña de los antiguos Ajustes como sección del Control Center. Todas comparten un
+    SettingsPane (apps.py), que dibuja el cuerpo y pone sus botones en el CC."""
+    KEYWORDS = (tr("tema colores fondo escritorio galería ventanas mover espacios"),
+                tr("language idioma traducción lengua"),
+                tr("accesibilidad zoom tamaño puntero contraste daltonismo lectura fácil espaciado "
+                   "movimiento avisos concentración teclas fijas doble clic"),
+                tr("teclado distribución keyboard layout"),
+                tr("servicios svc iniciar detener arranque"),
+                tr("sistema información memoria disco red pantalla cpu linux"),
+                tr("reloj hora zona horaria"))
+
+    def __init__(self, cc, tab):
+        CCSection.__init__(self, cc)
+        self.tab = tab
+        self.title = cc.pane.tabs()[tab]
+        self.icon = SETTINGS_TAB_ICONS[tab]                 # noqa: F821 (apps.py)
+        self.keywords = self.KEYWORDS[tab] + " " + tr("ajustes settings")
+
+    def enter(self):
+        self.cc.pane.set_tab(self.tab)
+
+    def draw(self, g, x, y, w, h):
+        self.cc.pane.sync_host()                           # el CC puede haberse añadido al WM después
+        self.cc.pane.draw_body(g, x - CC_NAV_W - 12, y, w + CC_NAV_W + 24, h + 8)
+
+    def on_key(self, k):
+        self.cc.pane.sync_host()
+        return self.cc.pane.on_key(k)
+
+    def on_mouse(self, kind, x, y, b):
+        self.cc.pane.sync_host()
+        self.cc.pane.on_mouse(kind, x + CC_NAV_W + 12, y, b)
+
+
+# ================================================================== Perfiles (5.0.0, función 13)
+def profile_dir():
+    return home_dir() + "/.pyos/perfiles"
+
+
+def profile_ok(name):
+    return 0 < len(name) <= 24 and all(c.isalnum() or c in " _-" for c in name) and \
+        not name.startswith((".", " "))
+
+
+class CCProfiles(CCSection):
+    """Conjuntos de ajustes de LOOK de esta cuenta (lo de ~/.look.conf: tema, fondo, accesibilidad
+    de LOOK, atajos, iconos...) guardados con nombre en ~/.pyos/perfiles/<nombre>.conf. El idioma
+    y lo de /etc/pyos.conf (lectura fácil, teclado) son del sistema: no entran."""
+    icon = "app"
+
+    def __init__(self, cc):
+        CCSection.__init__(self, cc)
+        self.title = tr("Perfiles")
+        self.keywords = tr("ajustes perfiles guardar cambiar conjunto configuración profile")
+        self.names, self.sel, self.msg = [], 0, ""
+
+    def load(self):
+        try:
+            self.names = sorted(n[:-5] for n, t in listdir(profile_dir()) if n.endswith(".conf"))
+        except OSError:
+            self.names = []
+        self.sel = max(0, min(self.sel, len(self.names) - 1))
+
+    def enter(self):
+        self.load()
+        x = 0
+        for label, fn in ((tr("Guardar los ajustes actuales..."), self.save),
+                          (tr("Aplicar"), self.apply), (tr("Borrar"), self.delete)):
+            b, w = self.button(x, 92, label, fn, x == 0)
+            b.enabled = x == 0 or bool(self.names)
+            x += w + 8
+
+    def draw(self, g, x, y, w, h):
+        yy = y + 8
+        for line in wrap_text(tr("Un perfil guarda tus ajustes de LOOK (tema, fondo, tamaño, colores, "
+                                 "atajos, iconos...) para volver a ellos de una vez. El idioma y la "
+                                 "lectura fácil son del sistema y no cambian."), w):
+            g.append(("text", x, yy, line, T["muted"], None))
+            yy += FH
+        if not self.names:
+            k_state(g, x, y + 136, w, 60, "vacio", tr("Aún no hay perfiles: guarda el primero."))
+        else:
+            k_list(g, x, y + 136, w, h - 176, [n for n in self.names], self.sel, 0,
+                   self.cc.zone == "body")
+        if self.msg:
+            g.append(("text", x, y + h - 26, clip_text(self.msg, w), T["accent"], None))
+
+    def on_key(self, k):
+        if k in ("down", "up") and self.names:
+            self.sel = (self.sel + (1 if k == "down" else -1)) % len(self.names)
+            self.cc.redraw()
+            return True
+        return False
+
+    def on_mouse(self, kind, x, y, b):
+        if kind == "down" and y >= 140 and self.names:
+            i = (y - 140) // line_h()
+            if 0 <= i < len(self.names):
+                self.sel = i
+                self.cc.redraw()
+
+    def save(self):
+        def done(name):
+            name = (name or "").strip()
+            if not profile_ok(name):
+                self.msg = tr("Nombre no válido: letras, números, espacios, «-» o «_» (máximo 24).")
+            else:
+                try:
+                    for d in (home_dir() + "/.pyos", profile_dir()):
+                        if not exists(d):
+                            mkdir(d)
+                    write_file(profile_dir() + "/" + name + ".conf",
+                               "".join("%s=%s\n" % (k, SETTINGS[k]) for k in sorted(SETTINGS)))
+                    self.msg = tr("Perfil «%s» guardado.") % name
+                except OSError as e:
+                    self.msg = tr("No se pudo guardar: %s") % e
+            self.cc.select(self.cc.sel)
+        self.cc.wm.add(Prompt(tr("Guardar perfil"), tr("Nombre del perfil:"), "", done))
+
+    def apply(self):
+        if not self.names:
+            return
+        name = self.names[self.sel]
+
+        def go():
+            try:
+                text = read_file(profile_dir() + "/" + name + ".conf").decode("utf-8")
+            except (OSError, UnicodeDecodeError) as e:
+                self.msg = tr("No se pudo leer: %s") % e
+                self.cc.redraw()
+                return
+            SETTINGS.clear()
+            SETTINGS.update({"theme": "azul", "tz": "0"})
+            for line in text.splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    SETTINGS[k.strip()] = v.strip()
+            apply_theme(SETTINGS.get("theme", "azul"))
+            save_settings()
+            wm = self.cc.wm
+            err = wm.apply_display()                      # tamaño, puntero, iconos y fondo
+            self.msg = (tr("Perfil «%s» aplicado.") % name) if err is None else \
+                (tr("Perfil aplicado, salvo el tamaño: %s") % err)
+            wm.damage_all()
+            self.cc.select(self.cc.sel)
+        k_confirm(self.cc.wm, tr("Aplicar perfil"),
+                  tr("Tus ajustes de LOOK de ahora se sustituyen por los de «%s». Si quieres poder "
+                     "volver a ellos, guárdalos antes como perfil.") % name, go)
+
+    def delete(self):
+        if not self.names:
+            return
+        name = self.names[self.sel]
+
+        def go():
+            try:
+                unlink(profile_dir() + "/" + name + ".conf")
+                self.msg = tr("Perfil «%s» borrado.") % name
+            except OSError as e:
+                self.msg = tr("No se pudo borrar: %s") % e
+            self.cc.select(self.cc.sel)
+        k_confirm(self.cc.wm, tr("Borrar perfil"), tr("¿Borrar el perfil «%s»?") % name, go)
+
+
+# ================================================================== Iconos (5.0.0, función 14)
+class CCIcons(CCSection):
+    """El icono de cada entrada del escritorio (~/.look.conf: icono.<de fábrica>=<elegido>)."""
+    icon = "image"
+
+    def __init__(self, cc):
+        CCSection.__init__(self, cc)
+        self.title = tr("Iconos")
+        self.keywords = tr("ajustes iconos escritorio dibujo cambiar icon")
+        self.items, self.sel, self.msg = [], 0, ""
+        self.names = sorted(ICONS)
+
+    def enter(self):
+        try:
+            self.items = [(label, icon) for label, icon, fn in desktop_icons_raw(self.cc.wm)]   # noqa: F821
+        except Exception:
+            self.items = []
+        self.sel = max(0, min(self.sel, len(self.items) - 1))
+        x = 0
+        for label, fn in ((tr("Icono anterior"), self.step(-1)), (tr("Icono siguiente"), self.step(1)),
+                          (tr("El de fábrica"), self.reset)):
+            b, w = self.button(x, 40, label, fn)
+            x += w + 8
+
+    def chosen(self, key):
+        return icon_for(key)                              # noqa: F821 (apps.py)
+
+    def set_icon(self, key, value):
+        if value == key:
+            SETTINGS.pop("icono." + key, None)
+        else:
+            SETTINGS["icono." + key] = value
+        save_settings()
+        wm = self.cc.wm
+        wm.icons = desktop_icons(wm)                       # noqa: F821
+        wm.damage_all()
+        self.cc.redraw()
+
+    def step(self, d):
+        def f():
+            if not self.items:
+                return
+            label, key = self.items[self.sel]
+            cur = self.chosen(key)
+            i = self.names.index(cur) if cur in self.names else 0
+            self.set_icon(key, self.names[(i + d) % len(self.names)])
+        return f
+
+    def reset(self):
+        if self.items:
+            self.set_icon(self.items[self.sel][1], self.items[self.sel][1])
+
+    def draw(self, g, x, y, w, h):
+        g.append(("text", x, y + 8, clip_text(tr("Elige una entrada (↑↓) y su icono (→ o un clic)."), w), T["muted"], None))
+        rh = max(26, line_h() + 6)
+        top = y + 84
+        for i, (label, key) in enumerate(self.items):
+            ry = top + i * rh
+            if ry + rh > y + h - 120:
+                break
+            if i == self.sel:
+                g.append(("rect", x, ry, min(w, 360), rh - 2, T["sel"]))
+            pair = ICONS.get(self.chosen(key), ICONS["app"])
+            g.append(("bitmap", x + 6, ry + (rh - 16) // 2, pair[0], pair[1], 1))
+            col = T["sel_text"] if i == self.sel else T["text"]
+            g.append(("text", x + 32, ry + (rh - FH) // 2, clip_text(label, 200), col, None))
+            if self.chosen(key) != key:
+                g.append(("text", x + 240, ry + (rh - FH) // 2, tr("(cambiado)"), T["muted"], None))
+        # todos los iconos disponibles, el elegido marcado; un clic lo pone
+        gy = y + h - 110
+        g.append(("text", x, gy, tr("Iconos disponibles (clic para elegir):"), T["muted"], None))
+        cur = self.chosen(self.items[self.sel][1]) if self.items else None
+        for j, n in enumerate(self.names):
+            cx, cy = x + (j % 16) * 36, gy + FH + 6 + (j // 16) * 36
+            if n == cur:
+                g.append(("frame", cx - 2, cy - 2, 36, 36, T["accent"], 2))
+            pair = ICONS[n]
+            g.append(("bitmap", cx, cy, pair[0], pair[1], 2))
+
+    def on_key(self, k):
+        if k in ("down", "up") and self.items:
+            self.sel = (self.sel + (1 if k == "down" else -1)) % len(self.items)
+            self.cc.redraw()
+            return True
+        if k == "right":
+            self.step(1)()
+            return True
+        return False
+
+    def on_mouse(self, kind, x, y, b):
+        if kind != "down" or not self.items:
+            return
+        h = self.cc.h - TITLE_H - BORDER - 8
+        rh = max(26, line_h() + 6)
+        gy = h - 110 + FH + 6
+        if y >= gy:
+            j = (y - gy) // 36 * 16 + x // 36
+            if 0 <= x < 16 * 36 and 0 <= j < len(self.names):
+                self.set_icon(self.items[self.sel][1], self.names[j])
+            return
+        i = (y - 84) // rh
+        if 0 <= i < len(self.items) and y >= 84:
+            self.sel = i
+            self.cc.redraw()
+
+
+# ================================================================== Atajos (5.0.0, función 6)
+SHORTCUT_NAMES = (("menu", tr("Abrir el menú PyOS")), ("apps", tr("Todas las apps")),
+                  ("buscar", tr("Buscar")), ("ventanas", tr("Cambiar de ventana")),
+                  ("cerrar", tr("Cerrar la ventana")), ("terminal", tr("Nueva terminal")),
+                  ("control", tr("Control Center")), ("avisos", tr("Avisos")))
+RESERVED_KEYS = ("alt-1", "alt-2", "alt-3", "alt-4", "alt-tab", "super-left", "super-right",
+                 "super-up", "super-down")
+
+
+def key_label(k):
+    """"alt-l" -> "Alt+L", "super" -> "Super", "f4" -> "F4"."""
+    parts = k.split("-")
+    out = []
+    for p in parts:
+        out.append({"alt": "Alt", "ctrl": "Ctrl", "shift": tr("Mayús"), "super": "Super",
+                    "tab": "Tab", "left": "←", "right": "→", "up": "↑", "down": "↓"}.get(p, p.upper()))
+    return "+".join(out)
+
+
+def shortcut_ok(k):
+    """Las teclas que LOOK atiende como atajo (shortcut_map) y que no son de otra cosa."""
+    if k in RESERVED_KEYS:
+        return False
+    if k == "super":
+        return True
+    if k.startswith("alt-") and len(k) == 5 and (k[4].isalpha() or k[4].isdigit()):
+        return True
+    return len(k) in (2, 3) and k[0] == "f" and k[1:].isdigit() and 1 <= int(k[1:]) <= 12
+
+
+class CCShortcuts(CCSection):
+    """Ver y cambiar los atajos de LOOK (~/.look.conf: atajo.<acción>=<teclas>)."""
+    icon = "terminal"
+
+    def __init__(self, cc):
+        CCSection.__init__(self, cc)
+        self.title = tr("Atajos de teclado")
+        self.keywords = tr("ajustes atajos teclado shortcuts teclas combinaciones alt super")
+        self.sel, self.msg, self.waiting = 0, "", False
+
+    def current(self, action):
+        for a, default in SHORTCUTS:
+            if a == action:
+                return SETTINGS.get("atajo." + a, default)
+        return ""
+
+    def enter(self):
+        self.waiting = False
+        self.cc.capture_keys = False
+        x = 0
+        for label, fn in ((tr("Cambiar..."), self.change), (tr("El de fábrica"), self.reset)):
+            b, w = self.button(x, 40, label, fn, x == 0)
+            x += w + 8
+
+    def draw(self, g, x, y, w, h):
+        g.append(("text", x, y + 8, clip_text(tr("Elige una acción (↑↓) y pulsa «Cambiar...»: la "
+                                                 "siguiente tecla queda como atajo."), w), T["muted"], None))
+        rh = max(26, line_h() + 6)
+        top = y + 84
+        for i, (a, label) in enumerate(SHORTCUT_NAMES):
+            ry = top + i * rh
+            if i == self.sel:
+                g.append(("rect", x, ry, w, rh - 2, T["sel"]))
+            col = T["sel_text"] if i == self.sel else T["text"]
+            g.append(("text", x + 8, ry + (rh - FH) // 2, clip_text(label, w // 2 - 16), col, None))
+            keys = ", ".join(key_label(k) for k in self.current(a).replace(" ", "").split(",") if k)
+            if self.waiting and i == self.sel:
+                keys = tr("Pulsa la tecla nueva (Esc: dejarlo)")
+            g.append(("text", x + w // 2, ry + (rh - FH) // 2, clip_text(keys or "-", w // 2 - 8), col, None))
+        yy = top + len(SHORTCUT_NAMES) * rh + 12
+        for line in wrap_text(tr("Fijos: Super+flechas encaja la ventana (mitades y cuartos) · "
+                                 "Alt+1-4, escritorios · Ctrl+Alt+Supr, pantalla segura."), w):
+            g.append(("text", x, yy, line, T["muted"], None))
+            yy += FH
+        if self.msg:
+            g.append(("text", x, y + h - 26, clip_text(self.msg, w), T["accent"], None))
+
+    def change(self):
+        self.waiting = True
+        self.cc.capture_keys = True
+        self.msg = ""
+        self.cc.redraw()
+
+    def reset(self):
+        a = SHORTCUT_NAMES[self.sel][0]
+        SETTINGS.pop("atajo." + a, None)
+        save_settings()
+        self.msg = tr("«%s» vuelve a su atajo de fábrica.") % SHORTCUT_NAMES[self.sel][1]
+        self.cc.redraw()
+
+    def on_key(self, k):
+        if self.waiting:
+            self.waiting = False
+            self.cc.capture_keys = False
+            if k == "esc":
+                self.msg = ""
+            elif not shortcut_ok(k):
+                self.msg = tr("%s no puede ser un atajo (usa Alt+letra o número, F1…F12 o Super).") % key_label(k)
+            else:
+                a = SHORTCUT_NAMES[self.sel][0]
+                other = shortcut_map().get(k)
+                if other is not None and other != a:
+                    names = dict(SHORTCUT_NAMES)
+                    self.msg = tr("%s ya es el atajo de «%s».") % (key_label(k), names.get(other, other))
+                else:
+                    SETTINGS["atajo." + a] = k
+                    save_settings()
+                    self.msg = tr("Atajo de «%s»: %s") % (SHORTCUT_NAMES[self.sel][1], key_label(k))
+            self.cc.redraw()
+            return True
+        if k in ("down", "up"):
+            self.sel = (self.sel + (1 if k == "down" else -1)) % len(SHORTCUT_NAMES)
+            self.cc.redraw()
+            return True
+        return False
+
+    def on_mouse(self, kind, x, y, b):
+        rh = max(26, line_h() + 6)
+        i = (y - 84) // rh
+        if kind == "down" and y >= 84 and 0 <= i < len(SHORTCUT_NAMES):
+            self.sel = i
+            self.cc.redraw()
+
+
 # ================================================================== Panel
 class CCDashboard(CCSection):
     icon = "info"
@@ -853,20 +1249,37 @@ class CCMonitor(CCSection):
 # ================================================================== la ventana
 class ControlCenter(Window):
     icon = "settings"
+    capture_keys = False                  # 5.0.0: True = cada tecla va a la sección (Atajos)
     min_w = 720
     min_h = 460
 
     def __init__(self):
         self.t_open = uptime_ms()
         Window.__init__(self, tr("Control Center"), 900, 600)
-        self.sections = [CCDashboard(self), CCUpdates(self), CCSecurity(self), CCNetwork(self), CCStorage(self),
-                         CCDeveloper(self), CCMonitor(self), CCLogs(self)]
+        # 5.0.0 (D5-3): las pestañas de Ajustes son secciones del CC (lo de uso diario, arriba)
+        self.pane = SettingsPane(0, self)                   # noqa: F821 (apps.py)
+        st = [CCSettings(self, i) for i in range(7)]
+        self.sections = ([CCDashboard(self), st[0], CCIcons(self), CCProfiles(self)] + st[1:4] +
+                         [CCShortcuts(self), st[6], st[4], CCUpdates(self), CCSecurity(self),
+                         CCNetwork(self), CCStorage(self), CCDeveloper(self), CCMonitor(self), CCLogs(self),
+                         st[5]])
         self.query = ""
         self.searching = False
         self.zone = "nav"
         self.sel = 0
         self.opened_ms = None
         self.select(0)
+
+    def goto_settings(self, tab):
+        """Abre la pestaña `tab` (0-6) de los antiguos Ajustes."""
+        self.query, self.searching, self.zone = "", False, "nav"
+        for i, s in enumerate(self.visible()):
+            if isinstance(s, CCSettings) and s.tab == tab:
+                self.select(i)
+                return
+
+    def on_resize(self):
+        self.select(self.sel)
 
     def goto(self, title):
         """Abre la sección con ese título (buscador global)."""
@@ -879,6 +1292,9 @@ class ControlCenter(Window):
     def visible(self):
         return [s for s in self.sections if s.matches(self.query) or
                 (self.query and isinstance(s, (CCLogs, CCSecurity)) and not isinstance(s, (CCStorage, CCDeveloper)))]
+
+    def nav_first(self):
+        return k_sidebar_first(self.h - TITLE_H - BORDER - 44, len(self.visible()), self.sel)
 
     def current(self):
         vis = self.visible()
@@ -912,9 +1328,14 @@ class ControlCenter(Window):
             s.draw(g, bx, y, w - CC_NAV_W - 24, h - 8)
         if self.opened_ms is None:
             self.opened_ms = uptime_ms() - self.t_open
-            klog("look: Control Center abierto en %d ms" % self.opened_ms)
+            klog("look: Control Center opened in %d ms" % self.opened_ms)
 
     def on_key(self, k):
+        if self.capture_keys:                               # 5.0.0: Atajos espera una tecla
+            s = self.current()
+            if s is not None:
+                s.on_key(k)
+            return
         if self.searching:
             if k == "esc":
                 self.searching, self.query = False, ""
@@ -954,7 +1375,7 @@ class ControlCenter(Window):
                 self.searching = True
                 self.redraw()
                 return
-            i = k_sidebar_hit(44, y, len(self.visible()))
+            i = k_sidebar_hit(44, y, len(self.visible()), self.nav_first())
             if i is not None:
                 self.searching = False
                 self.zone = "nav"

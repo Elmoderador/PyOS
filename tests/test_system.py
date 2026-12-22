@@ -27,7 +27,7 @@ def test_arranque_shell_y_apagado(image):
     rc, out = boot(image, ["uname -a", "ls /bin", "halt"])
     assert rc == firmware.EXIT_HALT
     assert "SHA-256 OK" in out and "PyOS pyos " + VERSION in out
-    assert "sh.py" in out and "Sistema detenido" in out
+    assert "sh.py" in out and "System halted." in out
 
 
 def test_tuberias_redirecciones_y_persistencia(image):
@@ -78,7 +78,7 @@ def test_procfs_dispositivos_y_editor(image):
 
 def test_eof_en_consola_apaga_via_init(image):
     rc, out = boot(image, ["echo fin"])
-    assert "init: la interfaz terminó" in out and rc == firmware.EXIT_HALT
+    assert "init: the interface exited" in out and rc == firmware.EXIT_HALT
 
 
 def test_kernel_corrupto_no_arranca(image):
@@ -90,7 +90,7 @@ def test_kernel_corrupto_no_arranca(image):
     d.write(lba, bytes(sector))
     d.close()
     rc, out = boot(image, [], timeout=3)
-    assert rc == firmware.EXIT_NOBOOT and "el kernel no coincide con su manifiesto" in out
+    assert rc == firmware.EXIT_NOBOOT and "the kernel does not match its manifest" in out
 
 
 def test_disco_sin_firma(tmp_path):

@@ -98,6 +98,7 @@ def test_el_arranque_de_prueba_lo_dice_en_la_pantalla():
 
 
 def test_textos_de_cada_clase():
-    assert set(kcfs.PLAIN) == set(kcfs.KINDS)
+    from pyos.kernel import kcfsmsg
+    assert {k[2:] for k in kcfsmsg.KEYS if k.startswith("k_")} == set(kcfs.KINDS)
     assert kcfs._wrap("uno dos tres cuatro", 8) == ["uno dos", "tres", "cuatro"]
     assert all(len(x) <= 5 for x in kcfs._wrap("palabralarguísima y más", 5))

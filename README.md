@@ -38,7 +38,7 @@ isolate it, and give it a real `fork()`. On top of that there is a disk file sys
 real (virtual) hardware, a TCP/IP stack, a graphical desktop, user accounts with permissions,
 and signed A/B updates — all in Python.
 
-> **Status:** experimental and educational. Version **4.0.0** is the current release. PyOS runs
+> **Status:** experimental and educational. Version **5.0.0** is the current release. PyOS runs
 > in virtual machines; it has not been tested on physical hardware. Limitations are documented,
 > not hidden: see [what works and what doesn't](#what-works-today).
 
@@ -88,12 +88,14 @@ and signed A/B updates — all in Python.
 ## Try it in 3 steps
 
 1. **Download** the disk image for your hypervisor from the
-   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v4.0.0.vdi`,
+   [latest release](https://github.com/Elmoderador/PyOS/releases/latest) (`pyos-v5.0.0.vdi`,
    `.vhdx`, `.vmdk` or `.img.gz`) and check it against `SHA256SUMS`.
 2. **Create a UEFI virtual machine** with **Secure Boot off** and attach the image as its disk
    (VirtualBox: EFI enabled and **1 CPU**).
 3. **Boot it**, choose `1` (PyOS LOOK, the desktop) or `2` (PyOS Term, the console) in the boot
    selector, and create the administrator account (password of at least 12 characters).
+   Since 5.0.0, PyOS is in English until you choose another language: press **F4** on that
+   screen to pick one of the 14. The boot menu follows the system language from the next boot.
 
 Step-by-step instructions for each hypervisor, first commands and updating:
 **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**.
@@ -101,9 +103,9 @@ Step-by-step instructions for each hypervisor, first commands and updating:
 QEMU, for example:
 
 ```bash
-gunzip pyos-v4.0.0.img.gz
+gunzip pyos-v5.0.0.img.gz
 qemu-system-x86_64 -m 512 -bios /usr/share/ovmf/OVMF.fd \
-    -drive file=pyos-v4.0.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
+    -drive file=pyos-v5.0.0.img,format=raw -nic user,model=e1000 -device virtio-rng-pci
 ```
 
 ## Requirements and compatibility

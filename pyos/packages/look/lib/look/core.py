@@ -8,9 +8,10 @@ SHADOW = 4
 TASK_H = 34
 DESKS = 4
 ICON_GRID = 88
+ICON_COL = 96            # 5.0.0: columnas algo más anchas que altas: «Calculadora» cabe entera
 DOUBLE_MS = 450
 CONF = "/etc/look.conf"
-VERSION = "4.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
+VERSION = "5.0.0"           # LOOK forma parte del sistema desde la 2.0 y lleva su versión
 # Versión de la API para aplicaciones de terceros (Window, LOOK_APPS, órdenes de dibujo,
 # eventos). Sube solo cuando un cambio rompe plugins existentes; ver CHANGELOG.md.
 LOOK_API = 2
@@ -77,6 +78,91 @@ THEMES["calma"] = {
 # 4.0: todos los pares texto/fondo de cada tema cumplen WCAG 2.1 AA (4,5:1; el de contraste,
 # AAA 7:1). Lo comprueba tests/test_look4.py; los colores que no llegaban se oscurecieron.
 ACCESS_THEMES = ("contraste", "calma")     # se eligen en Accesibilidad, no en Apariencia
+
+# 5.0.0 (función 12): temas en fichero. /usr/share/look/temas/*.tema (del sistema o de un paquete)
+# y ~/.pyos/temas/*.tema (de cada cuenta): «nombre = Texto» y «clave = #RRGGBB» por línea, con
+# las claves de THEMES["azul"]; lo que falte sale de Azul. Un tema que no da contraste suficiente
+# (WCAG AA, 4,5:1) en sus pares de texto no se carga: lo dice THEME_PROBLEMS.
+THEME_DIRS = ("/usr/share/look/temas", "/usr/local/share/look/temas")
+THEME_PAIRS = (("text", "win"), ("muted", "win"), ("title_text", "title1"), ("accent_text", "accent"),
+               ("task_text", "task"), ("sel_text", "sel"), ("text", "field"), ("text", "btn"),
+               ("term_fg", "term_bg"))
+THEME_PROBLEMS = []
+
+
+def _lum(c):
+    out = []
+    for v in ((c >> 16) & 255, (c >> 8) & 255, c & 255):
+        v = v / 255.0
+        out.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * out[0] + 0.7152 * out[1] + 0.0722 * out[2]
+
+
+def contrast(a, b):
+    la, lb = _lum(a), _lum(b)
+    if la < lb:
+        la, lb = lb, la
+    return (la + 0.05) / (lb + 0.05)
+
+
+def theme_parse(text):
+    """Un .tema -> (dict de tema, None) o (None, motivo)."""
+    th = dict(THEMES["azul"])
+    th["name"] = ""
+    for n, line in enumerate(text.splitlines()):
+        line = line.strip()
+        if not line or line.startswith("#") or line.startswith(";"):
+            continue                                    # comentario («#RRGGBB» va tras el «=»)
+        k, sep, v = line.partition("=")
+        k, v = k.strip(), v.strip()
+        if not sep:
+            return None, tr("línea %d: falta «=»") % (n + 1)
+        if k == "nombre":
+            th["name"] = v[:24]
+            continue
+        if k not in THEMES["azul"] or k == "name":
+            return None, tr("línea %d: clave desconocida «%s»") % (n + 1, k[:20])
+        hx = v[1:] if v.startswith("#") else v
+        if len(hx) != 6 or any(ch not in "0123456789abcdefABCDEF" for ch in hx):
+            return None, tr("línea %d: color no válido «%s»") % (n + 1, v[:12])
+        th[k] = int(hx, 16)
+    if not th["name"]:
+        return None, tr("falta «nombre = ...»")
+    for a, b in THEME_PAIRS:
+        if contrast(th[a], th[b]) < 4.5:
+            return None, tr("poco contraste entre %s y %s (%.1f:1; hace falta 4,5:1)") % (
+                a, b, contrast(th[a], th[b]))
+    return th, None
+
+
+THEME_FILES = [False]                   # ¿ya se leyeron los .tema? (se leen al hacer falta)
+
+
+def ensure_theme_files():
+    """Lee los .tema solo cuando hacen falta (Apariencia, el menú de temas o un tema «f:»
+    guardado): comprobar el contraste cuesta y la mayoría de los arranques no los usa."""
+    if not THEME_FILES[0]:
+        THEME_FILES[0] = True
+        load_theme_files()
+
+
+def load_theme_files():
+    """Carga los .tema en THEMES con la clave «f:<fichero>» (nunca pisan los de fábrica)."""
+    del THEME_PROBLEMS[:]
+    for d in THEME_DIRS + (home_dir() + "/.pyos/temas",):
+        try:
+            names = sorted(n for n, t in listdir(d) if n.endswith(".tema"))
+        except OSError:
+            continue
+        for n in names[:20]:
+            try:
+                th, why = theme_parse(read_file(d + "/" + n).decode("utf-8")[:4096])
+            except (OSError, UnicodeDecodeError) as e:
+                th, why = None, str(e)
+            if th is None:
+                THEME_PROBLEMS.append("%s/%s: %s" % (d, n, why))
+            else:
+                THEMES["f:" + n[:-5]] = th
 T = dict(THEMES["azul"])
 SETTINGS = {"theme": "azul", "tz": "0"}
 # Accesibilidad (Ajustes > Accesibilidad). Se guardan en /etc/look.conf con el resto.
@@ -178,6 +264,7 @@ def look_log():
 
 
 def load_settings():
+    THEME_FILES[0] = False                  # los .tema se vuelven a leer cuando hagan falta
     path = user_conf()
     if not exists(path):
         path = CONF
@@ -195,7 +282,8 @@ def load_settings():
 # cuenta los cambia en ~/.look.conf con «atajo.<acción>=<tecla>[,<tecla>]» (p. ej.
 # atajo.buscar=alt-b). Una tecla que ya usa otra acción se queda en la primera (no se pisan).
 SHORTCUTS = (("menu", "super,f1,alt-m"), ("ventanas", "alt-tab"), ("buscar", "alt-l"),
-             ("avisos", "alt-n"), ("cerrar", "alt-w,f4"), ("terminal", "alt-t"), ("control", "alt-c"))
+             ("avisos", "alt-n"), ("cerrar", "alt-w,f4"), ("terminal", "alt-t"), ("control", "alt-c"),
+             ("apps", "alt-a"))                   # 5.0.0: panel con todas las apps
 
 
 def shortcut_map():
@@ -217,6 +305,8 @@ def save_settings():
 def apply_theme(name):
     """Tema elegido en Apariencia; el alto contraste o los colores suaves de Accesibilidad
     mandan sobre él mientras estén activados, y el modo daltonismo ajusta los colores."""
+    if name not in THEMES and name.startswith("f:"):
+        ensure_theme_files()
     if name not in THEMES:
         name = "azul"
     SETTINGS["theme"] = name
@@ -327,6 +417,35 @@ SEQS = {"[A": "up", "[B": "down", "[C": "right", "[D": "left", "[H": "home", "[F
         "OP": "f1", "OQ": "f2", "OR": "f3", "OS": "f4", "[15~": "f5", "[17~": "f6",
         "[18~": "f7", "[19~": "f8", "[20~": "f9", "[21~": "f10", "[23~": "f11", "[24~": "f12",
         "[Z": "shift-tab"}
+MOD_NAMES = ((8, "super-"), (4, "ctrl-"), (2, "alt-"), (1, "shift-"))
+
+
+def seq_name(seq):
+    """Nombre de una secuencia ESC [ ... (sin el ESC). 5.0.0: con modificador (driver PS/2 con la
+    pantalla gráfica, como xterm): «[1;5C» -> "ctrl-right", «[3;2~» -> "shift-delete",
+    «[1;9D» -> "super-left"."""
+    name = SEQS.get(seq)
+    if name is not None:
+        return name
+    if seq[:1] == "[" and ";" in seq:
+        head, mod = seq[1:-1].split(";", 1)
+        base = SEQS.get("[" + seq[-1]) if head == "1" else SEQS.get("[" + head + "~") if seq[-1] == "~" else None
+        if base is not None and mod.isdigit() and 2 <= int(mod) <= 16:
+            m = int(mod) - 1
+            return "".join(p for bit, p in MOD_NAMES if m & bit) + base
+    return "?"
+
+
+def plain_key(k):
+    """"ctrl-shift-left" -> "left": para las ventanas que no piden las teclas con modificador
+    (mod_keys), que siguen recibiendo lo de antes de la 5.0.0."""
+    base = k
+    while base[:6] in ("super-", "shift-") or base[:5] == "ctrl-" or base[:4] == "alt-":
+        base = base[base.index("-") + 1:]
+    return base if base != k and base in NAV_KEYS else k
+
+
+NAV_KEYS = ("up", "down", "left", "right", "home", "end", "delete", "pgup", "pgdn", "insert")
 
 
 
@@ -337,6 +456,20 @@ def update_note(d):
     if "S" in str(d.get("tipo") or "").split("+"):
         text += " " + tr("(trae arreglos de seguridad)")
     return text
+
+def note_source(topic):
+    """5.0.0 (función 11): de quién es un aviso, para silenciarlo: «uc», «sys.service» o
+    «notify.<app>» (notify --app <app> "texto"; «notify.user» sin app)."""
+    if topic.startswith("uc."):
+        return "uc"
+    if topic.startswith("sys.service"):
+        return "sys.service"
+    return ".".join(topic.split(".")[:2])
+
+
+def silenced_sources():
+    return [x for x in SETTINGS.get("avisos_silenciados", "").split(",") if x]
+
 
 class KeyParser:
     def __init__(self):
@@ -364,7 +497,7 @@ class KeyParser:
                         self.pending = data[i:]
                         break
                     seq = data[i + 1:j + 1].decode("ascii", "replace")
-                    out.append(SEQS.get(seq, "?"))
+                    out.append(seq_name(seq))
                     i = j + 1
                     continue
                 if nb == 0x09:
@@ -475,6 +608,11 @@ class Window:
     kind = "app"
     snapped = None                    # "left"/"right" si está encajada en un borde
     kbd_buttons = True                # Tab recorre los botones (no en las que escriben tabuladores)
+    mod_keys = False                  # 5.0.0: True = recibe "ctrl-left", "shift-down"... tal cual
+    capture_keys = False              # 5.0.0: True = recibe todas las teclas, también los atajos
+    placed = False                    # 5.0.0: la persona la movió o le cambió el tamaño
+    rect0 = None                      # 5.0.0: dónde la puso el gestor al abrirla
+    w0 = h0 = 0                       # 5.0.0: tamaño de fábrica (clave del sitio recordado)
     btn_focus = -1                    # botón con el foco del teclado (-1: ninguno)
 
     def __init__(self, title, w, h):
@@ -831,6 +969,9 @@ class WM:
         self.task_more = None                # botón "+N" de la barra: (rect, ventanas que no caben)
         self.broken = []                     # ventanas que fallaron: (ventana, excepción, dónde)
         self.wall = None
+        self.wall_band = None                # 5.0.0: franja del día del fondo «según la hora»
+        self.anim = []                       # 5.0.0: contornos que faltan de una animación
+        self.anim_at = 0
         self.mx = self.W // 2
         self.my = self.H // 2
         self.buttons = 0
@@ -861,8 +1002,20 @@ class WM:
         self.badge_rect = None
 
     # ---------------------------------------------------------- ventanas
+    def place_key(self, win):
+        return "ventana.%s.%dx%d" % (win.icon, win.w0, win.h0)
+
+    def remember_place(self, win):
+        """5.0.0: al cerrar una ventana que la persona movió o cambió de tamaño, su sitio se guarda
+        por tipo de ventana (icono y tamaño de fábrica) y la próxima se abre ahí."""
+        if not win.placed or win.maximized or win.snapped or SETTINGS.get("recordar_sitio") == "no":
+            return
+        SETTINGS[self.place_key(win)] = "%d,%d,%d,%d" % (win.x, win.y, win.w, win.h)
+        save_settings()
+
     def add(self, win, x=None, y=None):
         win.wm = self
+        win.w0, win.h0 = win.w, win.h
         n = len(self.wins)
         win.w = min(win.w, self.W - 20)
         win.h = min(win.h, self.H - TASK_H - 20)
@@ -874,6 +1027,19 @@ class WM:
         if y is None:
             y = room_y // 2 if room_y < 160 else max(0, min(room_y - 10, room_y // 2 + shift))
         win.x, win.y = max(0, x), max(0, y)
+        saved = SETTINGS.get(self.place_key(win)) if SETTINGS.get("recordar_sitio") != "no" else None
+        if saved:
+            try:
+                px, py, pw, ph = [int(v) for v in saved.split(",")]
+                if win.resizable:
+                    win.w = max(win.min_w, min(pw, self.W - 20))
+                    win.h = max(win.min_h, min(ph, self.H - TASK_H - 20))
+                win.x = max(0, min(px, self.W - win.w))
+                win.y = max(0, min(py, self.H - TASK_H - win.h))
+            except ValueError:
+                pass
+        win.rect0 = win.rect()
+        self.animate(self.small_rect(win.rect()), win.rect())
         self.wins.append(win)
         self.damage_box(win.rect())
         self.damage(self.taskbar_rect())
@@ -932,7 +1098,9 @@ class WM:
     def note(self, topic, text):
         self.notes.append((topic, text))
         del self.notes[:-100]
-        if acc("avisos_tranquilos"):
+        if note_source(topic) in silenced_sources():
+            pass                                # 5.0.0: silenciado: queda en el panel, sin más
+        elif acc("avisos_tranquilos"):
             self.unread += 1                    # nada salta encima: solo la marca de la barra
             self.damage(self.taskbar_rect())
         else:
@@ -980,6 +1148,8 @@ class WM:
     def close(self, win):
         if win not in self.wins or not win.on_close():
             return
+        self.remember_place(win)
+        self.animate(win.rect(), self.small_rect(win.rect()))
         self.wins.remove(win)
         self.damage_box(win.rect())
         self.damage(self.taskbar_rect())
@@ -1006,7 +1176,41 @@ class WM:
         self.damage_box(win.rect())
         self.damage(self.taskbar_rect())
 
+    # 5.0.0 (función 19): animaciones cortas al abrir, cerrar y minimizar: un contorno que crece o
+    # se encoge en 4 pasos (unos 120 ms). Cuestan lo que el contorno al mover (cuatro tiras por
+    # paso) y no salen con «Reducir movimiento» ni con animaciones=no.
+    ANIM_STEPS = 4
+    ANIM_MS = 30
+
+    def animations(self):
+        return SETTINGS.get("animaciones", "si") != "no" and not acc("movimiento")
+
+    def animate(self, a, b):
+        if not self.animations() or self.drag is not None:
+            return
+        n = self.ANIM_STEPS
+        self.anim = [tuple(a[k] + (b[k] - a[k]) * i // n for k in range(4)) for i in range(1, n + 1)]
+        self.anim_at = 0
+
+    def stop_anim(self):
+        if self.anim:
+            self.anim = []
+            self.set_ghost(None)
+
+    def anim_step(self, now):
+        if not self.anim or now < self.anim_at or self.drag is not None:
+            return bool(self.anim)
+        r = self.anim.pop(0)
+        self.set_ghost(r if self.anim else None)
+        self.anim_at = now + self.ANIM_MS
+        return True
+
+    def small_rect(self, r):
+        x, y, w, h = r
+        return (x + w // 2 - w // 8, y + h // 2 - h // 8, max(8, w // 4), max(8, h // 4))
+
     def minimize(self, win):
+        self.animate(win.rect(), (self.W // 2 - 40, self.H - TASK_H - 8, 80, 8))
         win.minimized = True
         self.damage_box(win.rect())
         self.damage(self.taskbar_rect())
@@ -1134,10 +1338,22 @@ class WM:
             return
         g = []
         for reg in regions:
+            n = len(g)
             g.append(("clip",) + reg)
             self.draw_region(g, reg)
-        g.append(("noclip",))
-        gfx_draw(resolve_clips(g))
+            # 5.0.0: una ventana con imagen (Paint, Imágenes, un fondo) la manda entera en cada
+            # región dañada. Con muchas tiras (contorno, animaciones) eso eran varias copias de la
+            # imagen a la vez en memoria; si esta región lleva imagen se envía ya. Cada región
+            # empieza con su «clip»: enviarla aparte pinta lo mismo.
+            for k in range(n, len(g)):
+                if g[k][0] == "image":
+                    g.append(("noclip",))
+                    gfx_draw(resolve_clips(g))
+                    g = []
+                    break
+        if g:
+            g.append(("noclip",))
+            gfx_draw(resolve_clips(g))
 
     def draw_region(self, g, reg):
         top = self.top()
@@ -1187,8 +1403,20 @@ class WM:
     def load_wallpaper(self):
         """Fondo de imagen: se escala por un entero hasta cubrir el escritorio y se centra."""
         self.wall = None
+        self.wall_band = None
         p = SETTINGS.get("wallpaper", "")
         if not p:
+            return
+        if p.startswith("dinamico:"):              # 5.0.0: según la hora del día
+            name = dinamico_de_ajuste(p)
+            if not name:
+                self.notice = tr("fondo de escritorio: %s") % p
+                return
+            self.wall_band = franja(local_hour())
+            H = self.H - TASK_H
+            r = FONDOS_RES
+            w, h, px = capas_render(DINAMICOS[name][1][self.wall_band], -(-self.W // r), -(-H // r))
+            self.wall = (0, 0, w, h, bytes(px), r)
             return
         if p.startswith("fondo:"):                 # 3.1.0: uno de los fondos incluidos
             n = fondo_de_ajuste(p)
@@ -1245,14 +1473,14 @@ class WM:
             if i == self.desk_sel:
                 g.append(("rect", x + 2, y + 2, w - 4, h - 4, T["accent"]))
             g.append(("bitmap", x + (w - 32) // 2, y + 8, ICONS[icon][0], ICONS[icon][1], 2))
-            for j, s in enumerate(icon_label_lines(label, ICON_GRID - 4)):
+            for j, s in enumerate(icon_label_lines(label, ICON_COL - 4)):
                 ty = y + 46 + j * (FH - 2)
                 g.append(("text", x + (w - FW * len(s)) // 2 + 1, ty + 1, s, 0x000000, None))
                 g.append(("text", x + (w - FW * len(s)) // 2, ty, s, 0xFFFFFF, None))
 
     def icon_rect(self, i):
         per_col = max(1, (self.H - TASK_H - 16) // ICON_GRID)
-        return (12 + (i // per_col) * ICON_GRID, 12 + (i % per_col) * ICON_GRID, ICON_GRID - 8, ICON_GRID - 8)
+        return (12 + (i // per_col) * ICON_COL, 12 + (i % per_col) * ICON_GRID, ICON_COL - 8, ICON_GRID - 8)
 
     def draw_taskbar(self, g):
         y = self.H - TASK_H
@@ -1528,10 +1756,12 @@ class WM:
                 return
             self.last_click = (now, ("title", w))
             if not w.maximized:
+                self.stop_anim()
                 self.drag = ("move", w, x - w.x, y - w.y, None)
                 self.snap = None
             return
         if w.resizable and not w.maximized and rin(w.grip(), x, y):
+            self.stop_anim()
             self.drag = ("resize", w, x - w.w, y - w.h, None)
             return
         cx, cy, cw, ch = w.content()
@@ -1612,6 +1842,8 @@ class WM:
                 if resized:
                     w.on_resize()
                 self.damage_move(old, w.rect())
+        if mode in ("move", "resize") and w.rect() != w.rect0:
+            w.placed = True                     # 5.0.0: la ha colocado la persona: se recuerda
         if mode == "button":
             for kind, r in w.title_btns():
                 if kind == d[2] and rin(r, x, y):
@@ -1676,20 +1908,73 @@ class WM:
     def snap_zone(self, x, y):
         if y <= 1:
             return "max"
-        if x <= 1:
-            return "left"
-        if x >= self.W - 2:
-            return "right"
+        if x <= 1 or x >= self.W - 2:
+            side = "l" if x <= 1 else "r"
+            H = self.H - TASK_H
+            c = min(40, H // 12)                        # 5.0.0: esquinas -> cuartos (solo la
+            if y < c:                                   # esquina de verdad, como en Windows: el
+                return "t" + side                       # resto del borde sigue siendo media)
+            if y > H - c:
+                return "b" + side
+            return "left" if side == "l" else "right"
         return None
 
     def snap_rect(self, zone):
         H = self.H - TASK_H
         half = self.W // 2
+        hh = H // 2
         if zone == "left":
             return (0, 0, half, H)
         if zone == "right":
             return (half, 0, self.W - half, H)
+        if zone in ("tl", "tr", "bl", "br"):            # 5.0.0: cuartos
+            x = 0 if zone[1] == "l" else half
+            y = 0 if zone[0] == "t" else hh
+            return (x, y, half if zone[1] == "l" else self.W - half, hh if zone[0] == "t" else H - hh)
         return (0, 0, self.W, H)
+
+    # 5.0.0: Super+flechas. De una mitad a un cuarto y vuelta; Super+abajo desde la ventana normal
+    # la minimiza; Super+arriba, maximiza. Las ventanas sin tamaño variable no se encajan.
+    SNAP_KEYS = {"left": {None: "left", "max": "left", "right": None, "tr": "tl", "br": "bl"},
+                 "right": {None: "right", "max": "right", "left": None, "tl": "tr", "bl": "br"},
+                 "up": {None: "max", "left": "tl", "right": "tr", "bl": "left", "br": "right"},
+                 "down": {"max": None, None: "min", "left": "bl", "right": "br", "tl": "left", "tr": "right"}}
+
+    def snap_key(self, win, d):
+        cur = "max" if win.maximized else win.snapped
+        nxt = self.SNAP_KEYS[d].get(cur, cur)
+        if nxt == cur:
+            return
+        if nxt == "min":
+            self.minimize(win)
+            return
+        if not win.resizable and nxt is not None:
+            return
+        self.set_zone(win, nxt)
+
+    def set_zone(self, win, zone):
+        self.damage_box(win.rect())
+        if win.maximized:
+            self.toggle_max(win)                          # vuelve a su tamaño (y a saved)
+            self.damage_box(win.rect())
+        if zone is None:
+            if win.snapped and win.saved is not None:
+                win.x, win.y, win.w, win.h = win.saved
+            win.snapped = None
+        elif zone == "max":
+            if win.snapped and win.saved is not None:
+                win.x, win.y, win.w, win.h = win.saved
+                win.snapped = None
+            self.toggle_max(win)
+        else:
+            if not win.snapped:
+                win.saved = win.rect()
+            win.x, win.y, win.w, win.h = self.snap_rect(zone)
+            win.w -= SHADOW
+            win.h -= SHADOW
+            win.snapped = zone
+        win.on_resize()
+        self.damage_box(win.rect())
 
     def on_right(self, x, y):
         if y >= self.H - TASK_H:
@@ -1749,7 +2034,17 @@ class WM:
             self.on_key(k)
 
     def on_key(self, k):
+        t = self.top()
+        if t is not None and t.capture_keys and self.menu is None:
+            t.on_key(k)                         # 5.0.0: una ventana que espera una tecla (atajos)
+            return
+        if k in ("super-left", "super-right", "super-up", "super-down"):
+            t = self.top()                      # 5.0.0: encajar con el teclado (también cuartos)
+            if t is not None and self.menu is None:
+                self.snap_key(t, k[6:])
+            return
         if self.menu is not None:
+            k = plain_key(k)
             m = self.menu
             if k == "esc":
                 self.close_menu()
@@ -1781,6 +2076,9 @@ class WM:
         if act == "control":
             open_control_center(self)()
             return
+        if act == "apps":
+            open_app_panel(self)()
+            return
         if act == "ventanas":
             vis = [w for w in self.wins]
             if len(vis) > 1:
@@ -1806,6 +2104,8 @@ class WM:
             self.icons[0][2]()
             return
         t = self.top()
+        if t is not None and not t.mod_keys:
+            k = plain_key(k)                    # 5.0.0: Mayús+flecha llega como flecha, como antes
         if t is not None:
             if t.kbd_buttons and t.buttons:
                 if k in ("tab", "shift-tab"):
@@ -1878,6 +2178,8 @@ class WM:
             busy = True
         if self.kbd_poll_at is not None and now >= self.kbd_poll_at:
             self.poll_latched(now)
+        if self.anim and self.anim_step(now):
+            busy = True
         if self.toasts and now >= self.toasts[0][1]:
             for i in range(len(self.toasts)):
                 self.damage(self.toast_rect(i))
@@ -1887,6 +2189,9 @@ class WM:
         c = clock_str()
         if c != self.clock_text:
             self.damage((self.W - 120, self.H - TASK_H, 120, TASK_H))
+            if self.wall_band is not None and franja(local_hour()) != self.wall_band:
+                self.load_wallpaper()           # 5.0.0: otra franja del día: otro cielo
+                self.damage((0, 0, self.W, self.H - TASK_H))
         return busy
 
     t_start = None
@@ -1903,7 +2208,7 @@ class WM:
                 if self.t_start is not None:
                     now = uptime_ms()
                     try:
-                        klog("escritorio listo en %d ms (carga y compilación %d ms, primer dibujo %d ms)" % (
+                        klog("look: desktop ready in %d ms (load and compile %d ms, first draw %d ms)" % (
                             now - self.t_start, self.t_loaded - self.t_start, now - self.t_loaded))
                     except OSError:
                         pass
@@ -1997,6 +2302,14 @@ def resolve_clips(g):
         else:
             out.append(c)
     return out
+
+
+def local_hour():
+    try:
+        off = int(SETTINGS.get("tz", "0"))
+    except ValueError:
+        off = 0
+    return ((int(time()) + off * 3600) % 86400) // 3600
 
 
 def clock_str():

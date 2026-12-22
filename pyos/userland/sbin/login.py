@@ -13,11 +13,59 @@
 # sin preguntar y al terminar la sesión se apaga, como en la 2.x.
 # Códigos de salida de LOOK: 0 = cerrar sesión; 2 = salir a PyOS Term (en la misma sesión);
 # 5 = volver a empezar LOOK (idioma nuevo).
+# 5.0.0: la primera cuenta deja elegir el idioma del sistema (F4; la BIOS lo sigue desde el
+# próximo arranque); F3 muestra la contraseña mientras se escribe; el login propone el último
+# usuario que entró (solo el nombre, en LAST_USER; nunca el invitado).
 include("/lib/caps.py")
 include("/lib/auth.py")
+include("/lib/conf.py")
 include("/lib/secureui.py")
 
 LOOK_EXIT_TERM, LOOK_RESTART = 2, 5
+LAST_USER = "/var/lib/login/ultimo"
+
+
+def last_user():
+    try:
+        name = read_file(LAST_USER).decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return name if 0 < len(name) <= 32 and name == name.lower() and " " not in name else ""
+
+
+def remember_user(name):
+    try:
+        if not exists("/var/lib/login"):
+            mkdir("/var/lib/login")
+        write_file(LAST_USER, (name + "\n").encode("utf-8"))
+    except OSError:
+        pass                                # no es imprescindible
+
+
+def lang_action():
+    """Barra de la primera cuenta para cambiar el idioma. Bilingüe: quien no lee el idioma
+    actual tiene que encontrarla."""
+    here = I18N_LANGS[i18n_lang()][0]
+    word = tr("Idioma")
+    label = "Language" if word == "Language" else word + " / Language"
+    return ("f4", "F4 · %s: %s" % (label, here), "idioma")
+
+
+def choose_language(screen):
+    cur = i18n_lang()
+    names = [I18N_LANGS[c][0] for c in I18N_ORDER]
+    word = tr("Idioma")
+    got = screen.ui.choose("PyOS · " + ("Language" if word == "Language" else word + " / Language"),
+                           [tr("Elige el idioma del sistema (se puede cambiar en Ajustes).")],
+                           names, I18N_ORDER.index(cur) if cur in I18N_ORDER else 0)
+    if got is None or I18N_ORDER[got] == cur:
+        return
+    try:
+        conf_set("sys.idioma", I18N_ORDER[got])
+    except (OSError, ValueError) as e:
+        screen.ui.notice(tr("No se pudo guardar: %s") % e)
+        return
+    i18n_init(lang=I18N_ORDER[got])
 
 
 class Screen:
@@ -54,18 +102,22 @@ def has_user_data(path):
 
 
 def first_account(screen):
-    lines = [tr("Bienvenido a PyOS. Aún no hay ninguna cuenta."),
-             tr("Crea la cuenta de administrador: podrá aprobar los cambios del sistema.")]
     keep = has_user_data("/root")
-    if keep:
-        lines.append(tr("Tus ficheros de /root pasarán a esta cuenta."))
     while True:
+        lines = [tr("Bienvenido a PyOS. Aún no hay ninguna cuenta."),
+                 tr("Crea la cuenta de administrador: podrá aprobar los cambios del sistema.")]
+        if keep:
+            lines.append(tr("Tus ficheros de /root pasarán a esta cuenta."))
         got = screen.ui.ask(tr("PyOS · Primera cuenta"), lines,
                             [("user", tr("Nombre (minúsculas, sin espacios)"), False),
                              ("password", tr("Contraseña (mínimo %d caracteres)") % PASSWORD_MIN, True),
-                             ("again", tr("Repite la contraseña"), True)])
+                             ("again", tr("Repite la contraseña"), True)],
+                            [lang_action()], reveal=True)
         if got is None:
             continue                        # sin cuenta no se puede seguir
+        if got.get("_accion") == "idioma":
+            choose_language(screen)
+            continue
         if got["password"] != got["again"]:
             screen.ui.notice(tr("Las contraseñas no coinciden."))
             continue
@@ -76,6 +128,12 @@ def first_account(screen):
         if "error" in r:
             screen.ui.notice(r["error"])
             continue
+        remember_user(r["user"]["nombre"])
+        if "sys.idioma" not in etc_conf():
+            try:                            # 5.0.0: queda escrito; si no, init lo tomaría por un
+                conf_set("sys.idioma", i18n_lang())     # sistema de antes y pondría castellano
+            except (OSError, ValueError):
+                pass
         return r["user"]
 
 
@@ -87,10 +145,11 @@ def ask_login(screen, guest_ok):
                      % GUEST_NAME)
         # 3.1.0: la misma sesión de invitado, a una tecla (solo con sesion.invitado = si)
         acciones = [("f2", tr("F2 · ENTRAR COMO INVITADO (NO SE GUARDA NADA)"), "invitado")]
+    prev = last_user()
     while True:
         got = screen.ui.ask(tr("PyOS · Iniciar sesión"), lines,
                             [("user", tr("Usuario"), False), ("password", tr("Contraseña"), True)],
-                            acciones)
+                            acciones, {"user": prev} if prev else None, reveal=True)
         if got is None:
             continue
         if got.get("_accion") == "invitado" and guest_ok:
@@ -105,6 +164,7 @@ def ask_login(screen, guest_ok):
         if "error" in r:
             screen.ui.notice(r["error"])
             continue
+        remember_user(r["user"]["nombre"])
         return r["user"]
 
 
@@ -121,7 +181,7 @@ def recovery(screen):
         got = screen.ui.ask(tr("PyOS · Recuperación"), lines,
                             [("user", tr("Administrador"), False),
                              ("password", tr("Contraseña nueva (mínimo %d caracteres)") % PASSWORD_MIN, True),
-                             ("again", tr("Repite la contraseña"), True)])
+                             ("again", tr("Repite la contraseña"), True)], reveal=True)
         if got is None:
             return
         if got["password"] != got["again"]:
@@ -174,6 +234,9 @@ def session(user, look):
             return
         print(tr("login: has salido de PyOS LOOK; sigues en tu sesión en PyOS Term."))
     print(tr("PyOS Term — 'help' lista las órdenes, 'pyos' la administración del sistema."))
+    # 5.0.0: qué sistema es y en qué idioma (se cambia con «idioma»)
+    print(tr("PyOS %s · %s · Tab completa órdenes y rutas; «idioma» cambia el idioma.") % (
+        uname()[2], I18N_LANGS[i18n_lang()][0]))
     run_session(user, "/bin/sh.py", ["sh", "--usuario", user["nombre"]])
 
 

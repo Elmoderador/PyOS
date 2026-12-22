@@ -1,0 +1,11 @@
+formato: 1
+id: busrunner
+nombre: BUS RUNNER
+descripcion: eres un paquete de datos: esquiva procesos por el bus de PyOS
+tipo: look
+app: busrunner
+icono: busrunner
+paquete: look
+puntuacion: alta
+unidad: puntos
+marcador: look-busrunner

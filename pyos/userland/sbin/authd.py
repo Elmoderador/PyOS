@@ -177,7 +177,7 @@ def _ask_admin_ui(title, lines, requester):
     try:
         ui = open_ui()
     except OSError as e:
-        klog("authd: no se puede mostrar la petición: %s" % e)
+        klog("authd: cannot show the prompt: %s" % e)
         return (None, None), False
     try:
         for attempt in range(TRIES):
@@ -366,7 +366,7 @@ def migrate():
     try:
         users = users_load()
     except (OSError, ValueError) as e:
-        klog("authd: no se puede leer la lista de cuentas: %s" % e)
+        klog("authd: cannot read the account list: %s" % e)
         return
     try:
         if stat(USERS_FILE).get("perm") != 0o600:
@@ -392,7 +392,7 @@ def show_recovery(rec):
     try:
         ui = open_ui()
     except OSError as e:
-        klog("authd: no se puede enseñar la clave de recuperación: %s" % e)
+        klog("authd: cannot show the recovery key: %s" % e)
         return False
     lines = [tr("Los datos de este equipo están cifrados. Para abrirlos al encender hace falta"),
              tr("la contraseña de una cuenta o esta clave de recuperación:"), "",
@@ -428,7 +428,7 @@ def crypt_after_password(acc, pw):
         try:
             vol_slot(acc["uid"], pw)
         except OSError as e:
-            klog("authd: no se pudo poner la entrada de cifrado de uid %d: %s" % (acc["uid"], e))
+            klog("authd: could not add the encryption entry of uid %d: %s" % (acc["uid"], e))
 
 
 def crypt_password_set(uid, pw):
@@ -438,7 +438,7 @@ def crypt_password_set(uid, pw):
         try:
             vol_slot(uid, pw)
         except OSError as e:
-            klog("authd: no se pudo cambiar la entrada de cifrado de uid %d: %s" % (uid, e))
+            klog("authd: could not change the encryption entry of uid %d: %s" % (uid, e))
 
 
 def op_crypt(msg, who):
@@ -613,7 +613,7 @@ def op_user_del(msg, who):
         try:
             vol_slot(gone)                      # su contraseña ya no abre los datos
         except OSError as e:
-            klog("authd: no se pudo quitar la entrada de cifrado de uid %d: %s" % (gone, e))
+            klog("authd: could not remove the encryption entry of uid %d: %s" % (gone, e))
     groups = groups_load()
     if any(name in g["miembros"] for g in groups.values()):
         for g in groups.values():
@@ -728,7 +728,7 @@ def op_autologin(msg, who):
     except OSError:
         return {}
     if st.get("uid", 0) != 0 or st.get("perm", 0o644) & 0o022:
-        klog("authd: %s no es de uid 0 o lo pueden escribir otros: se ignora" % AUTOLOGIN_FILE)
+        klog("authd: %s is not owned by uid 0 or is writable by others: ignored" % AUTOLOGIN_FILE)
         return {}
     acc = users_load().get(name)
     if acc is None:
@@ -872,7 +872,7 @@ def answer(fd, msg, who):
     try:
         rep, run = respond(msg, who)
     except Exception as e:                      # A1: ninguna petición tira authd
-        klog("authd: error atendiendo a pid %s: %s: %s" % (who.get("pid"), type(e).__name__, e))
+        klog("authd: error serving pid %s: %s: %s" % (who.get("pid"), type(e).__name__, e))
         rep, run = {"error": tr("petición no válida")}, None
     if run is not None:
         try:
@@ -899,7 +899,7 @@ def main(argv):
         reap_workers()
         now = uptime_ms()
         for fd in [f for f, c in conns.items() if now >= c[1]]:
-            klog("authd: el proceso %s conectó y no envió nada en %d ms; se cierra" % (
+            klog("authd: process %s connected and sent nothing in %d ms; closing" % (
                 conns[fd][0].get("pid", "?"), RECV_MS))
             close(fd)
             del conns[fd]
@@ -924,7 +924,7 @@ def main(argv):
                     mine = sum(1 for c in conns.values() if c[0].get("uid") == uid)
                     if len(conns) >= MAX_CONNS or (type(uid) is int and uid >= USER_UID_MIN
                                                    and mine >= UID_CONNS):
-                        klog("authd: demasiadas conexiones (uid %s); se cierra la del proceso %s" % (uid, pid))
+                        klog("authd: too many connections (uid %s); closing the one from process %s" % (uid, pid))
                         close(fd)
                     else:
                         conns[fd] = (who, uptime_ms() + RECV_MS)

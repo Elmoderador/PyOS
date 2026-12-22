@@ -534,7 +534,10 @@ I18N_LANGS = {
 }
 I18N_ORDER = ["es-ES", "es-419", "en-US", "en-GB", "pt-PT", "pt-BR", "ca", "ca-AD",
               "ca-valencia", "eu", "gl", "de", "fr", "it"]
-I18N = {"ready": False, "lang": "es-ES", "domains": ["sistema"], "cat": {}, "easy": {},
+# 5.0.0: sin sys.idioma, inglés (hasta la 4.0.0, castellano; init conserva el castellano en los
+# sistemas que ya tenían cuentas). Los textos originales siguen en castellano: son las claves.
+I18N_DEFAULT = "en-US"
+I18N = {"ready": False, "lang": I18N_DEFAULT, "domains": ["sistema"], "cat": {}, "easy": {},
         "facil": False, "ids": {}}
 
 
@@ -559,8 +562,8 @@ def etc_conf():
 def _i18n_conf():
     """(idioma, lectura fácil) de /etc/pyos.conf."""
     vals = etc_conf()
-    lang = vals.get("sys.idioma", "es-ES")
-    return (lang if lang in I18N_LANGS else "es-ES"), vals.get("acc.lectura_facil") == "si"
+    lang = vals.get("sys.idioma", I18N_DEFAULT)
+    return (lang if lang in I18N_LANGS else I18N_DEFAULT), vals.get("acc.lectura_facil") == "si"
 
 
 def _i18n_ids(domain):
@@ -607,7 +610,7 @@ def i18n_init(domains=None, lang=None, facil=None):
     lang = c_lang if lang is None else lang
     facil = c_facil if facil is None else facil
     if lang not in I18N_LANGS:
-        lang = "es-ES"
+        lang = I18N_DEFAULT
     I18N["lang"], I18N["facil"] = lang, facil
     cat, easy = {}, {}
     chain = I18N_LANGS[lang][1]

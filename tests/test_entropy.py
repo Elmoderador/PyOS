@@ -47,5 +47,5 @@ def test_dos_arranques_dan_aleatoriedad_distinta_aunque_la_hal_no_ayude(monkeypa
     outs = [boot(img, ["rnd", "ls -l /var/lib", "halt"], timeout=60) for _ in range(2)]
     vals = [re.search(r"RND ([0-9a-f]{32})", o).group(1) for o in outs]
     assert vals[0] != vals[1]                    # la semilla persistente y el ruido de las IRQ
-    assert "primer arranque" in outs[0] and "primer arranque" not in outs[1]
+    assert "first boot" in outs[0] and "first boot" not in outs[1]
     assert "random-seed" in outs[1]

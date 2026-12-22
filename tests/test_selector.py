@@ -39,8 +39,40 @@ def test_detecta_distros_y_prefiere_shim():
 
 def test_sin_distros():
     assert selector.detect_linux(fake_fs({"fs0:": {}}), ["fs0:", "fs1:"]) == []
-    txt = selector.render(selector.pyos_entries(), 1)
-    assert "no se ha encontrado ninguna distribución" in txt and "> 2. PyOS Term" in txt
+    txt = selector.render(selector.pyos_entries(), 1)               # 5.0.0: sin idioma, inglés
+    assert "no installed Linux distribution was found" in txt and "> 2. PyOS Term" in txt
+    assert "Your rules." in txt                                     # el lema: marca para el QA
+
+
+def test_selector_en_el_idioma_del_sistema():
+    """5.0.0: la BIOS sale en el idioma que el kernel dejó en la ESP (state/lang)."""
+    from pyos.boot import bootmsg
+
+    class Esp(object):
+        def __init__(self, data):
+            self.data = data
+
+        def read(self, rel):
+            return self.data if rel == "state/lang" else None
+    assert bootmsg.lang_of(None) == "en-US" and bootmsg.lang_of(Esp(b"xx-YY\n")) == "en-US"
+    assert bootmsg.lang_of(Esp(b"es-ES\n")) == "es-ES"
+    t = bootmsg.texts("es-419")
+    txt = selector.render(selector.pyos_entries(t) + [selector.recovery_entry(t)], 1, "", t,
+                          bootmsg.NAMES["es-419"])
+    assert "Elige cómo arrancar PyOS" in txt and "terminal de administración" in txt
+    assert "PyOS (recuperación)" in txt and "Idioma: Español (Latinoamérica)" in txt
+    assert "Your rules." in txt
+    for code in bootmsg.BASE:                       # todas las tablas tienen todos los textos
+        tt = bootmsg.texts(code)
+        assert set(tt) == set(bootmsg.MSG["en"]), code
+        assert tt["failed"].count("%s") == 2 and tt["lang"].count("%s") == 1, code
+        assert tt["linux_note"].count("%s") == 2, code
+        w = max(24, len(tt["prev_title"]) + 1, len(tt["rec_title"]) + 1)
+        for line in ("   > 4. %-*s %s" % (w, tt["prev_title"], tt["prev_note"]),
+                     "   > 4. %-*s %s" % (w, tt["rec_title"], tt["rec_note"]),
+                     "  " + tt["choose"], "  " + tt["waiting"], "  " + tt["no_linux"],
+                     "  " + tt["lang"] % "Português (Portugal)"):
+            assert len(line) <= 78, (code, line)              # caben en 80 columnas
 
 
 def test_decodificador_de_teclas():
@@ -92,5 +124,34 @@ def test_firmware_vuelve_al_selector_si_falla_el_chainload(tmp_path):
         m.shutdown()
     out = con.transcript
     assert calls == ["fs1:\\EFI\\kali\\grubx64.efi"]
-    assert "No se pudo arrancar Kali Linux" in out and "Modo de arranque: PyOS Term" in out
+    assert "Could not start Kali Linux" in out and "Boot mode: PyOS Term" in out
     assert rc == firmware.EXIT_HALT
+
+
+def test_el_kernel_guarda_el_idioma_y_la_bios_lo_usa(tmp_path):
+    """5.0.0: en cada arranque el kernel deja sys.idioma en la ESP (state/lang); en el siguiente,
+    el selector sale en ese idioma. El registro técnico sigue en inglés."""
+    from pyos.boot import stage1
+    from pyos.hal import emulated
+    from pyos.tools import mkimage
+    img = str(tmp_path / "p.img")
+    mkimage.build(img, size_mb=8)
+    esp = stage1.EspDir(mkimage.esp_dir(img))
+    assert esp.read("state/lang") is None
+
+    def boot(steps, mode):
+        con = ScriptConsole(steps, timeout=30)
+        m = emulated.Machine(16 << 20, img, con)
+        try:
+            rc = stage1.boot(m, esp, mode)
+        finally:
+            m.shutdown()
+        return rc, con.transcript
+    rc, out = boot(["halt"], "term")                       # sin sys.idioma: es-ES, como libpy
+    assert esp.read("state/lang") == b"es-ES\n" and "firmware language set to es-ES" in out
+    rc, out = boot(["idioma de", "halt"], "term")         # el cambio se guarda al apagar
+    assert esp.read("state/lang") == b"de\n"
+    rc, out = boot([Raw(b"2", 0.3), "halt"], None)        # selector: Term con la tecla 2
+    assert "Wähle, wie PyOS startet" in out and "Sprache: Deutsch" in out
+    assert "Boot mode: PyOS Term" in out and "PyOS bootloader: jumping to kernel_main" in out
+    assert "firmware language set" not in out              # no ha cambiado: no se reescribe

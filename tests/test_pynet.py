@@ -144,5 +144,5 @@ def test_las_reglas_guardadas_se_aplican_al_arrancar():
     img = _image()
     add_files(img, {"/etc/pyos/firewall.rules": b"defecto entrada permitir\nin deny tcp port=2323\n"})
     out = boot(img, ["cortafuegos", "dmesg", "halt"], timeout=180)
-    assert "netd: cortafuegos: 1 reglas de /etc/pyos/firewall.rules" in out
+    assert "netd: firewall: 1 rules from /etc/pyos/firewall.rules" in out
     assert "bloquear entrada tcp puerto 2323" in out

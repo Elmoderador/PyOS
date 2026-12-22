@@ -1,0 +1,4 @@
+name: holajuego
+version: 1.0.0
+description: Juego de ejemplo del SDK de PyOS (API de juegos 1)
+depends:

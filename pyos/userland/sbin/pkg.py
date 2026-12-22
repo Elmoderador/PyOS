@@ -199,7 +199,13 @@ def parse_files(data, pos, meta):
 
 
 def local_path(path):
-    """Dónde se instala de verdad un fichero que el paquete declara en `path`."""
+    """Dónde se instala de verdad un fichero que el paquete declara en `path`.
+    5.0.0: /usr/share/x va a /usr/local/share/x, que es donde lo busca la ruta de respaldo del
+    kernel (fs/volumes.py); antes iba a /usr/local/usr/share/x y nadie lo encontraba (un .game o
+    una app de LOOK de un paquete opcional no aparecían). Lo ya instalado se quita igual: pkg
+    borra las rutas que guardó al instalar."""
+    if path.startswith("/usr/share/"):
+        return LOCAL + path[len("/usr"):]
     return LOCAL + path if path.startswith(SYSTEM_PREFIXES) else path
 
 

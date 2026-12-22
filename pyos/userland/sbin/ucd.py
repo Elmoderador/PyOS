@@ -178,7 +178,7 @@ def main(argv):
                 except OSError as e:
                     rep = {"error": str(e), "_code": E_FAIL}
                 except Exception as e:                   # ninguna petición tira ucd
-                    klog("ucd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                    klog("ucd: error handling a request: %s: %s" % (type(e).__name__, e))
                     rep = {"error": tr("petición no válida"), "_code": E_REQUEST}
             try:
                 chan_send(fd, svc_from_legacy(rep) if v1 else svc_legacy(rep))

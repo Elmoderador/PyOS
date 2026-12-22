@@ -42,7 +42,7 @@ def test_formato_de_paquete():
     assert blob.startswith(b"PYOSPKG 1\n") and blob.endswith(b"end\n")
     assert b"file /bin/a.py 9\nprint(1)\n\n" in blob
     pk = mkimage.build_packages()
-    assert "extras-1.0.0.pkg" in pk and "juegos-1.0.0.pkg" in pk
+    assert "extras-1.0.0.pkg" in pk and "juegos-1.1.0.pkg" in pk          # 5.0.0: juegos 1.1.0 (con .game)
 
 
 def test_pkg_instala_dependencias_usa_y_desinstala(image):
@@ -55,7 +55,7 @@ def test_pkg_instala_dependencias_usa_y_desinstala(image):
     assert "instalando dependencia extras" in out
     # 2.0: los paquetes del repositorio del sistema van firmados (PYOSPKG 2)
     assert "instalado extras 1.0.0 (5 ficheros, firma verificada" in out
-    assert "instalado juegos 1.0.0 (2 ficheros, firma verificada" in out
+    assert "instalado juegos 1.1.0 (4 ficheros, firma verificada" in out   # 5.0.0: + 2 .game
     assert "      1 a\n      2 b" in out
     assert "└── svc/" in out and "/etc/svc/logd.svc" in out
     assert "extras: 5 ficheros, 0 con diferencias" in out
@@ -75,12 +75,12 @@ def test_servicios(image):
     rc, out = boot(image, [
         "svc list", "sleep 2.5", "cat /var/log/kernel.log", *elevated("svc stop logd"), "svc list",
         *elevated("svc disable logd"), *elevated("svc start logd"), *elevated("svc start logd"), "cat /etc/svc/enabled", "halt"])
-    assert "svc: logd arrancado" in out
+    assert "svc: logd started" in out
     assert "activo:" in out and "parado" in out
     assert "PyOS " + VERSION in out or "kernel" in out                 # el log del kernel llegó al fichero
-    assert "deshabilitado en el arranque" in out and "ya está en marcha" in out
+    assert "disabled at boot" in out and "is already running" in out
     rc, out = boot(image, ["svc list", "halt"])
-    assert "svc: logd arrancado" not in out                   # persistió el 'disable'
+    assert "svc: logd started" not in out                   # persistió el 'disable'
 
 
 def test_dispositivos_y_admin(image):

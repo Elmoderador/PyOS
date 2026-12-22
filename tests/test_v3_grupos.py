@@ -13,6 +13,7 @@ from pyos.kernel import caps as C
 from pyos.kernel.errors import KError
 from pyos.kernel.fs.buffercache import BufferCache
 from pyos.kernel.fs.pyfs import BLOCK, PyFS
+from tests.sysfuzz import castellano
 from pyos.kernel.fs.vfs import O_CREAT, O_RDONLY, O_WRONLY, VFS, allowed
 from pyos.tools import mkimage
 
@@ -81,7 +82,7 @@ def main(argv):
 
 
 def test_un_programa_no_se_da_grupos_que_no_tiene():
-    from tests.sysfuzz import add_files
+    from tests.sysfuzz import add_files, castellano
     img = os.path.join(tempfile.mkdtemp(), "p.img")
     mkimage.build(img, size_mb=8)
     add_files(img, {"/tmp/grupo.py": GRUPO})
@@ -93,6 +94,7 @@ def test_un_programa_no_se_da_grupos_que_no_tiene():
 def test_grupo_compartido_entre_dos_cuentas():
     img = os.path.join(tempfile.mkdtemp(), "p.img")
     mkimage.build(img, size_mb=8, account=False)
+    castellano(img)                                   # 5.0.0: textos en castellano
     ANA, LUIS = b"ana@pyos:/home/ana# ", b"luis@pyos:/home/luis# "
 
     def login(name, pw):

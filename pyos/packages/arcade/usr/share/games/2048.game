@@ -1,0 +1,10 @@
+formato: 1
+id: 2048
+nombre: 2048
+descripcion: suma fichas hasta 2048
+tipo: terminal
+orden: /bin/2048.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

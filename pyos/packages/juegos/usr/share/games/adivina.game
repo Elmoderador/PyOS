@@ -1,0 +1,8 @@
+formato: 1
+id: adivina
+nombre: Adivina
+descripcion: adivina el número del 1 al 100
+tipo: terminal
+orden: /bin/adivina.py
+paquete: juegos
+puntuacion: no

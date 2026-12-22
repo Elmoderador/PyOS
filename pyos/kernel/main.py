@@ -141,7 +141,7 @@ class Kernel(ProcInfo):
                 self.gcpolicy.uninstall()       # en modo alojado, el proceso sigue después
         except PowerOffRequest as e:
             if e.args and e.args[0] == "reboot":
-                self.log("Reiniciando...", "warn")
+                self.log("Rebooting...", "warn")
                 return 1
             self.m.power_off()
             return 0
@@ -153,20 +153,20 @@ class Kernel(ProcInfo):
         self.log = KernelLog(self._screen, self.clock, quiet="quiet" in self.args)
         log = self.log
         info = m.info()
-        log("PyOS %s - kernel en Python, procesos sobre CPU virtual PVM" % VERSION)
-        log("plataforma: %s" % info.get("platform"))
+        log("PyOS %s - Python kernel, processes on the PVM virtual CPU" % VERSION)
+        log("platform: %s" % info.get("platform"))
         log("cpu: %s" % info.get("cpu"))
         log("cmdline: %s" % self.bi.cmdline)
         bad = hal_contract.check(m)
         if bad:
             raise KernelPanic("la HAL no cumple el contrato v%d: falta %s"
                               % (hal_contract.HAL_CONTRACT_VERSION, ", ".join(bad)), "hal")
-        log("hal: contrato v%d; opcionales: %s" % (hal_contract.HAL_CONTRACT_VERSION,
-                                                    ", ".join(hal_contract.capabilities(m)) or "ninguno"))
+        log("hal: contract v%d; optional: %s" % (hal_contract.HAL_CONTRACT_VERSION,
+                                                    ", ".join(hal_contract.capabilities(m)) or "none"))
         log("kernel: %d bytes sha256=%s" % (self.bi.kernel_size, self.bi.kernel_sha256[:16]))
 
         self.pmm = FrameAllocator(m.ram)
-        log("mm: %d marcos de 4 KiB (%d KiB), %d reservados, bitmap en %#x"
+        log("mm: %d 4 KiB frames (%d KiB), %d reserved, bitmap at %#x"
             % (self.pmm.nframes, m.ram.size // 1024, self.pmm.reserved, 0x1000))
 
         self.idt = IDT()
@@ -179,18 +179,18 @@ class Kernel(ProcInfo):
         self.sched = Scheduler(int(self.args.get("quantum", 5)))
         self.waits = WaitManager(self.sched, self.clock)
         self.ipc = ChannelRegistry(self)
-        log("sched: round-robin apropiativo, quantum=%d ticks, rodaja adaptativa (>= %d instrucciones)"
+        log("sched: preemptive round-robin, quantum=%d ticks, adaptive slice (>= %d instructions)"
             % (self.sched.quantum, SLICE_MIN))
 
         self.entropy = EntropyPool(self.clock)
         self.entropy.add(m.random_bytes(64), "hal")
         self.entropy.hw_fn = getattr(m, "hw_random", None)       # 3.0: RDRAND / EFI_RNG
         if self.entropy.from_hardware(64) is not None:
-            log("entropía: fuente de hardware %s" % self.entropy.hardware)
+            log("entropy: hardware source %s" % self.entropy.hardware)
         else:
             why = getattr(m, "hw_random_note", None)
-            log("entropía: SIN fuente de hardware (%s): no se podrá cifrar el volumen de datos"
-                % (why or "ni RDRAND ni EFI_RNG_PROTOCOL"))
+            log("entropy: NO hardware source (%s): the data volume cannot be encrypted"
+                % (why or "neither RDRAND nor EFI_RNG_PROTOCOL"))
         self.devices = DeviceManager(log)
         self.disk = IoDisk(m.disk)
         self.tty = TTY(self, m.console, getattr(m, "uart", None))
@@ -202,7 +202,7 @@ class Kernel(ProcInfo):
             self.kbd.clock = self.m.clock
             self.devices.register(self.kbd)
         for dev in (NullDevice(), ZeroDevice(),
-                    RandomDevice(self.entropy.random_bytes, "depósito de entropía del kernel"),
+                    RandomDevice(self.entropy.random_bytes, "kernel entropy pool"),
                     DiskDevice(self.disk, self)):
             self.devices.register(dev)
 
@@ -231,9 +231,9 @@ class Kernel(ProcInfo):
         self.tty.on_raw_input = self.gfx.notify
         nic = getattr(m, "nic", None)
         if nic is None or self.args.get("net", "dhcp") == "off":
-            log("net: sin tarjeta de red (%s); solo loopback 127.0.0.1" % (
-                getattr(m, "nic_error", "") or ("desactivada con net=off" if nic is not None
-                                                 else "no hay tarjeta soportada")))
+            log("net: no network card (%s); loopback 127.0.0.1 only" % (
+                getattr(m, "nic_error", "") or ("disabled with net=off" if nic is not None
+                                                 else "no supported card")))
             nic = NullNIC()
         self.net = KernelNet(self, nic, self.args)
         self.intc.request_irq(10, self._entropy_irq(10, self.net.interrupt), "net0",
@@ -242,9 +242,9 @@ class Kernel(ProcInfo):
         if self.linux.bridge is not None:
             self.intc.request_irq(11, self.linux.interrupt, "linux-bridge", self.linux.poll)
             li = self.linux.available()
-            log("linux: subsistema disponible (%s, %s)" % (li.get("distro"), li.get("kernel")))
+            log("linux: subsystem available (%s, %s)" % (li.get("distro"), li.get("kernel")))
         else:
-            log("linux: subsistema no disponible (sin kernel Linux debajo)")
+            log("linux: subsystem not available (no Linux kernel underneath)")
 
         boot = getattr(self.bi, "boot", None) or {}
         self.boot = boot
@@ -265,11 +265,11 @@ class Kernel(ProcInfo):
             self.bcache = BufferCache(self.disk, self.bi.fs_lba, BLOCK, nblocks)
         self.rootfs = PyFS(self.bcache, m.wall)
         if not self.rootfs.was_clean:
-            log("pyfs: el volumen no se desmontó limpiamente, ejecutando fsck", "warn")
+            log("pyfs: the volume was not unmounted cleanly, running fsck", "warn")
             log("fsck: %s" % self.rootfs.fsck(repair=True), "warn")
         self._next_writeback = self.m.clock() + WRITEBACK_S
         st = self.rootfs.statfs()
-        log("pyfs: datos montados en / (%d/%d bloques libres)" % (st["free_blocks"], st["blocks"]))
+        log("pyfs: data mounted on / (%d/%d blocks free)" % (st["free_blocks"], st["blocks"]))
         self.vfs = VFS()
         # 3.0: sucesos de seguridad; las denegaciones de permisos de ficheros también van aquí
         self.audit = Audit(self.clock, lambda msg: self.log(msg))
@@ -283,11 +283,11 @@ class Kernel(ProcInfo):
             self.syscache = BufferCache(self.sysdisk, 0, BLOCK, sv["nblocks"])
             self.sysfs = PyFS(self.syscache, m.wall, readonly=True)
             mount_v2(self.vfs, self.rootfs, self.sysfs)
-            log("sistema: conjunto %s, PyOS %s (%s), solo lectura, verity %s..."
+            log("system: set %s, PyOS %s (%s), read-only, verity %s..."
                 % (boot.get("set_name"), boot.get("version"), boot.get("channel"),
                    sv["root"].hex()[:16]))
             if boot.get("trial"):
-                log("sistema: ARRANQUE DE PRUEBA de una actualización; lo confirma init (D17)", "warn")
+                log("system: TRIAL BOOT of an update; init confirms it (D17)", "warn")
             self._load_pvmcode(log)
             try:
                 self.file_caps = caps.parse_filecaps(
@@ -302,8 +302,9 @@ class Kernel(ProcInfo):
         try:
             self.kcfs.load_previous(self)               # 4.0: informe del pánico anterior (ESP)
         except Exception as e:                          # la ESP no es imprescindible para arrancar
-            log("kcfs: no se pudo leer el informe anterior: %s" % e, "warn")
+            log("kcfs: could not read the previous report: %s" % e, "warn")
         self._seed_load()
+        self._sync_boot_lang()
 
         self.image_loader = ImageLoader(self.vfs, self.pmm, self.loader, self.builtins, self.idt,
                                         self._new_account, self._nested_syscall, self.log)
@@ -341,7 +342,7 @@ class Kernel(ProcInfo):
                                   "anterior)» en el menú o reinstala PyOS" % e.args[1],
                                   "almacenamiento")
             raise
-        log("init: lanzado %s (pid 1)" % init)
+        log("init: started %s (pid 1)" % init)
         try:
             wd = float(self.args.get("uc.watchdog", 600))
         except ValueError:
@@ -359,7 +360,7 @@ class Kernel(ProcInfo):
                 alive = [p for p in self.procs.values() if p.state != ZOMBIE]
                 if not alive or self.clock() > self.halt_deadline:
                     if alive:
-                        self.log("halt: %d procesos no terminaron a tiempo" % len(alive), "warn")
+                        self.log("halt: %d processes did not exit in time" % len(alive), "warn")
                     return self._shutdown()
             p = sched.pick()
             if p is None:
@@ -397,7 +398,7 @@ class Kernel(ProcInfo):
             self.send_signal(p, SIGSEGV)
             return -syscalls.EFAULT
         except OutOfMemory:
-            self.log("oom: memoria agotada, matando pid %d (%s)" % (p.pid, p.name), "err")
+            self.log("oom: out of memory, killing pid %d (%s)" % (p.pid, p.name), "err")
             self.send_signal(p, SIGKILL)
             return -ENOMEM
         except MapError:
@@ -405,7 +406,7 @@ class Kernel(ProcInfo):
         except (TypeError, ValueError, OverflowError):
             return -syscalls.EINVAL
         except Exception:
-            self.log("Oops en syscall %s (pid %d):\n%s" % (entry[0], p.pid, traceback.format_exc()), "err")
+            self.log("Oops in syscall %s (pid %d):\n%s" % (entry[0], p.pid, traceback.format_exc()), "err")
             self.kcfs.oops("syscall", entry[0], sys.exc_info()[1], p.pid, self.clock())
             self.send_signal(p, SIGKILL)
             return -syscalls.EFAULT
@@ -485,7 +486,7 @@ class Kernel(ProcInfo):
         try:
             self.rootfs.sync()
         except (KError, OSError) as e:
-            self.log("pyfs: no se pudo escribir la caché: %s" % (e,), "err")
+            self.log("pyfs: could not write the cache: %s" % (e,), "err")
             return 0
         return n
 
@@ -494,10 +495,10 @@ class Kernel(ProcInfo):
 
     def power_button(self):
         if self.halt_cmd:
-            self.log("acpi: segunda pulsación, apagado inmediato", "warn")
+            self.log("acpi: second press, immediate power off", "warn")
             self.halt_deadline = 0
             return
-        self.log("acpi: botón de encendido pulsado", "warn")
+        self.log("acpi: power button pressed", "warn")
         self.request_halt("poweroff")
 
     def _ctrl_alt_del(self):
@@ -526,7 +527,7 @@ class Kernel(ProcInfo):
             p = self.spawn(init, SAK_PATH, [SAK_PATH] + who, fds, uid=0, newsid=True,
                            caps=[caps.AUTH, caps.PROC_ADMIN, caps.POWER, caps.DISPLAY])
         except KError as e:
-            self.log("teclado: Ctrl+Alt+Supr sin pantalla segura (%s): reinicio" % (e,), "warn")
+            self.log("keyboard: Ctrl+Alt+Del without a secure screen (%s): reboot" % (e,), "warn")
             self.request_halt("reboot")
             return
         tty.secure_begin(p.pid)
@@ -578,11 +579,11 @@ class Kernel(ProcInfo):
             self.loader.prebuilt = pvmcache.Prebuilt.parse(
                 lambda off, n: fs.read(ino, off, n), size)
         except KError:
-            log("pvmcode: el sistema no trae código precompilado; se compilará al abrir", "warn")
+            log("pvmcode: the system has no precompiled code; programs compile on open", "warn")
         except (ValueError, UnicodeDecodeError) as e:
-            log("pvmcode: no se usa (%s); se compilará al abrir" % e, "warn")
+            log("pvmcode: not used (%s); programs compile on open" % e, "warn")
         else:
-            log("pvmcode: %d programas precompilados (ABI %d)"
+            log("pvmcode: %d precompiled programs (ABI %d)"
                 % (len(self.loader.prebuilt.index), pvmcache.PVMC_ABI))
 
     QUOTAS = "/etc/pyos/quotas"
@@ -602,7 +603,7 @@ class Kernel(ProcInfo):
             return self._pkgkeys
         self._pkgkeys_key, self._pkgkeys = key, {}
         if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
-            self.log("paquetes: %s no es solo de root; no se confía en ninguna clave de terceros"
+            self.log("packages: %s is not root-only; no third-party key is trusted"
                      % self.PKGKEYS, "warn")
             return {}
         try:
@@ -612,7 +613,7 @@ class Kernel(ProcInfo):
             finally:
                 of.close()
         except (KError, UnicodeDecodeError) as e:
-            self.log("paquetes: no se pudo leer %s: %s" % (self.PKGKEYS, e), "warn")
+            self.log("packages: could not read %s: %s" % (self.PKGKEYS, e), "warn")
         return self._pkgkeys
 
     def parse_quotas(self, text):
@@ -631,7 +632,7 @@ class Kernel(ProcInfo):
         except KError:
             return
         if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
-            self.log("almacenamiento: %s no es solo de root; cuotas ignoradas" % self.QUOTAS, "warn")
+            self.log("storage: %s is not root-only; quotas ignored" % self.QUOTAS, "warn")
             return
         try:
             of = self.vfs.open(self.QUOTAS, O_RDONLY)
@@ -640,9 +641,9 @@ class Kernel(ProcInfo):
             finally:
                 of.close()
             self.rootfs.set_quotas(q)
-            self.log("almacenamiento: %d cuotas por usuario" % len(q))
+            self.log("storage: %d per-user quotas" % len(q))
         except (KError, UnicodeDecodeError) as e:
-            self.log("almacenamiento: no se pudo leer %s: %s" % (self.QUOTAS, e), "warn")
+            self.log("storage: could not read %s: %s" % (self.QUOTAS, e), "warn")
 
     def _app_ceiling(self, path, cwd):
         """4.0.0: techo de capacidades del programa según /etc/pyos/apps.policy (o None). Se
@@ -658,7 +659,7 @@ class Kernel(ProcInfo):
             self._app_policy_key = key
             self.app_policy = {}
             if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
-                self.log("seguridad: %s no es solo de root; políticas por aplicación ignoradas"
+                self.log("security: %s is not root-only; per-app policies ignored"
                          % caps.APP_POLICY, "warn")
             else:
                 try:
@@ -669,11 +670,11 @@ class Kernel(ProcInfo):
                         of.close()
                     warns = []
                     self.app_policy = caps.parse_apppolicy(text, warns)
-                    self.log("seguridad: %d políticas por aplicación" % len(self.app_policy))
+                    self.log("security: %d per-app policies" % len(self.app_policy))
                     for n, why in warns[:20]:
-                        self.log("seguridad: %s, línea %d: %s" % (caps.APP_POLICY, n, why), "warn")
+                        self.log("security: %s, line %d: %s" % (caps.APP_POLICY, n, why), "warn")
                 except (KError, UnicodeDecodeError) as e:
-                    self.log("seguridad: no se pudo leer %s: %s" % (caps.APP_POLICY, e), "warn")
+                    self.log("security: could not read %s: %s" % (caps.APP_POLICY, e), "warn")
         if not self.app_policy:
             return None
         try:
@@ -725,7 +726,7 @@ class Kernel(ProcInfo):
             return
         self.halt_cmd = cmd
         self.halt_deadline = self.clock() + HALT_TIMEOUT
-        self.log("halt: solicitado '%s', terminando procesos" % cmd, "warn")
+        self.log("halt: '%s' requested, terminating processes" % cmd, "warn")
         for p in list(self.procs.values()):
             self.send_signal(p, SIGKILL)
 
@@ -738,6 +739,42 @@ class Kernel(ProcInfo):
             return handler()
         return irq
 
+    BOOT_LANGS = ("es-ES", "es-419", "en-US", "en-GB", "pt-PT", "pt-BR", "ca", "ca-AD",
+                  "ca-valencia", "eu", "gl", "de", "fr", "it")
+
+    def _sync_boot_lang(self):
+        """5.0.0: deja en la ESP (state/lang) el idioma del sistema (sys.idioma de /etc/pyos.conf;
+        sin él, es-ES, como libpy) para que la BIOS (selector y etapa 1) salga en ese idioma
+        en el próximo arranque. Solo escribe si ha cambiado; sin ESP no hace nada."""
+        esp = getattr(self.m, "esp", None)
+        lang, sec = "en-US", ""
+        try:
+            of = self.vfs.open("/etc/pyos.conf", O_RDONLY)
+            try:
+                text = of.read(65536).decode("utf-8", "replace")
+            finally:
+                of.close()
+            for line in text.splitlines():
+                line = line.split("#", 1)[0].strip()
+                if line.startswith("[") and line.endswith("]"):
+                    sec = line[1:-1].strip()
+                elif "=" in line and sec == "sys" and line.split("=", 1)[0].strip() == "idioma":
+                    lang = line.split("=", 1)[1].strip()
+        except KError:
+            pass
+        if lang not in self.BOOT_LANGS:
+            lang = "en-US"                          # 5.0.0: el idioma por defecto (libpy)
+        self.boot_lang = lang                       # la pantalla de pánico (KCFS) sale en él
+        if esp is None:
+            return
+        try:
+            old = esp.read("state/lang")
+            if old is None or old.strip() != lang.encode():
+                esp.write("state/lang", lang.encode() + b"\n")
+                self.log("boot: firmware language set to %s" % lang)
+        except Exception as e:                      # la ESP no es imprescindible para arrancar
+            self.log("boot: could not save the firmware language: %s" % e, "warn")
+
     def _seed_load(self):
         """Mezcla la semilla guardada y la sustituye en el acto (nunca se usa dos veces)."""
         try:
@@ -747,7 +784,7 @@ class Kernel(ProcInfo):
             finally:
                 of.close()
         except KError:
-            self.log("entropía: sin semilla guardada (primer arranque)")
+            self.log("entropy: no saved seed (first boot)")
         self._seed_save()
 
     def _seed_save(self):
@@ -763,18 +800,19 @@ class Kernel(ProcInfo):
             finally:
                 of.close()
         except KError as e:
-            self.log("entropía: no se pudo guardar la semilla: %s" % (e,), "warn")
+            self.log("entropy: could not save the seed: %s" % (e,), "warn")
 
     def _shutdown(self):
         self._seed_save()
-        self.log("halt: sincronizando y desmontando sistemas de archivos", "warn")
+        self._sync_boot_lang()                      # un cambio de idioma se ve ya en el próximo arranque
+        self.log("halt: syncing and unmounting file systems", "warn")
         self.rootfs.unmount()
         self.m.disk.flush()
         self.intc.cli()
         if self.halt_cmd == "reboot":
-            self.log("Reiniciando...", "warn")
+            self.log("Rebooting...", "warn")
             return 1
-        self.log("Sistema detenido.", "warn")
+        self.log("System halted.", "warn")
         return 0
 
     def _panic_screen(self, msg):

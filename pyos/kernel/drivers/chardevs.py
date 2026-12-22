@@ -29,14 +29,14 @@ class _RandomOps(_NullOps):
 
 
 class NullDevice(CharDevice):
-    name, major, minor, description = "null", 1, 3, "sumidero"
+    name, major, minor, description = "null", 1, 3, "sink"
 
     def open(self, flags):
         return _NullOps()
 
 
 class ZeroDevice(CharDevice):
-    name, major, minor, description = "zero", 1, 5, "fuente de ceros"
+    name, major, minor, description = "zero", 1, 5, "source of zeros"
 
     def open(self, flags):
         return _ZeroOps()
@@ -77,7 +77,7 @@ class _DiskOps(FileOps):
 
 
 class DiskDevice(CharDevice):
-    name, major, minor, description = "hda", 3, 0, "disco ATA (acceso crudo, solo lectura)"
+    name, major, minor, description = "hda", 3, 0, "ATA disk (raw access, read-only)"
 
     def __init__(self, disk, kernel=None):
         self.disk = disk

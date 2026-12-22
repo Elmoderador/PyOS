@@ -12,8 +12,8 @@ authors:
 repository-code: "https://github.com/Elmoderador/PyOS"
 url: "https://github.com/Elmoderador/PyOS"
 license: Apache-2.0
-version: "4.0.0"
-date-released: "2026-12-08"
+version: "5.0.0"
+date-released: "2026-12-22"
 keywords:
   - operating system
   - osdev

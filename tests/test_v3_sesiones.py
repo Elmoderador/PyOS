@@ -170,7 +170,7 @@ def test_modo_recuperacion_restablece_la_contrasena_de_un_administrador():
              Expect("Repite", "otraclave222\r")] + login("ana", "claveuno1234") + login("ana", "otraclave222") + \
         ["pysecurity sucesos", "halt"]
     rc, out = boot(img, steps, prompt=b"ana@pyos:/root# ", mode="recuperacion")
-    assert "Modo de arranque: PyOS Term (recuperación)" in out
+    assert "Boot mode: PyOS Term (recovery)" in out
     assert "Contraseña cambiada" in out
     assert "usuario o contraseña incorrectos" in out                # la vieja ya no vale
     assert "contraseña de ana restablecida en el modo recuperación" in out.split("# pysecurity sucesos", 1)[1]

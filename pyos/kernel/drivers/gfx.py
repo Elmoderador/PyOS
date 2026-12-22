@@ -518,6 +518,9 @@ class Gfx(object):
         self.sh = Shadow(fb.width, fb.height)
         self.p = Painter(self.sh)
         self.owner = p.pid
+        kbd = getattr(self.k, "kbd", None)
+        if kbd is not None:
+            kbd.mods = True                 # 5.0.0: Ctrl/Alt/Mayús/Super + flechas, con su secuencia
         con = getattr(self.m, "console", None)
         if con is not None:
             con.suspended = True
@@ -530,11 +533,11 @@ class Gfx(object):
         self.cur_at = None
         self.zoom = (1, 1)
         self._cursor_shape(1)
-        self.k.log("gfx: pantalla para pid %d — %s %dx%d, copia %s, ratón %s" % (
+        self.k.log("gfx: screen for pid %d — %s %dx%d, copy %s, mouse %s" % (
             p.pid, getattr(fb, "desc", "?"), fb.width, fb.height,
-            "rápida" if getattr(fb, "fast", False) else
-            "lenta (%s)" % (getattr(fb, "why_slow", "") or "?"),
-            self._mouse_desc() if self.mouse_ok else "no disponible"))
+            "fast" if getattr(fb, "fast", False) else
+            "slow (%s)" % (getattr(fb, "why_slow", "") or "?"),
+            self._mouse_desc() if self.mouse_ok else "not available"))
         if opts is not None:
             try:
                 return self.configure(opts)
@@ -543,7 +546,7 @@ class Gfx(object):
         return self.info()
 
     def _mouse_desc(self):
-        return "PS/2 con rueda" if getattr(self.m.mouse, "wheel", False) else "PS/2"
+        return "PS/2 with wheel" if getattr(self.m.mouse, "wheel", False) else "PS/2"
 
     def info(self):
         fb = self.fb
@@ -579,13 +582,16 @@ class Gfx(object):
             if mouse is not None and self.mouse_ok:
                 mouse.mouse_disable(self.m.clock)
             self.owner = None
+            kbd = getattr(self.k, "kbd", None)
+            if kbd is not None:
+                kbd.mods = False            # en la consola de texto, las secuencias de siempre
             self.secure_pid = None
             self.expose = False
             self.waiter = None
             restore = getattr(self.m, "text_console_restore", None)
             if restore is not None:
                 restore()
-            self.k.log("gfx: pantalla devuelta a la consola de texto")
+            self.k.log("gfx: screen returned to the text console")
 
     def release(self, pid):
         if self.secure_pid == pid:

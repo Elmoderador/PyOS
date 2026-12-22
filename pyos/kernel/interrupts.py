@@ -74,7 +74,7 @@ class InterruptController(object):
                     except Exception:
                         pass
                 if c <= 3 or c % 1000 == 0:
-                    self.log("Oops en la IRQ %d (%s), %d veces: %s: %s" % (
+                    self.log("Oops in IRQ %d (%s), %d times: %s: %s" % (
                         irq, self.idt.names[IRQ_BASE + irq], c, type(e).__name__, str(e)[:100]), "err")
         return n
 

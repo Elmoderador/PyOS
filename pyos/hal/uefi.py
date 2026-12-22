@@ -392,7 +392,7 @@ def _find_pm_base(pci):
             pass
         b = edk2.readio(base + 8, 4) & 0xFFFFFF
         if a != b and a not in (0xFFFFFF, 0):
-            return base, "sondeo de puerto"
+            return base, "port probe"
     return None, None
 
 
@@ -602,7 +602,7 @@ class Machine(object):
             cpu = "?"
         return {"platform": "hardware real sobre UEFI (sin sistema operativo)",
                 "cpu": cpu,
-                "timer": "ACPI PM timer en puerto %#x (%s)" % (self.pm_base + 8, self.timer_how),
+                "timer": "ACPI PM timer at port %#x (%s)" % (self.pm_base + 8, self.timer_how),
                 "pci": ["%02x:%02x.%d %04x:%04x clase %06x" % p for p in self.pci],
                 "firmware": "UEFI (drivers liberados: %s)" % (", ".join(self.released) or "ninguno"),
                 "uart": "COM1 0x3F8" if self.uart.present else "sin UART",

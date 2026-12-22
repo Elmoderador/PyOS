@@ -17,7 +17,8 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from uefi_smoke import VM, read_ppm  # noqa: E402
+from uefi_smoke import VM, read_ppm, SELECTOR, TERM_MODE, RECOVERY_MODE, HALTED, GFX_SCREEN, seen  # noqa: E402
+import uefi_smoke as us_  # noqa: E402
 
 IMG = sys.argv[1] if len(sys.argv) > 1 else "build/uefi/pyos-uefi.img"
 OUTDIR = os.environ.get("PYOS_SMOKE_OUT", "build/uefi")
@@ -71,24 +72,25 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         disk = os.path.join(d, "disk.img")
         shutil.copy(IMG, disk)
+        us_.spanish(disk)        # 5.0.0: estos textos se comprueban en castellano
 
         # ---------------------------------------------------------------- 1) Term
         vm = VM(disk, d)
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         menu = vm.log.decode("utf-8", "replace")
         assert "PyOS (recuperación)" in menu, "falta la entrada de recuperación"
         vm.send_raw(b"2")
-        vm.expect("Modo de arranque: PyOS Term")
-        answer(vm, "Nombre (min", "ana")
-        answer(vm, "Contrase", "claveuno1234")
-        answer(vm, "Repite", "claveuno1234")
+        vm.expect(TERM_MODE)
+        answer(vm, us_.ACCOUNT_NAME, "ana")
+        answer(vm, us_.PASSWORD, "claveuno1234")
+        answer(vm, us_.REPEAT, "claveuno1234")
         vm.expect(ANA, 1800)
         # 3.0: el cifrado es opcional y experimental: se activa a mano, con un aviso
         vm.send("usuarios cifrado")
         vm.expect(ANA, 900)
         vm.send("usuarios cifrar")
         vm.expect("EXPERIMENTAL", 900)
-        answer(vm, "Contrase", "claveuno1234")
+        answer(vm, us_.PASSWORD, "claveuno1234")
         vm.expect("escribe su primer grupo", 1800)
         keys = REC.findall(vm.log.decode("utf-8", "replace"))
         assert keys, "no se enseñó la clave de recuperación"
@@ -100,7 +102,7 @@ def main():
             vm.send(cmd)
             vm.expect(ANA, 900)
         vm.send("elevar svc start httpd")
-        answer(vm, "Contrase", "claveuno1234")
+        answer(vm, us_.PASSWORD, "claveuno1234")
         vm.expect(ANA, 900)
         for cmd in ["wget http://127.0.0.1/estado -O /home/ana/e.html", "pysecurity"]:
             vm.send(cmd)
@@ -108,30 +110,30 @@ def main():
         vm.send("usuarios crear luis")
         answer(vm, "nueva", "clavedos1234")
         answer(vm, "Rep", "clavedos1234")
-        answer(vm, "Contrase", "claveuno1234")
+        answer(vm, us_.PASSWORD, "claveuno1234")
         vm.expect(ANA, 900)
         vm.send("exit")                                   # cerrar sesión -> login
-        answer(vm, "Usuario: ", "luis")
-        answer(vm, "Contrase", "mal")
+        answer(vm, us_.USER, "luis")
+        answer(vm, us_.PASSWORD, "mal")
         vm.expect("usuario o contraseña incorrectos", 600)
-        answer(vm, "Usuario: ", "luis")
-        answer(vm, "Contrase", "clavedos1234")
+        answer(vm, us_.USER, "luis")
+        answer(vm, us_.PASSWORD, "clavedos1234")
         vm.expect(LUIS, 900)
         for cmd in ["usuarios yo", "cat /home/ana/mio.txt", "kill 1", "pysecurity sucesos"]:
             vm.send(cmd)
             vm.expect(LUIS, 900)
-        if b"volumen de datos cifrado entero" not in vm.log:
-            vm.expect("volumen de datos cifrado entero", 3600)
+        if not seen(vm.log, (b"data volume fully encrypted", b"volumen de datos cifrado entero")):
+            vm.expect(("data volume fully encrypted", "volumen de datos cifrado entero"), 3600)
         vm.send("usuarios cifrado")
         vm.expect(LUIS, 900)
         print("\n=== datos cifrados tras %.0f s ===" % (time.time() - t0))
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 600)
+        vm.expect(HALTED, 600)
         vm.wait_exit()
         log1 = vm.log.decode("utf-8", "replace")
-        assert "entropía: fuente de hardware " in log1, "la VM no dio entropía de hardware"
+        assert seen(log1, ("entropy: hardware source ", "entropía: fuente de hardware ")), "la VM no dio entropía de hardware"
         assert "EXPERIMENTAL" in log1.split("# usuarios cifrado", 1)[1].split("# usuarios cifrar", 1)[0]
-        assert "clave del volumen con entropía de " in log1
+        assert us_.seen(log1, ("volume key with entropy from ", "clave del volumen con entropía de "))
         assert "capacidades: ipc.register:*, lx, power" in log1
         assert "necesita la capacidad svc.admin" in log1
         assert "cat: /etc/pyos/users: Permission denied" in log1 or "Permission denied" in log1.split("cat /etc/pyos/users", 1)[1][:200]
@@ -145,11 +147,11 @@ def main():
 
         # ---------------------------------------------------------------- 2) LOOK
         vm = VM(disk, d)
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         vm.sendkeys("1")
         answer(vm, "Contraseña o clave: ", "clavedos1234")       # 3.0: luis también abre los datos
-        vm.expect("cifrado: abierto con la cuenta u1001", 900)
-        vm.expect("gfx: pantalla para", 900)              # la pantalla de login
+        vm.expect(("crypt: opened with account u1001", "cifrado: abierto con la cuenta u1001"), 900)
+        vm.expect(GFX_SCREEN, 900)              # la pantalla de login
         vm.pause(15)
         shot = os.path.join(d, "login.ppm")
         vm.monitor("screendump " + shot)
@@ -161,7 +163,7 @@ def main():
         vm.pause(3)
         vm.sendkeys("claveuno1234\n")
         vm.expect("sesión abierta: ana", 900)
-        vm.expect("gfx: pantalla para", 900)              # LOOK de ana
+        vm.expect(GFX_SCREEN, 900)              # LOOK de ana
         vm.pause(30)
         shot = os.path.join(d, "look.ppm")
         vm.monitor("screendump " + shot)
@@ -170,7 +172,7 @@ def main():
         w, h, px = read_ppm(shot)
         assert px(6, h - 8) == (0x10, 0xB9, 0x81), "LOOK no dibujó la barra de tareas"
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 600)
+        vm.expect(HALTED, 600)
         vm.wait_exit()
         print("\n=== arranque 2 (LOOK) OK tras %.0f s ===" % (time.time() - t0))
 
@@ -178,23 +180,23 @@ def main():
         old_slots = esp_slots(disk)                       # la entrada de ana antes de cambiarla
         assert "u1000" in old_slots and "u1001" in old_slots
         vm = VM(disk, d)
-        vm.expect("Esperando tu elecci")
+        vm.expect(SELECTOR)
         n = entry_number(vm.log.decode("utf-8", "replace"), "PyOS (recuperación)")
         vm.send_raw(n.encode())
-        vm.expect("Modo de arranque: PyOS Term (recuperación)")
+        vm.expect(RECOVERY_MODE)
         answer(vm, "Contraseña o clave: ", recovery)       # olvidó la contraseña: la clave
-        vm.expect("cifrado: abierto con la clave de recuperación", 900)
+        vm.expect(("crypt: opened with the recovery key", "cifrado: abierto con la clave de recuperación"), 900)
         answer(vm, "Administrador: ", "ana")
         answer(vm, "nueva (m", "otraclave222")
-        answer(vm, "Repite", "otraclave222")
+        answer(vm, us_.REPEAT, "otraclave222")
         vm.expect("Contraseña cambiada", 600)
-        answer(vm, "Usuario: ", "ana")
-        answer(vm, "Contrase", "otraclave222")
+        answer(vm, us_.USER, "ana")
+        answer(vm, us_.PASSWORD, "otraclave222")
         vm.expect(ANA, 900)
         vm.send("pysecurity sucesos")
         vm.expect(ANA, 900)
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 600)
+        vm.expect(HALTED, 600)
         vm.wait_exit()
         log3 = vm.log.decode("utf-8", "replace")
         assert "contraseña de ana restablecida en el modo recuperación" in log3

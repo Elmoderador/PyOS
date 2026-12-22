@@ -12,5 +12,6 @@
  "ratón: %s  — mueve el ratón, una tecla sale": "mouse: %s  — mueve el mouse, una tecla sale",
  "uso: edit FICHERO": "uso: edit ARCHIVO",
  "uso: grep PATRÓN [FICHERO]": "uso: grep PATRÓN [ARCHIVO]",
+ "«id» no válido o distinto del nombre del fichero": "«id» no válido o distinto del nombre del archivo",
  "↑/↓ elegir · Intro jugar · número directo · Q salir": "↑/↓ elegir · Enter jugar · número directo · Q salir"
 }

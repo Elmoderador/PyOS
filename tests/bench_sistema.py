@@ -3,7 +3,7 @@
     python3 tests/bench_sistema.py [repeticiones]       (por defecto 3)
 
 Arranca una imagen nueva hasta el escritorio de LOOK y anota, en cada repetición:
-  - look_ms: lo que LOOK dice en su registro («escritorio listo en N ms»), reloj de la máquina;
+  - look_ms: lo que LOOK dice en su registro («look: desktop ready in N ms»; «escritorio listo en N ms» antes de 5.0.0), reloj de la máquina;
   - pared_s: segundos reales desde encender hasta ese mensaje;
   - sondeos: veces que el ejecutor sondeó las interrupciones (intc.polls) hasta ese momento;
   - instr: instrucciones de la PVM de todos los procesos vivos (las de /proc/stat).
@@ -23,7 +23,7 @@ from pyos.tools import mkimage                      # noqa: E402
 import tests.conftest  # noqa: E402,F401  (cuenta de pruebas con entrada automática, como en pytest)
 from tests.lookdriver import LookSession            # noqa: E402
 
-LISTO = re.compile(r"escritorio listo en (\d+) ms")
+LISTO = re.compile(r"(?:look: desktop ready in|escritorio listo en) (\d+) ms")
 
 
 def una_vez():

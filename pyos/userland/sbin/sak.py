@@ -86,7 +86,7 @@ def main(argv):
     try:
         ui = open_ui()
     except OSError as e:
-        klog("sak: no se puede abrir la pantalla segura: %s" % e)
+        klog("sak: cannot open the secure screen: %s" % e)
         return 1
     try:
         while True:

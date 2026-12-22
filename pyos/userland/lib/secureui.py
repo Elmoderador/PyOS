@@ -6,6 +6,12 @@
 #   ui.ask(..., acciones=[("f2", etiqueta, valor), ...]) -> además {"_accion": valor} si se
 #       pulsa esa tecla (3.1.0: «F2 · Entrar como invitado» en login). Sin acciones, como antes.
 #   ui.notice(texto)
+# 5.0.0 (aditivo):
+#   ui.ask(..., values={clave: texto}) -> campos con un valor inicial; lo primero que se teclea en
+#       un campo así lo sustituye (Intro lo acepta tal cual). login: el último usuario.
+#   ui.ask(..., reveal=True) -> F3 muestra u oculta los campos ocultos (nunca empiezan visibles).
+#   ui.choose(título, líneas, [etiqueta, ...], sel) -> índice elegido, o None (Esc). Flechas
+#       arriba/abajo, número (1-9) e Intro.
 # Solo teclado: Intro acepta (o pasa al campo siguiente), Tab cambia de campo, Esc cancela.
 FIELD_MAX = 64
 # 3.0: el kernel pone esta marca en la entrada de quien tiene la consola en modo seguro cuando se
@@ -26,8 +32,8 @@ _FKEYS = {"OP": "f1", "OQ": "f2", "OR": "f3", "OS": "f4"}
 
 
 def _keys_text(data):
-    """Bytes de teclado -> lista de teclas: "enter", "tab", "esc", "bs", "f1".."f4" o un
-    carácter. Las demás secuencias (flechas...) se ignoran."""
+    """Bytes de teclado -> lista de teclas: "enter", "tab", "esc", "bs", "f1".."f4", "up",
+    "down" (5.0.0) o un carácter. Las demás secuencias se ignoran."""
     out = []
     s = data.decode("utf-8", "replace")
     i = 0
@@ -42,11 +48,13 @@ def _keys_text(data):
                 out.append(_FKEYS[s[i + 1:i + 3]])
                 i += 3
                 continue
-            if i + 1 < len(s) and s[i + 1] == "[":      # flechas y demás: se ignoran
-                i += 2
-                while i < len(s) and not ("@" <= s[i] <= "~"):
-                    i += 1
-                i += 1
+            if i + 1 < len(s) and s[i + 1] == "[":      # flechas y demás
+                j = i + 2
+                while j < len(s) and not ("@" <= s[j] <= "~"):
+                    j += 1
+                if j == i + 2 and j < len(s) and s[j] in "AB":
+                    out.append("up" if s[j] == "A" else "down")   # 5.0.0: para choose()
+                i = j + 1
                 continue
             out.append("esc")
         elif c in "\r\n":
@@ -95,8 +103,10 @@ class TtyUI:
             if not r[0] or not read(self.fd, 64):
                 break
 
-    def ask(self, title, lines, fields, acciones=None):
+    def ask(self, title, lines, fields, acciones=None, values=None, reveal=False):
         acts = dict((k, v) for k, label, v in (acciones or []))
+        values = values or {}
+        show = False
         self._drain()
         self._w("\r\n=== %s ===\r\n" % title)
         for l in lines:
@@ -105,9 +115,14 @@ class TtyUI:
             self._w("  >> %s <<\r\n" % label)
         if self.hint:
             self._w("  (%s)\r\n" % _sak_hint())
+        if reveal and any(sec for _, _, sec in fields):
+            self._w("  (%s)\r\n" % tr("F3: ver u ocultar la contraseña"))
         got = {}
         pending = []                 # 4.0.0: teclas leídas tras un Intro (p. ej. «ana⏎clave⏎» de golpe)
         for key, label, secret in fields:
+            initial = values.get(key) or ""
+            if initial:
+                self._w("  %s\r\n" % (tr("Intro: %s") % initial))
             self._w("  %s: " % label)
             text = ""
             done = False
@@ -134,9 +149,15 @@ class TtyUI:
                     if k in acts:
                         self._w("\r\n")
                         return {"_accion": acts[k]}
+                    if k == "f3" and reveal and secret:
+                        show = not show
+                        self._w("\r\x1b[K  %s: %s" % (label, text if show else "*" * len(text)))
+                        continue
                     if len(k) > 1 and k not in ("enter", "tab", "bs"):
                         continue                        # otra tecla de función: nada
                     if k in ("enter", "tab"):
+                        if not text and initial:
+                            text = initial
                         done = True
                         break
                     if k == "bs":
@@ -145,10 +166,44 @@ class TtyUI:
                             self._w("\b \b")
                     elif len(text) < FIELD_MAX:
                         text += k
-                        self._w("*" if secret else k)
+                        self._w("*" if secret and not show else k)
             self._w("\r\n")
             got[key] = text
         return got
+
+    def choose(self, title, lines, options, sel=0):
+        """5.0.0: una opción de una lista, por número. Intro solo: la marcada (sel)."""
+        self._drain()
+        self._w("\r\n=== %s ===\r\n" % title)
+        for l in lines:
+            self._w("  %s\r\n" % l)
+        for i, o in enumerate(options):
+            self._w("  %s%2d. %s\r\n" % ("> " if i == sel else "  ", i + 1, o))
+        self._w("  %s " % (tr("Número (Intro: %d):") % (sel + 1)))
+        text = ""
+        while True:
+            data = read(self.fd, 64)
+            if not data:
+                return None
+            for k in _keys_text(data):
+                if k == "esc":
+                    self._w("\r\n")
+                    return None
+                if k == "enter":
+                    self._w("\r\n")
+                    if not text:
+                        return sel
+                    n = int(text)
+                    if 1 <= n <= len(options):
+                        return n - 1
+                    text = ""
+                    self._w("  %s " % (tr("Número (Intro: %d):") % (sel + 1)))
+                elif k == "bs" and text:
+                    text = text[:-1]
+                    self._w("\b \b")
+                elif len(k) == 1 and k.isdigit() and len(text) < 2:
+                    text += k
+                    self._w(k)
 
     def notice(self, msg):
         self._w("  %s\r\n" % msg)
@@ -180,9 +235,11 @@ class GfxUI:
         if self.raw:
             ttyctl("raw", False)
 
-    def _draw(self, title, lines, fields, values, focus, acciones=()):
+    def _draw(self, title, lines, fields, values, focus, acciones=(), reveal=False, show=False):
         fw, fh = self.fw, self.fh
         foot = tr("Intro: aceptar · Tab: siguiente · Esc: cancelar")
+        if reveal and any(sec for _, _, sec in fields):
+            foot = foot + " · " + (tr("F3: ocultar") if show else tr("F3: ver contraseña"))
         if not self.raw:
             lines = list(lines) + [_sak_ok() if self.sak_ok else _sak_hint()]
         labels = [label for _, label, _ in fields]
@@ -208,7 +265,7 @@ class GfxUI:
             cmds.append(("text", x0 + 2 * fw, y, label[:cols], self.INK, self.PANEL))
             y += fh
             v = values[i]
-            shown = ("*" * len(v)) if secret else v
+            shown = ("*" * len(v)) if secret and not show else v
             shown = shown[-(cols - 2):]
             cmds.append(("rect", x0 + 2 * fw, y, width - 4 * fw, fh + fh // 2, self.FIELD))
             cmds.append(("frame", x0 + 2 * fw, y, width - 4 * fw, fh + fh // 2,
@@ -226,16 +283,19 @@ class GfxUI:
         cmds.append(("text", x0 + 2 * fw, y, foot[:cols], self.QUIET, self.PANEL))
         gfx_draw(cmds)
 
-    def ask(self, title, lines, fields, acciones=None):
+    def ask(self, title, lines, fields, acciones=None, values=None, reveal=False):
         acciones = acciones or []
         acts = dict((k, v) for k, label, v in acciones)
-        values = ["" for _ in fields]
+        init = values or {}
+        values = [init.get(f[0]) or "" for f in fields]
+        fresh = [bool(v) for v in values]        # 5.0.0: lo primero que se teclea lo sustituye
+        show = False
         focus = 0
         while True:
             if self.deadline is not None and uptime_ms() >= self.deadline:
                 self.msg = ""
                 return None
-            self._draw(title, lines, fields, values, focus, acciones)
+            self._draw(title, lines, fields, values, focus, acciones, reveal, show)
             ev = gfx_poll(500)
             for k in _keys_text(ev.get("keys") or b""):
                 if k == "sak":
@@ -247,8 +307,13 @@ class GfxUI:
                 if k in acts:
                     self.msg = ""
                     return {"_accion": acts[k]}
+                if k == "f3" and reveal:
+                    show = not show
+                    continue
                 if len(k) > 1 and k not in ("tab", "enter", "bs"):
                     continue                            # otra tecla de función: nada
+                if k in ("tab", "enter"):
+                    fresh[focus] = False
                 if k == "tab":
                     focus = (focus + 1) % len(fields)
                 elif k == "enter":
@@ -257,9 +322,58 @@ class GfxUI:
                         return dict((fields[i][0], values[i]) for i in range(len(fields)))
                     focus += 1
                 elif k == "bs":
-                    values[focus] = values[focus][:-1]
+                    values[focus] = "" if fresh[focus] else values[focus][:-1]
+                    fresh[focus] = False
+                elif fresh[focus]:
+                    values[focus], fresh[focus] = k, False
                 elif len(values[focus]) < FIELD_MAX:
                     values[focus] += k
+
+    def choose(self, title, lines, options, sel=0):
+        """5.0.0: una opción de una lista con flechas, número (1-9) e Intro."""
+        fw, fh = self.fw, self.fh
+        foot = tr("Flechas: elegir · Intro: aceptar · Esc: cancelar")
+        sel = max(0, min(sel, len(options) - 1))
+        while True:
+            width = max([len(title) + 4, len(foot) + 4] + [len(l) + 4 for l in lines] +
+                        [len(o) + 10 for o in options] + [40]) * fw
+            width = min(width, self.w - 2 * fw)
+            height = (5 + len(lines) + len(options)) * fh
+            x0 = (self.w - width) // 2
+            y0 = max(0, (self.h - height) // 2)
+            cols = width // fw - 4
+            cmds = [("rect", 0, 0, self.w, self.h, self.BG),
+                    ("rect", x0, y0, width, height, self.PANEL),
+                    ("frame", x0, y0, width, height, self.FOCUS, 3),
+                    ("rect", x0, y0, width, 2 * fh, self.TITLE),
+                    ("text", x0 + 2 * fw, y0 + fh // 2, title[:cols], 0xFFFFFF, self.TITLE)]
+            y = y0 + 3 * fh
+            for l in lines:
+                cmds.append(("text", x0 + 2 * fw, y, l[:cols], self.INK, self.PANEL))
+                y += fh
+            for i, o in enumerate(options):
+                label = ("%2d. %s" % (i + 1, o))[:cols - 2]
+                if i == sel:
+                    cmds.append(("rect", x0 + 2 * fw, y, width - 4 * fw, fh, self.FOCUS))
+                    cmds.append(("text", x0 + 3 * fw, y, label, 0xFFFFFF, self.FOCUS))
+                else:
+                    cmds.append(("text", x0 + 3 * fw, y, label, self.INK, self.PANEL))
+                y += fh
+            y += fh
+            cmds.append(("text", x0 + 2 * fw, y, foot[:cols], self.QUIET, self.PANEL))
+            gfx_draw(cmds)
+            ev = gfx_poll(500)
+            for k in _keys_text(ev.get("keys") or b""):
+                if k == "esc":
+                    return None
+                if k == "enter":
+                    return sel
+                if k == "up":
+                    sel = (sel - 1) % len(options)
+                elif k == "down":
+                    sel = (sel + 1) % len(options)
+                elif len(k) == 1 and "1" <= k <= "9" and int(k) <= len(options):
+                    sel = int(k) - 1
 
     def notice(self, msg):
         self.msg = msg

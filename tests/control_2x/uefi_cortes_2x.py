@@ -12,7 +12,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from uefi_smoke import VM  # noqa: E402
+from uefi_smoke import VM, SELECTOR, HALTED, seen  # noqa: E402
 
 IMG = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__)
 P = "root@pyos:/root# "
@@ -22,7 +22,7 @@ B = "escrito-sin-sync-2x"
 
 def boot(disk, d):
     vm = VM(disk, d)
-    vm.expect("Esperando tu elecci")
+    vm.expect(SELECTOR)
     vm.send_raw(b"2")
     vm.expect(P, 1800)
     return vm
@@ -50,12 +50,12 @@ def main():
         run(vm, "cat /root/a.txt")
         run(vm, "cat /root/b.txt")
         vm.monitor("system_powerdown")
-        vm.expect("Sistema detenido", 300)
+        vm.expect(HALTED, 300)
         vm.wait_exit()
         log = vm.log.decode("utf-8", "replace")
         assert A in log.rsplit("cat /root/a.txt", 1)[1], "se perdió lo guardado con sync"
         assert B in log.rsplit("cat /root/b.txt", 1)[1], "se perdió lo escrito sin sync"
-        assert "no se desmontó limpiamente" in log
+        assert seen(log, ("was not unmounted cleanly", "no se desmontó limpiamente"))
         print("\n=== 2.x: lo guardado sobrevive al corte en QEMU+OVMF (%.0f s) ===" % (time.time() - t0))
 
 

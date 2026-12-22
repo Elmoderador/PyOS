@@ -30,7 +30,7 @@ def test_el_kernel_aplica_el_techo_de_capacidades_por_aplicacion():
     assert "CAPAS /root/libre.py ['config', 'net.admin', 'net.bind']" in out
     assert "CAPAS /root/nada.py []" in out
     assert "CAPAS /root/solo_bind.py ['net.bind']" in out
-    assert "seguridad: 2 políticas por aplicación" in out
+    assert "security: 2 per-app policies" in out
 
 
 def test_un_fichero_de_politicas_que_otros_pueden_escribir_se_ignora():
@@ -39,7 +39,7 @@ def test_un_fichero_de_politicas_que_otros_pueden_escribir_se_ignora():
     out = boot(img, [*elevated("-c fs.admin /bin/chmod.py 666 /etc/pyos/apps.policy"),
                      *elevated("-c net.admin /root/nada.py"), "dmesg", "halt"], timeout=180)
     assert "CAPAS /root/nada.py ['net.admin']" in out
-    assert "no es solo de root; políticas por aplicación ignoradas" in out
+    assert "is not root-only; per-app policies ignored" in out
 
 
 SILENCIO = b'''
@@ -72,4 +72,4 @@ def test_authd_no_se_bloquea_por_un_cliente_mudo():
     # 4.0.0 (auditoría, A2): authd atiende varias conexiones a la vez; el mudo ya no retrasa a
     # nadie (antes la cota era 4000 ms: los 2 s de RECV_MS más margen)
     assert int(m.group(1)) < 1000
-    assert "conectó y no envió nada en 2000 ms" in out
+    assert "connected and sent nothing in 2000 ms" in out

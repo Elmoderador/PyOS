@@ -41,7 +41,7 @@ def test_peticion_de_confianza_encima_de_look_y_cerrar_sesion(tmp_path):
     assert "seg: elevacion uid=1000" in t and "/bin/conf.py set uc.auto no -> config (aprobó prueba)" in t
     assert "denegado" not in t                                   # LOOK no toca nada del sistema
     assert "sesión cerrada: prueba" in t                         # login lo registra
-    assert "Sistema detenido" in t                               # un solo usuario: apaga
+    assert "System halted." in t                               # un solo usuario: apaga
 
 
 def test_ventana_de_seguridad(tmp_path):

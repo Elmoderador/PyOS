@@ -61,6 +61,34 @@ class Runs(object):
         return AsyncRun
 
 
+class FakePane:
+    """5.0.0: lo mínimo de SettingsPane (apps.py) para construir el CC sin LOOK."""
+    TABS = ["Apariencia", "Idioma", "Accesibilidad", "Teclado", "Servicios", "Sistema", "Reloj"]
+
+    def __init__(self, tab, host):
+        self.host, self.tab, self.buttons = host, tab, []
+
+    def tabs(self):
+        return self.TABS
+
+    def sync_host(self):
+        pass
+
+    def set_tab(self, i):
+        self.tab = i
+        self.buttons = [type("B", (), {"label": "pestaña %d" % i})()]
+        self.host.buttons = self.buttons
+
+    def draw_body(self, *a):
+        pass
+
+    def on_key(self, k):
+        return False
+
+    def on_mouse(self, *a):
+        pass
+
+
 def env(files=None, snap=None, ask=None, klog=None):
     files = files if files is not None else {}
     runs = Runs()
@@ -77,6 +105,8 @@ def env(files=None, snap=None, ask=None, klog=None):
         "AsyncRun": runs.make(runs), "snapshot": snap or (lambda prev=None: {"procs": [], "mem": {}, "vols": [],
                                                                                "svcs": [], "t": 0}),
         "klog_read": klog or (lambda since, n: ([], since, 0)),
+        "listdir": lambda p: (_ for _ in ()).throw(OSError(2, "no existe")),
+        "SettingsPane": FakePane, "SETTINGS_TAB_ICONS": ("app",) * 7, "TITLE_H": 26, "BORDER": 1,
     }
 
     def read_file(p):
@@ -162,7 +192,7 @@ def test_servicios_sin_svcd():
 def test_instalar_y_volver_piden_confirmacion_y_pasan_por_elevar():
     g, runs = env({}, ask=lambda *a, **k: ({"info": {}, "history": []}, None))
     cc = open_cc(g)
-    cc.select(1)
+    cc.select(10)
     upd = cc.current()
     labels = [b.label for b in cc.buttons]
     assert labels == ["Buscar", "Descargar", "Instalar", "Volver a la anterior"]
@@ -185,7 +215,7 @@ def test_instalar_y_volver_piden_confirmacion_y_pasan_por_elevar():
 def test_no_se_lanzan_dos_operaciones_a_la_vez():
     g, runs = env({}, ask=lambda *a, **k: ({"info": {}, "history": []}, None))
     cc = open_cc(g)
-    cc.select(1)
+    cc.select(10)
     upd = cc.current()
     upd.start("uno", "/bin/uc.py", ["uc", "buscar"])
     upd.start("dos", "/bin/uc.py", ["uc", "descargar"])
@@ -195,14 +225,14 @@ def test_no_se_lanzan_dos_operaciones_a_la_vez():
 # ------------------------------------------------------------------ registros
 RECS = [{"seq": 1, "t": 0.5, "level": "info", "sub": "mm", "pid": 0, "msg": "mm: listo"},
         {"seq": 2, "t": 0.6, "level": "warn", "sub": "net", "pid": 0, "msg": "net: sin tarjeta"},
-        {"seq": 3, "t": 0.7, "level": "err", "sub": "kcfs", "pid": 0, "msg": "Oops en syscall spawn"}]
+        {"seq": 3, "t": 0.7, "level": "err", "sub": "kcfs", "pid": 0, "msg": "Oops in syscall spawn"}]
 
 
 def test_registros_filtran_por_nivel_y_busqueda():
     g, _ = env({"/proc/kcfs": "oops_irq: 0\noops_syscall: 1\npanico: no\n"},
                klog=lambda since, n: ([r for r in RECS if r["seq"] > since], 3, 0))
     cc = open_cc(g)
-    cc.select(7)
+    cc.select(16)
     logs = cc.current()
     logs.tick(10 ** 6)
     assert len(logs.rows()) == 3
@@ -224,11 +254,19 @@ def test_navegacion_con_teclado_y_busqueda_de_secciones():
     g, _ = env({}, ask=lambda *a, **k: (None, "x"))
     cc = open_cc(g)
     assert cc.current().title == "Panel" and cc.zone == "nav"
-    cc.on_key("down")
+    cc.on_key("down")                                          # 5.0.0: luego, lo de Ajustes
+    assert cc.current().title == "Apariencia" and [b.label for b in cc.buttons] == ["pestaña 0"]
+    titles = [s.title for s in cc.visible()]
+    assert titles == ["Panel", "Apariencia", "Iconos", "Perfiles", "Idioma", "Accesibilidad", "Teclado",
+                      "Atajos de teclado", "Reloj", "Servicios",
+                      "Actualizaciones", "Seguridad", "Red y cortafuegos", "Almacenamiento",
+                      "Desarrollo y paquetes", "Monitor", "Registros y diagnóstico", "Sistema"]
+    for _ in range(9):
+        cc.on_key("down")
     assert cc.current().title == "Actualizaciones" and [b.label for b in cc.buttons][0] == "Buscar"
-    for _ in range(7):
+    for _ in range(9):
         cc.on_key("down")                                      # no pasa del final
-    assert cc.current().title == "Registros y diagnóstico"
+    assert cc.current().title == "Sistema"
     cc.on_key("enter")
     assert cc.zone == "body"
     cc.on_key("esc")
@@ -241,7 +279,9 @@ def test_navegacion_con_teclado_y_busqueda_de_secciones():
     assert cc.current().title == "Actualizaciones" and not cc.searching
     cc.on_key("/")
     cc.on_key("esc")
-    assert cc.query == "" and len(cc.visible()) == 8
+    assert cc.query == "" and len(cc.visible()) == 18
+    cc.goto_settings(2)                                        # «Ajustes» > Accesibilidad
+    assert cc.current().title == "Accesibilidad" and cc.pane.tab == 2
 
 
 def test_k_ask_no_cuelga_y_comprueba_el_contrato():
@@ -294,11 +334,11 @@ def test_el_cc_se_abre_en_look_y_se_recorre_con_el_teclado(tmp_path):
     S.run(script)
     assert not S.errors, S.errors
     log = info["log"]
-    m = re.search(r"look: Control Center abierto en (\d+) ms", log)
+    m = re.search(r"look: Control Center opened in (\d+) ms", log)
     assert m, log[-3000:]
     info["ms"] = int(m.group(1))
     print("CC_ABIERTO_MS", info["ms"])
-    assert "Oops" not in log and "falló" not in log.split("Control Center abierto", 1)[1]
+    assert "Oops" not in log and "falló" not in log.split("Control Center opened", 1)[1]
     a, b = S.shots["antes"], S.shots["panel"]
     from tests.test_v3_look import px
     changed = sum(1 for y in range(100, 560, 20) for x in range(150, 900, 20) if px(a, x, y) != px(b, x, y))
@@ -309,7 +349,7 @@ def test_el_cc_se_abre_en_look_y_se_recorre_con_el_teclado(tmp_path):
 def test_seguridad_lee_sus_fuentes_sin_privilegios():
     g, runs = env({"/etc/pyos/apps.policy": "/root/x.py max=-\n"}, ask=lambda *a, **k: (None, "x"))
     cc = open_cc(g)
-    cc.select(2)
+    cc.select(11)
     sec = cc.current()
     assert sec.title == "Seguridad" and runs.started[-1] == ("/bin/pysecurity.py", ["pysecurity"])
     sec.tick(0)
@@ -337,7 +377,7 @@ def test_red_lee_netd_y_cambia_reglas_solo_con_elevar():
                           "default_in": "allow", "default_out": "allow"}}
     g, runs = env({}, ask=lambda chan, op, args=None, timeout_ms=1500: (answers[op], None))
     cc = open_cc(g)
-    cc.select(3)
+    cc.select(12)
     net = cc.current()
     assert net.title == "Red y cortafuegos"
     assert net.lines() == ["  1  bloquear entrada tcp puerto 22  (4)"]
@@ -350,7 +390,7 @@ def test_red_lee_netd_y_cambia_reglas_solo_con_elevar():
 def test_almacenamiento_y_cuota_con_elevar():
     g, runs = env({}, ask=lambda *a, **k: (None, "x"))
     cc = open_cc(g)
-    cc.select(4)
+    cc.select(13)
     st = cc.current()
     assert st.title == "Almacenamiento" and runs.started[-1] == ("/bin/almacenamiento.py", ["almacenamiento"])
     st.tick(0)
@@ -363,7 +403,7 @@ def test_almacenamiento_y_cuota_con_elevar():
 def test_desarrollo_lee_pkg_e_instala_con_elevar():
     g, runs = env({}, ask=lambda *a, **k: (None, "x"))
     cc = open_cc(g)
-    cc.select(5)
+    cc.select(14)
     dev = cc.current()
     assert dev.title == "Desarrollo y paquetes" and runs.started[-1] == ("/sbin/pkg.py", ["pkg", "list"])
     dev.tick(0)
@@ -394,7 +434,7 @@ def test_monitor_guarda_dos_minutos_de_historial_de_sus_fuentes():
     g["kill"] = lambda pid, sig: killed.append(pid)
     g["SIGTERM"] = 15
     cc = open_cc(g)
-    cc.select(6)
+    cc.select(15)
     mon = cc.current()
     assert mon.title == "Monitor"
     for t in range(200):

@@ -1,0 +1,11 @@
+formato: 1
+id: chess
+nombre: Chess
+descripcion: ajedrez contra la IA o entre dos personas
+tipo: terminal
+orden: /bin/chess.py
+icono: games
+paquete: arcade
+puntuacion: baja
+unidad: jugadas
+marcador: chess-medio

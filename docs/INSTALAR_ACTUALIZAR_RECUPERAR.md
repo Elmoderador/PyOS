@@ -29,6 +29,8 @@ probar en este entorno está marcado como **sin probar aquí**.
   **12 caracteres como mínimo** (vale una frase: «mi perro come pizza»). Si `/root` tiene datos
   de una 2.x, pasan a esa cuenta. Desde entonces cada arranque pide usuario y contraseña, y lo
   que cambia el sistema se pide con `elevar` (p. ej. `elevar uc instalar`).
+  5.0.0: en esa pantalla, **F4** elige el idioma del sistema y **F3** muestra u oculta la
+  contraseña; el inicio de sesión propone el último usuario que entró (Intro lo acepta).
 - **Cifrado: opcional y EXPERIMENTAL.** No se activa solo. Para activarlo:
   `usuarios cifrar` (pide la contraseña de un administrador tras un aviso) y apunta la clave de
   recuperación que enseña. Necesita entropía de hardware (RDRAND o `EFI_RNG_PROTOCOL`; ver el

@@ -1,0 +1,10 @@
+formato: 1
+id: breakout
+nombre: Breakout
+descripcion: rompe el muro de ladrillos
+tipo: terminal
+orden: /bin/breakout.py
+icono: games
+paquete: arcade
+puntuacion: alta
+unidad: puntos

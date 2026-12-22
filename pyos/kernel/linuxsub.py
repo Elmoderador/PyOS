@@ -57,7 +57,7 @@ class LinuxSubsystem(object):
                          % LX_PER_PROC)
         h = self.bridge.spawn(argv)
         self.owner[h] = p.pid
-        self.k.log("linux: pid PyOS %d lanzó proceso Linux %s (%s)"
+        self.k.log("linux: PyOS pid %d started Linux process %s (%s)"
                    % (p.pid, self.bridge.host_pid(h), " ".join(argv)), "debug")
         return h
 

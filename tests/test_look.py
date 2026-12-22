@@ -79,7 +79,7 @@ def test_archivos_notas_y_ajustes(image):
     # Posiciones según la colocación de WM.add para la primera ventana abierta:
     # x = (W - ancho) // 2 - 60, y = (H - 34 - alto) // 2 - 60; contenido en (x+1, y+26).
     fx, fy = (W - 660) // 2 - 60, (H - 34 - 460) // 2 - 60      # Archivos 660x460
-    sx, sy = (W - 700) // 2 - 60, (H - 34 - 480) // 2 - 60      # Ajustes 700x480
+    sx, sy = (W - 900) // 2, (H - 34 - 600) // 2      # 5.0.0: Ajustes = Control Center 900x600 (centrado: no cabe con el desplazamiento)
 
     def script(s):
         s.click(*ICON(1), double=True)                          # Archivos (/root)
@@ -93,9 +93,10 @@ def test_archivos_notas_y_ajustes(image):
         s.keys(b"\x7f" * 20 + b"/root/nota.txt\r", 1.0)
         s.shot("notas")
         s.keys(b"\x1bw", 0.5)
-        s.click(*ICON(5), double=True)                          # Ajustes
+        s.click(*ICON(5), double=True)                          # Ajustes (CC > Apariencia)
+        time.sleep(1.5)                                          # el CC se compila al abrirlo
         s.shot("ajustes")
-        s.click(sx + 1 + 170 + 128 + 60, sy + 26 + 100)          # segundo tema: "Bosque"
+        s.click(sx + 1 + 212 + 128 + 60, sy + 26 + 100)          # segundo tema: "Bosque"
         s.shot("tema")
         exit_look(s)
     S.after = ["ls /root", "cat /root/nota.txt", "cat /root/.look.conf", "halt"]
@@ -113,9 +114,10 @@ def test_juegos_en_un_terminal_de_look_y_el_teclado_vuelve(image):
     S = LookSession(image)
 
     def script(s):
-        s.click(*ICON(6), double=True)                 # Juegos: centro de juegos
-        gx, gy = (W - 460) // 2 - 60 + 1, (H - 34 - 300) // 2 - 60 + 26
-        s.click(gx + 230, gy + 135)                     # "Arcade": arcade dentro de un terminal
+        s.click(*ICON(6), double=True)                 # Juegos: lanzador (5.0.0)
+        time.sleep(0.8)
+        s.keys(b"\x1b[F", 0.4)                          # Fin: «Arcade (menú de terminal)»
+        s.keys(b"\r", 1.5)                              # arcade dentro de un terminal
         time.sleep(1.5)
         s.shot("arcade")
         s.keys(b"q", 1.5)                               # sale de arcade (que tenía el teclado)
@@ -355,11 +357,11 @@ def test_apps_de_terceros_y_fallos_aislados(image):
         time.sleep(0.8)
         s.shot("plugins_error")
         s.keys(b"\r", 0.6)                             # cierra el aviso de plugins rotos
-        menu_pick(s, 10)                                # "Boom": revienta al abrirse (el separador no cuenta)
+        menu_pick(s, 11)                                # "Boom": revienta al abrirse (el separador no cuenta)
         time.sleep(0.5)
         s.shot("boom")
         s.keys(b"\r", 0.6)                             # cierra el diálogo de error
-        menu_pick(s, 9)                                 # "Reloj" (la app de ejemplo)
+        menu_pick(s, 10)                                # "Reloj" (la app de ejemplo)
         time.sleep(1.0)
         s.shot("reloj")
         s.keys(b" ", 1.2)                               # arranca el cronómetro
@@ -380,13 +382,14 @@ def test_apps_de_terceros_y_fallos_aislados(image):
 
 def test_buscaminas_y_serpiente(image):
     S = LookSession(image)
-    gx, gy = (W - 460) // 2 - 60 + 1, (H - 34 - 300) // 2 - 60 + 26          # Juegos 460x300
     mw, mh = 16 * 24 + 18, 16 * 24 + 48 + 8 + 27                            # Buscaminas medio
     mx, my = (W - mw) // 2 + 24 - 60 + 1, (H - 34 - mh) // 2 + 24 - 60 + 26  # 2ª ventana
 
     def script(s):
-        s.click(*ICON(6), double=True)
-        s.click(gx + 120, gy + 55)                      # Buscaminas
+        s.click(*ICON(6), double=True)                  # Juegos: lanzador (5.0.0)
+        time.sleep(0.8)
+        s.keys(b"bbb", 0.4)                             # B: Breakout, BUS RUNNER (5.0.0), Buscaminas
+        s.keys(b"\r", 0.8)                              # Buscaminas
         time.sleep(0.8)
         s.shot("minas0")
         s.click(mx + 8 + 8 * 24 + 12, my + 48 + 8 * 24 + 12)    # primer clic: siempre seguro
@@ -394,8 +397,9 @@ def test_buscaminas_y_serpiente(image):
         s.click(mx + 8 + 15 * 24 + 12, my + 48 + 0 * 24 + 12, button=2)   # bandera (si sigue tapada)
         time.sleep(0.5)
         s.shot("minas")
-        s.keys(b"\x1bw", 0.5)
-        s.click(gx + 340, gy + 55)                      # Serpiente
+        s.keys(b"\x1bw", 0.5)                           # cierra el Buscaminas: vuelve el lanzador
+        s.keys(b"s", 0.4)                               # S: Serpiente
+        s.keys(b"\r", 0.8)
         time.sleep(0.8)
         s.keys(b"\x1b[C", 1.5)                         # derecha: empieza
         s.keys(b"\x1b[B", 1.0)                         # abajo
@@ -486,13 +490,13 @@ def test_archivos_copiar_pegar_y_borrar_recursivo(image):
 
 def test_fondo_calendario_y_menu_de_tareas(image):
     S = LookSession(image)
-    sx, sy = (W - 720) // 2 - 60 + 1, (H - 34 - 480) // 2 - 60 + 26          # Ajustes (720x480)
+    sx, sy = (W - 900) // 2 + 1, (H - 34 - 600) // 2 + 26          # 5.0.0: Ajustes = CC (900x600)
 
     def script(s):
-        s.click(*ICON(5), double=True)                  # Ajustes > Apariencia
-        time.sleep(0.6)
+        s.click(*ICON(5), double=True)                  # Ajustes > Apariencia (en el CC)
+        time.sleep(1.5)
         # fila de fondos (botones al ancho de su texto): "Degradado" (96) y luego "paisaje"
-        s.click(sx + 170 + 96 + 6 + 40, sy + 208 + 15)
+        s.click(sx + 212 + 96 + 6 + 40, sy + 208 + 15)
         time.sleep(1.5)
         s.keys(b"\x1bw", 0.6)
         s.shot("fondo")
@@ -558,7 +562,7 @@ def test_ayuda_y_avisos(image):
 def test_dialogo_con_teclado_y_tema_contraste(image):
     term_run(image, ["echo x > /root/borrame.txt", "halt"])
     S = LookSession(image)
-    sx, sy = (W - 720) // 2 - 60 + 1, (H - 34 - 480) // 2 - 60 + 26
+    sx, sy = (W - 900) // 2 + 1, (H - 34 - 600) // 2 + 26          # 5.0.0: Ajustes = CC
 
     def script(s):
         s.click(*ICON(1), double=True)                 # Archivos: Supr -> "¿Borrar...?"
@@ -569,12 +573,11 @@ def test_dialogo_con_teclado_y_tema_contraste(image):
         s.keys(b"\r", 0.6)                             # Intro = Cancelar: no se borra
         s.keys(b"\x1bw", 0.5)
         s.click(*ICON(5), double=True)                 # Ajustes > Accesibilidad > Colores > Alto contraste: Sí
-        time.sleep(0.5)
-        s.click(sx + 60, sy + 10 + 2 * 34 + 17)
+        time.sleep(1.5)
+        s.keys(b"\x1b[B" * 4, 0.6)                      # 5.0.0: Apariencia -> Iconos, Perfiles, Idioma, Accesibilidad
+        s.click(sx + 212 + 96 + 6 + 40, sy + 16 + 14)
         time.sleep(0.4)
-        s.click(sx + 170 + 96 + 6 + 40, sy + 16 + 14)
-        time.sleep(0.4)
-        s.click(sx + 170 + 534 - 134 + 32, sy + 62 + 15)
+        s.click(sx + 212 + 672 - 134 + 32, sy + 62 + 15)
         time.sleep(1.0)
         s.shot("contraste")
         exit_look(s)
@@ -603,7 +606,7 @@ def test_listas_vacias_y_traza_en_el_registro(image):
         s.shot("vacia")
         s.keys(b"\x1bw", 0.4)
         s.click(44, 600 - 17)                           # Boom (encima de Ayuda, Acerca de... )
-        s.keys(b"\x1b[A" * 10 + b"\r", 0.8)
+        s.keys(b"\x1b[A" * 11 + b"\r", 0.8)                 # 5.0.0: +«Todas las apps»
         s.keys(b"\r", 0.4)
         s.click(44, 600 - 17)
         s.keys(b"\x1b[A\x1b[A\r", 1.5)
@@ -618,15 +621,15 @@ def test_listas_vacias_y_traza_en_el_registro(image):
 
 def test_resaltado_al_pasar_por_un_boton(image):
     S = LookSession(image)
-    gx, gy = (W - 460) // 2 - 60 + 1, (H - 34 - 300) // 2 - 60 + 26          # Juegos
+    gx, gy = (W - 640) // 2 - 60 + 1, (H - 34 - 450) // 2 - 60 + 26          # Juegos (5.0.0)
 
     def script(s):
         s.click(*ICON(6), double=True)
         time.sleep(0.6)
-        s.goto(gx + 230, gy + 200)                       # fuera de los botones
+        s.goto(gx + 300, gy + 300)                       # fuera de los botones
         time.sleep(0.4)
         s.shot("sin_hover")
-        s.goto(gx + 230, gy + 120)                       # sobre "Arcade (8 juegos...)"
+        s.goto(gx + 150, gy + 22)                        # sobre «Puntuaciones»
         time.sleep(0.4)
         s.shot("hover")
         exit_look(s)
@@ -634,7 +637,7 @@ def test_resaltado_al_pasar_por_un_boton(image):
     assert not S.errors, S.errors
     px = lambda frame, x, y: frame[(y * W + x) * 4 + 2] << 16 | frame[(y * W + x) * 4 + 1] << 8 | frame[(y * W + x) * 4]  # noqa
     # el fondo del botón cambia al pasar por encima (lejos del cursor y del texto)
-    assert px(S.shots["hover"], gx + 30, gy + 112) != px(S.shots["sin_hover"], gx + 30, gy + 112)
+    assert px(S.shots["hover"], gx + 101, gy + 11) != px(S.shots["sin_hover"], gx + 101, gy + 11)
 
 
 def test_notas_pregunta_antes_de_perder_cambios(image):
@@ -705,14 +708,14 @@ def test_fuzz_corto_sin_excepciones(image):
 def test_galeria_de_fondos(image):
     """3.1.0: Ajustes > Apariencia > «Fondos de PyOS...»: galería con teclado, el 101 y el 100."""
     S = LookSession(image)
-    sx, sy = (W - 720) // 2 - 60 + 1, (H - 34 - 480) // 2 - 60 + 26          # Ajustes (720x480)
+    sx, sy = (W - 900) // 2 + 1, (H - 34 - 600) // 2 + 26          # 5.0.0: Ajustes = CC (900x600)
     px = lambda frame, x, y: frame[(y * W + x) * 4 + 2] << 16 | frame[(y * W + x) * 4 + 1] << 8 | frame[(y * W + x) * 4]  # noqa
 
     def script(s):
-        s.click(*ICON(5), double=True)                  # Ajustes > Apariencia
-        time.sleep(0.6)
+        s.click(*ICON(5), double=True)                  # Ajustes > Apariencia (en el CC)
+        time.sleep(1.5)
         # fila de fondos: Degradado (96) paisaje (80) serpiente (96) y «Fondos de PyOS...»
-        s.click(sx + 170 + 96 + 6 + 80 + 6 + 96 + 6 + 40, sy + 208 + 15)
+        s.click(sx + 212 + 96 + 6 + 80 + 6 + 96 + 6 + 40, sy + 208 + 15)
         time.sleep(2.0)
         s.shot("galeria")
         s.keys(b"\x1b[F", 1.5)                          # Fin: el 101 (última página)
@@ -722,7 +725,7 @@ def test_galeria_de_fondos(image):
         s.keys(b"\x1b[D", 0.6)                          # flecha izquierda: el 100
         s.keys(b"\r", 2.0)
         s.keys(b"\x1bw", 0.6)                           # cierra la galería
-        s.keys(b"\x1bw", 0.6)                           # y Ajustes
+        s.keys(b"\x1bw", 0.6)                           # y el CC (Ajustes)
         s.shot("fondo_100")
         exit_look(s)
     S.after = ["cat /root/.look.conf", "cat /root/.look.log", "halt"]

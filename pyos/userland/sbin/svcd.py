@@ -84,7 +84,7 @@ def parse(name):
     if st.get("uid", 0) != 0 or st.get("perm", 0) & 0o022:
         # 4.0.0 (A7): como apps.policy o pkgkeys, una definición solo cuenta si es de root y
         # nadie más puede cambiarla.
-        klog("svcd: %s no es solo de root: se ignora" % path)
+        klog("svcd: %s is not root-only: ignored" % path)
         return None
     d = {"name": name, "args": "", "description": "", "requires": "", "restart": "no",
          "ready": "", "mem": "", "cpu": "", "caps": ""}
@@ -149,7 +149,7 @@ def give(path, uid):
         else:
             _own(p, uid)
     except OSError as e:
-        print(tr("svcd: no se pudo preparar %s para el uid %d: %s") % (p, uid, e))
+        print(("svcd: could not prepare %s for uid %d: %s") % (p, uid, e))
 
 
 def mandatory():
@@ -267,10 +267,10 @@ class Supervisor:
 
     def start(self, name, why="start"):
         if not valid_service_name(name):
-            return tr("svc: nombre de servicio no válido: %s") % str(name)[:40]
+            return ("svc: invalid service name: %s") % str(name)[:40]
         if name in self.starting:
             # 4.0.0 (auditoría, A11): antes, recursión sin fin y svcd terminaba.
-            return tr("svc: dependencia circular: %s") % " -> ".join(self.starting + [name])
+            return ("svc: circular dependency: %s") % " -> ".join(self.starting + [name])
         self.starting.append(name)
         try:
             return self._start(name, why)
@@ -280,11 +280,11 @@ class Supervisor:
     def _start(self, name, why):
         d = parse(name)
         if d is None:
-            return tr("svc: servicio desconocido o mal definido: ") + name
+            return ("svc: unknown or badly defined service: ") + name
         s = self.svc(name)
         if s.pid is not None:
             s.wanted = True
-            return tr("svc: %s ya está en marcha (pid %d)") % (name, s.pid)
+            return ("svc: %s is already running (pid %d)") % (name, s.pid)
         msgs = []
         for dep in d["requires"].split():
             if dep == name:
@@ -294,13 +294,13 @@ class Supervisor:
                 msgs.append(self.start(dep, tr("dependencia de ") + name))
             if self.svcs.get(dep) is None or self.svcs[dep].pid is None:
                 s.state = "fallido"
-                msgs.append(tr("svc: %s no arranca: falta su dependencia %s") % (name, dep))
+                msgs.append(("svc: %s does not start: its dependency %s is missing") % (name, dep))
                 return "\n".join(msgs)
         try:
             pid = self.spawn(s, d)
         except OSError as e:
             s.state = "fallido"
-            msgs.append(tr("svc: no se pudo arrancar %s: %s") % (name, e))
+            msgs.append(("svc: could not start %s: %s") % (name, e))
             return "\n".join(msgs)
         s.pid, s.state, s.wanted = pid, "activo", True
         s.started_at, s.retry_at, s.stop_deadline = uptime_ms(), None, None
@@ -312,10 +312,10 @@ class Supervisor:
         write_file(RUN + "/" + name + ".pid", str(pid) + "\n")
         ready = self.wait_ready(s, d)
         self.event("sys.service.started", {"name": name, "pid": pid, "why": why})
-        msgs.append(tr("svc: %s arrancado (pid %d)") % (name, pid))
+        msgs.append(("svc: %s started (pid %d)") % (name, pid))
         if not ready and s.pid is not None:
-            msgs.append(tr("svc: AVISO: %s no estuvo listo en %d ms (no registra el canal %s): no "
-                        "cuenta como sano") % (name, READY_WAIT_MS, s.ready_chan))
+            msgs.append(("svc: WARNING: %s was not ready within %d ms (channel %s not registered): "
+                        "not counted as healthy") % (name, READY_WAIT_MS, s.ready_chan))
         return "\n".join(msgs)
 
     def wait_ready(self, s, d):
@@ -353,14 +353,14 @@ class Supervisor:
 
     def stop(self, name):
         if name in mandatory():
-            return tr("svc: %s es obligatorio y no se puede parar") % name
+            return ("svc: %s is mandatory and cannot be stopped") % name
         s = self.svcs.get(name)
         if s is None or s.pid is None:
             if s is not None:
                 s.wanted, s.retry_at = False, None
                 if s.state == "reinicio":
                     s.state = "parado"
-            return tr("svc: %s no está en marcha") % name
+            return ("svc: %s is not running") % name
         s.wanted = False
         pid = s.pid
         s.state = "parando"
@@ -369,7 +369,7 @@ class Supervisor:
             kill(pid, SIGTERM)
         except OSError:
             pass
-        return tr("svc: %s detenido (pid %d)") % (name, pid)
+        return ("svc: %s stopped (pid %d)") % (name, pid)
 
     # ------------------------------------------------------------ vigilancia
     def reap(self):
@@ -453,7 +453,7 @@ class Supervisor:
         if s.hb_misses < HB_MISSES or s.pid is None:
             return
         s.hung += 1
-        klog("svcd: %s (pid %d) no responde al latido (%s): se reinicia" % (s.name, s.pid, why))
+        klog("svcd: %s (pid %d) misses its heartbeat (%s): restarting" % (s.name, s.pid, why))
         self.event("sys.service.hung", {"name": s.name, "pid": s.pid, "why": why})
         self.hb_reset(s)
         try:
@@ -650,7 +650,7 @@ def main(argv):
             try:
                 rep = sup.request(msg)
             except Exception as e:                            # ninguna petición tira svcd
-                klog("svcd: error atendiendo una petición: %s: %s" % (type(e).__name__, e))
+                klog("svcd: error handling a request: %s: %s" % (type(e).__name__, e))
                 rep = {"error": tr("petición no válida")}
             try:
                 chan_send(fd, rep)
@@ -661,4 +661,4 @@ def main(argv):
         try:
             sup.tick()
         except Exception as e:
-            klog("svcd: error en la vigilancia: %s: %s" % (type(e).__name__, e))
+            klog("svcd: error in the watchdog: %s: %s" % (type(e).__name__, e))
